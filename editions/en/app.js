@@ -133,6 +133,7 @@ const english={
   "İşlem geçmişini temizle": "Clear command history",
   "Tümünü sil": "Delete all",
   "Kaydedildi": "Saved",
+  "Kaydediliyor…": "Saving…",
   "Link Notları tamamen silinsin mi? Not Günlüğü ve işlem geçmişi korunur.": "Delete all Link Notes? The Notes Log and command history will be kept.",
   "Link Notlarını temizle": "Clear Link Notes",
   "Notları sil": "Delete notes",
@@ -273,7 +274,17 @@ state.selection={only:'',after:'',before:'',...state.selection};
 state.notes=state.notes===undefined ? '' : state.notes;
 state.newLink=state.newLink===undefined ? '' : state.newLink;
 state.notesDailyHistory=Array.isArray(state.notesDailyHistory) ? state.notesDailyHistory : [];
-let savedHistory=null, savedDailyHistory=null;
+let savedHistory=null, savedDailyHistory=null,draftSaveTimer=0,draftSavePending=false,notesCountTimer=0,notesSavePending=false;
+function scheduleDraftSave(delay=450) {
+  draftSavePending=true;
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer=setTimeout(()=>{draftSaveTimer=0;save();},delay);
+}
+function flushDraftSave() {
+  if(!draftSavePending) return true;
+  clearTimeout(draftSaveTimer);draftSaveTimer=0;
+  return save();
+}
 function persist() {
   if(storageError) throw Error(storageError);
   if(native) {
@@ -292,8 +303,10 @@ function persist() {
     }
     if(!saved) throw Error(t('Veriler kaydedilemedi.'));
   }
+  clearTimeout(draftSaveTimer);draftSaveTimer=0;draftSavePending=false;
+  if(notesSavePending) {notesSavePending=false;$('notesStatus').textContent=t('Kaydedildi');}
 }
-function save() {try {persist();return true;} catch(e) {$('status').textContent=t(e.message);return false;}}
+function save() {try {persist();return true;} catch(e) {$('status').textContent=t(e.message);if(notesSavePending)$('notesStatus').textContent=t(e.message);return false;}}
 function renderButtons() {
   for (const [id,key] of [['engines','engine'],['modes','mode']]) {
     for (const b of $(id).querySelectorAll('button[data-value]')) {
@@ -329,10 +342,12 @@ function renderCuts() {
     row.append(del); $('cuts').append(row);
   });
 }
-function renderNotesCount() {
+function renderNotesCount(immediate=false) {
   $('notes').classList.toggle('notes-empty',!$('notes').value.trim());
   notesView.render();
-  $('notesCount').textContent=linkCount(Builder.countNoteLinks(state.notes));
+  clearTimeout(notesCountTimer);
+  const update=()=>{notesCountTimer=0;$('notesCount').textContent=linkCount(Builder.countNoteLinks($('notes').value));};
+  if(immediate) update(); else notesCountTimer=setTimeout(update,180);
 }
 let renderedLinksKey=null;
 function renderLinks(urls) {
@@ -385,7 +400,7 @@ function hydrate() {
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
-  renderButtons(); renderCuts(); renderNotesCount(); preview();
+  renderButtons(); renderCuts(); renderNotesCount(true); preview();
 }
 async function copyText(text) {
   if (native) { if (!native.copy(text)) throw Error(t('Pano işlemi başarısız.')); }
@@ -539,7 +554,8 @@ $('paste').onclick=async()=>{
     appendLinks(text,true);
   } catch(e) {$('linkStatus').textContent=t(e.message) || t('Pano okunamadı.');}
 };
-$('newLink').oninput=()=>{state.newLink=$('newLink').value;save();};
+$('newLink').oninput=()=>{state.newLink=$('newLink').value;scheduleDraftSave(450);};
+$('newLink').addEventListener('blur',flushDraftSave);
 $('newLink').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('addLink').click();}};
 for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).oninput=()=>{state.selection[key]=$(id).value;save();preview();};
 $('fullVideo').onclick=()=>{state.cuts=[];renderCuts();save();preview();};
@@ -549,11 +565,12 @@ $('links').oninput=e=>{
     const normalized=Builder.normalizeBareUsernames(value);
     if(normalized!==value) {$('links').value=normalized;value=normalized;}
   }
-  state.links=value; save(); preview();
+  state.links=value;scheduleDraftSave(450);preview();
 };
 $('links').addEventListener('blur',()=>{
   const normalized=Builder.normalizeBareUsernames($('links').value);
   if(normalized!==$('links').value) {$('links').value=normalized;state.links=normalized;save();preview();}
+  flushDraftSave();
 });
 $('addCut').onclick=()=>{state.cuts.push({start:'0',end:'1'}); renderCuts(); save(); preview();};
 $('copy').onclick=async()=>{
@@ -660,7 +677,8 @@ function saveNotes() {
   state.notes=$('notes').value;
   state.notesDraftDate=localDateKey(new Date());
   clearTimeout(notesArchiveTimer);notesArchiveTimer=setTimeout(flushNotesDailyLog,700);
-  $('notesStatus').textContent=save() ? t('Kaydedildi') : $('status').textContent;
+  notesSavePending=true;$('notesStatus').textContent=t('Kaydediliyor…');
+  scheduleDraftSave(850);
   renderNotesCount();
 }
 function cleanNoteUrls() {
@@ -685,15 +703,27 @@ function cleanNoteUrls() {
 $('notes').addEventListener('beforeinput',e=>{
   if(e.inputType==='deleteByCut' || $('notes').selectionStart!==$('notes').selectionEnd) flushNotesDailyLog();
 });
+let notesInputCategory=null,notesInputRoute=null;
 $('notes').oninput=e=>{
-  if(e.inputType==='insertFromPaste' && cleanNoteUrls())return;
+  if(e.inputType==='insertFromPaste' && cleanNoteUrls()) {notesInputCategory=null;notesInputRoute=null;return;}
   const editor=$('notes'),position=editor.selectionStart;
   const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
   const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
-  if(Builder.parseNoteUrls(editor.value.slice(lineStart,lineEnd),true).length && cleanNoteUrls())return;
+  const urls=Builder.parseNoteUrls(editor.value.slice(lineStart,lineEnd),true);
+  const path=urls.length ? urls[0].slice('https://www.instagram.com'.length).toLowerCase() : '';
+  const route=urls[0] || null;
+  const category=path.startsWith('/stories/') ? 'stories' : /^\/(?:reel|p|tv)\//.test(path) ? 'reels' : null;
+  const previousCategory=notesInputCategory,categoryChanged=category!==previousCategory;
+  const routeChanged=route!==notesInputRoute;
+  notesInputCategory=category;notesInputRoute=route;
+  const completesTag=(e.inputType==='insertText' && /\s/.test(e.data || '')) ||
+    e.inputType==='insertLineBreak' || e.inputType==='insertParagraph';
+  if((routeChanged && route) || (categoryChanged && (category || previousCategory)) || (completesTag && category)) {
+    if(cleanNoteUrls()) return;
+  }
   saveNotes();
 };
-$('notes').addEventListener('blur',cleanNoteUrls);
+$('notes').addEventListener('blur',()=>{cleanNoteUrls();notesInputCategory=null;notesInputRoute=null;flushDraftSave();});
 function insertNoteText(text) {
   if(!flushNotesDailyLog()) return;
   const editor=$('notes'), start=editor.selectionStart, end=editor.selectionEnd;
@@ -813,9 +843,14 @@ function flushNotesDailyLog() {
 }
 window.checkNotesDailyLog=checkNotesDailyLog;
 window.setInterval(flushNotesDailyLog,NOTES_DAILY_CHECK_MS);
-document.addEventListener('visibilitychange',flushNotesDailyLog);
-window.addEventListener('pagehide',flushNotesDailyLog);
-// Every mutation saves synchronously; lifecycle handlers must not overwrite newer disk state.
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) flushDraftSave();
+  flushNotesDailyLog();
+});
+window.addEventListener('pagehide',()=>{
+  flushDraftSave();flushNotesDailyLog();
+});
+// Text-field edits are coalesced while typing; blur and app lifecycle force a durable save.
 hydrate();
 if(storageError) $('status').textContent=t(storageError);
 flushNotesDailyLog();

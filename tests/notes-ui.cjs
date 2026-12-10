@@ -226,6 +226,43 @@ const root=path.resolve(__dirname,'..');
   assert.match(await manualPage.inputValue('#notes'),/^instagram\.com\/manual\.profile\nstories\/pasted\.profile$/);
   assert.deepEqual(manualErrors,[]);
   await manualContext.close();
+  // Typing should stay responsive: storage writes are coalesced, and plain prose
+  // does not trigger a full note count or off-screen mirror layout on every key.
+  const perfContext=await browser.newContext({viewport:{width:390,height:844}});
+  const perfPage=await perfContext.newPage(),perfErrors=[];
+  perfPage.on('pageerror',e=>perfErrors.push(e.message));
+  await perfPage.goto('http://127.0.0.1:'+server.address().port+'/');
+  await perfPage.click('#notesBtn');
+  await perfPage.evaluate(()=>{
+   const metrics=window.__perf={writes:0,counts:0,separators:0,visualTags:0};
+   const originalSetItem=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(...args){metrics.writes++;return originalSetItem.apply(this,args);};
+   for(const [name,key] of [['countNoteLinks','counts'],['noteSeparatorGroups','separators'],['noteVisualTags','visualTags']]){
+    const original=Builder[name].bind(Builder);
+    Builder[name]=(...args)=>{metrics[key]++;return original(...args);};
+   }
+  });
+  await perfPage.locator('#notes').focus();
+  await perfPage.keyboard.type('manual.profile V',{delay:4});
+  await perfPage.waitForTimeout(260);
+  const plainMetrics=await perfPage.evaluate(()=>({...window.__perf}));
+  assert.equal(plainMetrics.writes,0,JSON.stringify(plainMetrics));
+  assert.ok(plainMetrics.counts<=1,JSON.stringify(plainMetrics));
+  assert.equal(plainMetrics.separators,0,JSON.stringify(plainMetrics));
+  assert.equal(plainMetrics.visualTags,0,JSON.stringify(plainMetrics));
+  await perfPage.waitForTimeout(680);
+  const savedMetrics=await perfPage.evaluate(()=>({...window.__perf}));
+  assert.equal(savedMetrics.writes,2,JSON.stringify(savedMetrics));
+  assert.equal(await perfPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notes),'manual.profile V');
+  await perfPage.locator('#links').focus();
+  await perfPage.keyboard.type('https://instagram.com/reel/perfroute',{delay:4});
+  await perfPage.waitForTimeout(260);
+  assert.equal(await perfPage.evaluate(()=>window.__perf.writes),2);
+  await perfPage.waitForTimeout(260);
+  assert.equal(await perfPage.evaluate(()=>window.__perf.writes),4);
+  assert.match(await perfPage.inputValue('#links'),/reel\/perfroute/);
+  assert.deepEqual(perfErrors,[]);
+  await perfContext.close();
   const fallbackContext=await browser.newContext({viewport:{width:390,height:844}});
   await fallbackContext.addInitScript(()=>{Object.defineProperty(window,'ResizeObserver',{value:undefined,configurable:true});});
   const fallback=await fallbackContext.newPage(),fallbackErrors=[];

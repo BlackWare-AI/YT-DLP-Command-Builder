@@ -5,18 +5,28 @@ window.NotesUI={attach(editor) {
   const layer=document.createElement('div');
   layer.className='notes-separator-layer';layer.setAttribute('aria-hidden','true');
   editor.after(layer);
-  let frame=0,positions=[],measuredKey=null;
+  let frame=0,positions=[],measuredValue=null,measuredStyle=null;
   function scroll() {
     for(let i=0;i<layer.children.length;i++)
       layer.children[i].style.transform='translateY('+(positions[i]-editor.scrollTop)+'px)';
   }
+  function hasOverlayCandidates(value) {
+    const hasSectionBoundary=/stories\//i.test(value) && /(?:reel|p|tv)\//i.test(value);
+    const hasTaggedRoute=/(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+[a-z][a-z0-9+_-]*(?=$|\s|[(:])/i.test(value);
+    return hasSectionBoundary || hasTaggedRoute;
+  }
   function measure() {
     frame=0;
-    if(!editor.closest('dialog').open || !editor.clientWidth) {measuredKey=null;return;}
-    const style=getComputedStyle(editor),value=editor.value;
-    const key=JSON.stringify([value,editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing]);
-    if(key===measuredKey) {scroll();return;}
-    measuredKey=key;layer.textContent='';positions=[];
+    if(!editor.closest('dialog').open || !editor.clientWidth) {measuredValue=null;measuredStyle=null;return;}
+    const value=editor.value,style=getComputedStyle(editor);
+    const styleKey=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing,style.wordSpacing,style.tabSize].join('|');
+    if(value===measuredValue && styleKey===measuredStyle) {scroll();return;}
+    measuredValue=value;measuredStyle=styleKey;
+    // Plain usernames and free-form prose have no visual overlays to position.
+    // Skip line parsing and the hidden mirror DOM until a route/tag or section
+    // boundary could actually render one of those overlays.
+    if(!layer.childElementCount && !hasOverlayCandidates(value)) return;
+    layer.textContent='';positions=[];
     const groups=Builder.noteSeparatorGroups(value);
     const tags=Builder.noteVisualTags(value);
     if(!groups.length && !tags.length) return;
