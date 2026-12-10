@@ -479,25 +479,27 @@ function cleanNoteUrls() {
 $('notes').addEventListener('beforeinput',e=>{
   if(e.inputType==='deleteByCut' || $('notes').selectionStart!==$('notes').selectionEnd) flushNotesDailyLog();
 });
-let notesInputCategory=null;
+let notesInputCategory=null,notesInputRoute=null;
 $('notes').oninput=e=>{
-  if(e.inputType==='insertFromPaste' && cleanNoteUrls()) {notesInputCategory=null;return;}
+  if(e.inputType==='insertFromPaste' && cleanNoteUrls()) {notesInputCategory=null;notesInputRoute=null;return;}
   const editor=$('notes'),position=editor.selectionStart;
   const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
   const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
   const urls=Builder.parseNoteUrls(editor.value.slice(lineStart,lineEnd),true);
   const path=urls.length ? urls[0].slice('https://www.instagram.com'.length).toLowerCase() : '';
+  const route=urls[0] || null;
   const category=path.startsWith('/stories/') ? 'stories' : /^\/(?:reel|p|tv)\//.test(path) ? 'reels' : null;
   const previousCategory=notesInputCategory,categoryChanged=category!==previousCategory;
-  notesInputCategory=category;
+  const routeChanged=route!==notesInputRoute;
+  notesInputCategory=category;notesInputRoute=route;
   const completesTag=(e.inputType==='insertText' && /\s/.test(e.data || '')) ||
     e.inputType==='insertLineBreak' || e.inputType==='insertParagraph';
-  if((categoryChanged && (category || previousCategory)) || (completesTag && category)) {
+  if((routeChanged && route) || (categoryChanged && (category || previousCategory)) || (completesTag && category)) {
     if(cleanNoteUrls()) return;
   }
   saveNotes();
 };
-$('notes').addEventListener('blur',()=>{cleanNoteUrls();notesInputCategory=null;flushDraftSave();});
+$('notes').addEventListener('blur',()=>{cleanNoteUrls();notesInputCategory=null;notesInputRoute=null;flushDraftSave();});
 function insertNoteText(text) {
   if(!flushNotesDailyLog()) return;
   const editor=$('notes'), start=editor.selectionStart, end=editor.selectionEnd;
