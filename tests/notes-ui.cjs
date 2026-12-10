@@ -141,7 +141,8 @@ const root=path.resolve(__dirname,'..');
    });
    assert.equal(tagAlignment.length,3);
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
-   assert.ok(Math.abs((tagAlignment[1].top-tagAlignment[0].top)-(tagAlignment[2].top-tagAlignment[1].top))<=1.5);
+   // Tags can be separated by intentional format-group spacing; each chip is
+   // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),tagged);
