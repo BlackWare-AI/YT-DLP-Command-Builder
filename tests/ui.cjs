@@ -68,6 +68,22 @@ const root=path.resolve(__dirname,'..');
   await previewPage.clock.runFor(300);
   assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
   assert.equal(await previewPage.inputValue('#newLink'),'');
+
+  // Large command histories render in bounded pages without dropping records.
+  await previewPage.evaluate(()=>{
+   state.history=Array.from({length:125},(_,i)=>({
+    date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
+    count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
+   }));
+  });
+  await previewPage.click('#historyBtn');
+  assert.equal(await previewPage.locator('.history-item').count(),50);
+  assert.equal(await previewPage.locator('#historyMore').count(),1);
+  await previewPage.click('#historyMore');
+  assert.equal(await previewPage.locator('.history-item').count(),100);
+  await previewPage.click('#historyMore');
+  assert.equal(await previewPage.locator('.history-item').count(),125);
+  assert.equal(await previewPage.locator('#historyMore').count(),0);
   await previewContext.close();
   // UI labels must not start a text selection; editable content stays native.
   await page.locator('h2').first().dblclick();
