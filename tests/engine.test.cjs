@@ -382,6 +382,20 @@ test('tagged note links regroup by first-seen format while preserving order with
   'stories/a/1 V1s','stories/c/3 V1s','stories/b/2 V','stories/d/4 V','stories/e/5 V4','Format bilgisi sonda'
  ].join('\n'));
 });
+test('manual Link Notes do not invent Stories paths for usernames or profile URLs',()=>{
+ const bare='manual.profile V';
+ assert.equal(B.cleanNotes(bare),bare);
+ assert.deepEqual(B.parseNoteUrls(bare,true),[]);
+ assert.equal(B.countNoteLinks(bare),0);
+ const manualProfile=B.cleanNotes('https://www.instagram.com/manual.profile');
+ assert.equal(manualProfile,'instagram.com/manual.profile');
+ assert.deepEqual(B.parseNoteUrls(manualProfile,true),['https://www.instagram.com/manual.profile']);
+ assert.deepEqual(B.parseNoteUrls('reel/Clip S',true),['https://www.instagram.com/reel/Clip']);
+ assert.deepEqual(B.parseNoteUrls('stories/user/123 V',true),['https://www.instagram.com/stories/user/123']);
+ // The command-link parser and clipboard shortcut keep their established compatibility.
+ assert.deepEqual(B.parseUrls('manual.profile'),['https://www.instagram.com/stories/manual.profile']);
+ assert.equal(B.cleanNoteUrls('https://www.instagram.com/pasted.profile'),'stories/pasted.profile');
+});
 test('note link counter counts note entries and ignores non-Instagram text',()=>{
  assert.equal(B.countNoteLinks('hilaalats V4S\nhttps://instagram.com/reel/abc?utm_source=x V\nhttps://instagram.com/reel/abc V'),3);
  assert.equal(B.cleanNoteUrls('Yeni'),'Yeni');
