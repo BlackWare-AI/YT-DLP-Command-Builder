@@ -72,7 +72,7 @@ function persist() {
     if(!saved) throw Error('Veriler kaydedilemedi.');
   }
 }
-let saveTimer=0,savePending=false,notesCountTimer=0,noteSavePending=false;
+let saveTimer=0,savePending=false,notesCountTimer=0,noteSavePending=false,previewTimer=0;
 function completePendingNoteSave() {
   if(!noteSavePending) return;
   noteSavePending=false;$('notesStatus').textContent='Kaydedildi';
@@ -87,6 +87,15 @@ function flushScheduledSave() {
   clearTimeout(saveTimer);saveTimer=0;
   try {persist();savePending=false;completePendingNoteSave();return true;}
   catch(e) {$('status').textContent=e.message; saveTimer=setTimeout(flushScheduledSave,1000);return false;}
+}
+const PREVIEW_DEBOUNCE_MS=140;
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer=setTimeout(()=>{previewTimer=0;preview();},PREVIEW_DEBOUNCE_MS);
+}
+function flushPreview() {
+  if(!previewTimer) return;
+  clearTimeout(previewTimer);previewTimer=0;preview();
 }
 function renderButtons() {
   for (const [id,key] of [['engines','engine'],['modes','mode']]) {
@@ -115,7 +124,7 @@ function renderCuts() {
     for (const [key,label] of [['start','Başlangıç'],['end','Bitiş']]) {
       const inp = document.createElement('input'); inp.value=c[key]; inp.placeholder=label;
       inp.setAttribute('aria-label',label+' kesit '+(i+1));
-      inp.oninput=()=>{ c[key]=inp.value; scheduleSave(); preview(); }; row.append(inp);
+      inp.oninput=()=>{ c[key]=inp.value; scheduleSave(); schedulePreview(); }; row.append(inp);
     }
     const del=document.createElement('button'); del.textContent='×';
     del.setAttribute('aria-label','Kesit '+(i+1)+' sil');
@@ -160,6 +169,7 @@ function renderSelection(urls) {
   $('itemScope').textContent=scope+' Sıra numaraları yalnızca video içeriklerine göredir; fotoğraflar sayılmaz. Örneğin 6 hikâyenin 2. ve 5. öğeleri videoysa, burada 1 ve 2 kullanılır.';
 }
 function preview() {
+  if(previewTimer) {clearTimeout(previewTimer);previewTimer=0;}
   try {
     const result=Builder.build(state);
     renderLinks(result.urls);renderSelection(result.urls);
@@ -300,7 +310,7 @@ function showHistoryPanel(panel) {
   if(notes) showNotesDailyHistory(); else showHistory();
 }
 for (const key of ['folder','cookies','requests','min','max','thumb','overwrite']) {
-  $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); preview(); };
+  $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); schedulePreview(); };
 }
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
   const b=e.target.closest('button[data-value]'); if (!b) return;
@@ -310,7 +320,7 @@ $('frameTimes').onclick=e=>{
   const button=e.target.closest('button[data-frame-time]');if(!button)return;
   state.settings.frameTime=button.dataset.frameTime;save();renderButtons();preview();
 };
-$('frameCustomTime').oninput=()=>{state.settings.frameCustomTime=$('frameCustomTime').value;scheduleSave();preview();};
+$('frameCustomTime').oninput=()=>{state.settings.frameCustomTime=$('frameCustomTime').value;scheduleSave();schedulePreview();};
 function appendLinks(text, fromClipboard) {
   const urls=Builder.parseUrls(text,fromClipboard);
   if(!urls.length) throw Error(fromClipboard ? 'Panoda uygun Instagram bağlantısı yok.' : 'Eklemek için bir Instagram bağlantısı girin.');
@@ -319,9 +329,10 @@ function appendLinks(text, fromClipboard) {
   if(added.length) {
     // Preserve even an unfinished/manual draft; append only new canonical URLs.
     state.links=(state.links+'\n'+added.join('\n')).trim();
-    $('links').value=state.links; persist(); preview();
+    $('links').value=state.links; preview();
   }
   $('linkStatus').textContent=added.length ? added.length+' bağlantı eklendi.' : 'Bu bağlantılar zaten listede.';
+  return added.length;
 }
 $('addLink').onclick=()=>{
   try { appendLinks($('newLink').value,false); state.newLink=''; $('newLink').value='';save(); }
@@ -331,12 +342,12 @@ $('paste').onclick=async()=>{
   try {
     const text=native ? native.readClipboard() : await navigator.clipboard.readText();
     if(!text || !text.trim()) throw Error('Pano boş veya metin içermiyor.');
-    appendLinks(text,true);
+    if(appendLinks(text,true)) save();
   } catch(e) {$('linkStatus').textContent=e.message || 'Pano okunamadı.';}
 };
 $('newLink').oninput=()=>{state.newLink=$('newLink').value;scheduleSave();};
 $('newLink').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('addLink').click();}};
-for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).oninput=()=>{state.selection[key]=$(id).value;scheduleSave();preview();};
+for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).oninput=()=>{state.selection[key]=$(id).value;scheduleSave();schedulePreview();};
 $('fullVideo').onclick=()=>{state.cuts=[];renderCuts();save();preview();};
 $('links').oninput=e=>{
   let value=$('links').value;
@@ -344,14 +355,20 @@ $('links').oninput=e=>{
     const normalized=Builder.normalizeBareUsernames(value);
     if(normalized!==value) {$('links').value=normalized;value=normalized;}
   }
-  state.links=value; scheduleSave(); preview();
+  state.links=value; scheduleSave(); schedulePreview();
 };
 $('links').addEventListener('blur',()=>{
   const normalized=Builder.normalizeBareUsernames($('links').value);
-  if(normalized!==$('links').value) {$('links').value=normalized;state.links=normalized;scheduleSave();preview();}
-  flushScheduledSave();
+  if(normalized!==$('links').value) {$('links').value=normalized;state.links=normalized;scheduleSave();schedulePreview();}
+  flushScheduledSave();flushPreview();
 });
-document.addEventListener('focusout',e=>{if(e.target && e.target.matches('input,textarea')) flushScheduledSave();});
+document.addEventListener('focusout',e=>{
+  if(e.target && e.target.matches('input,textarea')) {
+    flushScheduledSave();
+    if(e.target.id!=='notes') flushPreview();
+  }
+});
+document.addEventListener('change',e=>{if(e.target && e.target.id!=='notes') flushPreview();});
 $('addCut').onclick=()=>{state.cuts.push({start:'0',end:'1'}); renderCuts(); save(); preview();};
 $('copy').onclick=async()=>{
   if(copying) return;
@@ -359,8 +376,8 @@ $('copy').onclick=async()=>{
   const snapshot=JSON.parse(JSON.stringify({schema:3,settings:state.settings,links:state.links,cuts:state.cuts,selection:state.selection}));
   copying=true; $('copy').disabled=true;
   try {
-    // Require a saved draft before attempting any destructive post-copy change.
-    persist();
+    // Require pending edits to be durably saved before attempting any destructive post-copy change.
+    if(!flushScheduledSave()) throw Error($('status').textContent || 'Veriler kaydedilemedi.');
     await copyText(result.command);
     const oldHistory=state.history, oldLinks=state.links, oldCuts=state.cuts, oldSelection=state.selection, oldSettings=state.settings;
     if (!state.history[0] || state.history[0].command!==result.command) {
@@ -572,7 +589,7 @@ function closeNotes() {
   cleanNoteUrls();
   setNotesHelp(false);
   if(!flushNotesDailyLog()) return;
-  if(!save()) {$('notesStatus').textContent=$('status').textContent;return;}
+  if(!flushScheduledSave()) {$('notesStatus').textContent=$('status').textContent;return;}
   $('notesDialog').close();document.documentElement.classList.remove('notes-open');$('notesBtn').focus();window.scrollTo(0,notesScrollY);
 }
 $('notesBtn').onclick=()=>{notesScrollY=window.scrollY;document.documentElement.classList.add('notes-open');$('notesDialog').showModal();setNotesHelp(false);cleanNoteUrls();};
@@ -585,7 +602,7 @@ window.handleBack=()=>{
   if(!$('settingsPanel').hidden) {closeSettings();return true;}
   return false;
 };
-window.prepareExit=()=>flushNotesDailyLog() && save();
+window.prepareExit=()=>flushNotesDailyLog() && flushScheduledSave();
 const NOTES_DAILY_CHECK_MS=10*60*1000;
 function localDateKey(date) {
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
@@ -623,7 +640,7 @@ window.checkNotesDailyLog=checkNotesDailyLog;
 window.setInterval(flushNotesDailyLog,NOTES_DAILY_CHECK_MS);
 document.addEventListener('visibilitychange',flushNotesDailyLog);
 window.addEventListener('pagehide',flushNotesDailyLog);
-// Every mutation saves synchronously; lifecycle handlers must not overwrite newer disk state.
+// Pending edits are flushed before lifecycle transitions; archive writes remain atomic.
 hydrate();
 if(storageError) $('status').textContent=storageError;
 flushNotesDailyLog();
