@@ -106,8 +106,29 @@
     for(let i=0;i<slots.length;i++) lines[indexes[i]]=slots[i].line;
     return lines.join('\n');
   }
+  // Content categories stay independent of download-format annotations (V, S, V7, VR, etc.).
+  // Non-Story Instagram content (Reels, posts and TV) always belongs in the upper group.
+  function noteCategory(line) {
+    const link=noteLink(line);
+    if(!link) return null;
+    const path=new URL(link).pathname.toLowerCase();
+    return path.startsWith('/stories/') ? 'stories' : 'reels';
+  }
+  function sortNoteCategories(text) {
+    const lines=String(text).split(/\r?\n/),slots=[],links=[];
+    for(let i=0;i<lines.length;i++) {
+      const category=noteCategory(lines[i]);
+      if(category) {
+        slots.push(i);
+        links.push({category,line:lines[i],order:links.length});
+      }
+    }
+    links.sort((a,b)=>(a.category===b.category ? 0 : a.category==='reels' ? -1 : 1) || a.order-b.order);
+    for(let i=0;i<slots.length;i++) lines[slots[i]]=links[i].line;
+    return lines.join('\n');
+  }
   function cleanNoteUrls(text) {
-    return groupTaggedNotes(separateNoteLinks(compactInstagramUrls(expandInstagramUrls(text))));
+    return sortNoteCategories(groupTaggedNotes(separateNoteLinks(compactInstagramUrls(expandInstagramUrls(text)))));
   }
   function cleanNotes(text) { return cleanNoteUrls(normalizeBareUsernames(text)); }
   // These helpers never read command history: a daily archive contains only notes.
@@ -147,17 +168,29 @@
         else entries.set('tag:'+line.toLowerCase(),{lines:[line]});
       }
     }
-    return groupTaggedNotes(Array.from(entries.values(),item=>item.lines.join('\n')).join('\n')).trim();
+    return sortNoteCategories(groupTaggedNotes(Array.from(entries.values(),item=>item.lines.join('\n')).join('\n'))).trim();
   }
   function spaceNoteGroups(text) {
-    const lines=String(text).split('\n');
-    // Only normalize gaps between link rows; keep free-form notes and trailing blank lines.
+    let lines=String(text).split('\n');
+    // Reserve three empty editor rows before Stories so the visual separator can form
+    // a multi-row wall without adding dash characters to the note text.
+    const firstStory=lines.findIndex(line=>noteCategory(line)==='stories');
+    let lastReel=-1;
+    for(let i=0;i<firstStory;i++) if(noteCategory(lines[i])==='reels') lastReel=i;
+    if(firstStory>=0 && lastReel>=0) {
+      let gapStart=firstStory;
+      while(gapStart>lastReel+1 && !lines[gapStart-1].trim()) gapStart--;
+      lines.splice(gapStart,firstStory-gapStart,'','','');
+    }
+    // Normalize only whitespace between adjacent links of the same category.
+    // Keep the three-row boundary gap between Reels and Stories.
     const rows=lines.filter((line,i)=>{
       if(line.trim()) return true;
       let before=i-1,after=i+1;
       while(before>=0 && !lines[before].trim()) before--;
       while(after<lines.length && !lines[after].trim()) after++;
-      return !(before>=0 && after<lines.length && noteLink(lines[before]) && noteLink(lines[after]));
+      if(before<0 || after>=lines.length || !noteLink(lines[before]) || !noteLink(lines[after])) return true;
+      return noteCategory(lines[before])!==noteCategory(lines[after]);
     });
     const result=[];let tag=null;
     for(const line of rows) {
@@ -171,16 +204,21 @@
     return result.join('\n');
   }
   function noteSeparatorGroups(text) {
-    const groups=[];let position=0,tag=null,blank=null,count=0;
+    const groups=[];let position=0,tag=null,blank=null,count=0,category=null;
     for(const line of String(text).split('\n')) {
-      const next=noteFormatTag(line);
-      if(next!==null) {
-        if(tag!==null && tag!==next) {
-          if(blank!==null) groups.push({offset:blank,count});
-          count=0;
+      const next=noteFormatTag(line),nextCategory=noteCategory(line);
+      const sectionBoundary=category==='reels' && nextCategory==='stories';
+      const tagBoundary=next!==null && tag!==null && tag!==next;
+      if(sectionBoundary || tagBoundary) {
+        if(blank!==null) {
+          const group={offset:blank,count};
+          if(sectionBoundary) group.wall=true;
+          groups.push(group);
         }
-        tag=next;
+        count=0;
       }
+      if(next!==null) tag=next;
+      if(nextCategory!==null) category=nextCategory;
       if(tag!==null) count+=parseUrls(line,true).length;
       blank=line.trim() ? null : position;
       position+=line.length+1;
