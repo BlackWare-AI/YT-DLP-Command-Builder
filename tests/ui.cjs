@@ -4,6 +4,14 @@ const http=require('node:http');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
+async function fillField(page,selector,value) {
+ const fill=page.fill.bind(page);
+ await fill(selector,value);
+ await page.waitForTimeout(180);
+}
+async function fillLinkField(page,value) {
+ await fillField(page,'#links',value);
+}
 (async()=>{
  const server=http.createServer((req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
@@ -18,6 +26,73 @@ const root=path.resolve(__dirname,'..');
  try{
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
+
+  // Rapid link typing coalesces command generation; change/blur flushes immediately.
+  const previewContext=await browser.newContext({viewport:{width:390,height:844}});
+  const previewPage=await previewContext.newPage();
+  await previewPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
+  await previewPage.goto(url);
+  await previewPage.evaluate(()=>{
+   const build=Builder.build;
+   window.__previewBuildCalls=0;
+   Builder.build=function(input){window.__previewBuildCalls++;return build(input);};
+   const editor=document.getElementById('links');
+   const value='https://www.instagram.com/reel/typing-burst/';
+   editor.focus();
+   for(let i=0;i<value.length;i++){
+    editor.value=value.slice(0,i+1);
+    editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:value[i]}));
+   }
+  });
+  await previewPage.clock.runFor(100);
+  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),0);
+  await previewPage.clock.runFor(50);
+  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
+  assert.match(await previewPage.textContent('#output'),/typing-burst/);
+  await previewPage.evaluate(()=>{
+   window.__previewBuildCalls=0;
+   const editor=document.getElementById('links');
+   editor.value='https://www.instagram.com/reel/change-flush/';
+   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
+   editor.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
+  assert.match(await previewPage.textContent('#output'),/change-flush/);
+
+  // Adding a link and clearing the draft is committed as one full-state write.
+  await previewPage.evaluate(()=>{
+   const original=Storage.prototype.setItem;
+   window.__stateWrites=0;
+   Storage.prototype.setItem=function(key,value){
+    if(key==='builder.state'||key==='builder.state.backup')window.__stateWrites++;
+    return original.call(this,key,value);
+   };
+   const editor=document.getElementById('newLink');
+   editor.value='https://www.instagram.com/reel/single-save/';
+   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
+   document.getElementById('addLink').click();
+  });
+  assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
+  await previewPage.clock.runFor(300);
+  assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
+  assert.equal(await previewPage.inputValue('#newLink'),'');
+
+  // Large command histories render in bounded pages without dropping records.
+  await previewPage.evaluate(()=>{
+   state.history=Array.from({length:125},(_,i)=>({
+    date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
+    count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
+   }));
+  });
+  await previewPage.click('#historyBtn');
+  assert.equal(await previewPage.locator('.history-item').count(),50);
+  assert.equal(await previewPage.locator('#historyMore').count(),1);
+  await previewPage.click('#historyMore');
+  assert.equal(await previewPage.locator('.history-item').count(),100);
+  await previewPage.click('#historyMore');
+  assert.equal(await previewPage.locator('.history-item').count(),125);
+  assert.equal(await previewPage.locator('#historyMore').count(),0);
+  await previewContext.close();
   // UI labels must not start a text selection; editable content stays native.
   await page.locator('h2').first().dblclick();
   assert.equal(await page.evaluate(()=>getSelection().toString()),'');
@@ -38,7 +113,7 @@ const root=path.resolve(__dirname,'..');
   }
   await removal.setViewportSize({width:390,height:844});
   await removal.evaluate(()=>{state.notes='stories/saved.notes/999 V';state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];save();hydrate();});
-  await removal.fill('#links','stories/example/123/\nreel/ABC/\np/POST/\nhttps://instagram.com/stories/example/123?utm_source=x');
+  await fillLinkField(removal,'stories/example/123/\nreel/ABC/\np/POST/\nhttps://instagram.com/stories/example/123?utm_source=x');
   assert.equal(await removal.locator('#linkList .link-row').count(),3);
   await removal.locator('#linkList .link-row button').first().tap();
   assert.equal(await removal.locator('#linkList .link-row').count(),2);
@@ -53,10 +128,10 @@ const root=path.resolve(__dirname,'..');
   await removal.locator('#linkList .link-row button').first().tap();
   assert.equal(await removal.locator('#linkList .link-row').count(),0);
   assert.equal(await removal.locator('#copy').isDisabled(),true);
-  await removal.fill('#links','@example.user\nstories/other/2');
+  await fillLinkField(removal,'@example.user\nstories/other/2');
   await removal.locator('#linkList .link-row button').first().tap();
   assert.equal(await removal.locator('#linkList .link-row').count(),1);
-  await removal.fill('#links',Array.from({length:20},(_,i)=>'reel/CLIP'+i+'/').join('\n'));
+  await fillLinkField(removal,Array.from({length:20},(_,i)=>'reel/CLIP'+i+'/').join('\n'));
   const enteredScroll=await removal.locator('#links').evaluate(el=>{el.scrollTop=el.scrollHeight;return {top:el.scrollTop,overflow:getComputedStyle(el).overflowY};});
   assert.ok(enteredScroll.top>0);assert.equal(enteredScroll.overflow,'auto');
   const scroll=await removal.locator('#linkList').evaluate(el=>{el.scrollTop=el.scrollHeight;return {top:el.scrollTop,overflow:el.scrollHeight>el.clientHeight,bar:getComputedStyle(el,'::-webkit-scrollbar').display};});
@@ -75,30 +150,30 @@ const root=path.resolve(__dirname,'..');
   for(const mode of ['av','video','frame','frame_sclip','audio','still']) {
     await page.click('#modes [data-value='+mode+']');
     for(const text of ['', 'https://example.org/not-instagram']) {
-      await page.fill('#links',text);
+      await fillLinkField(page,text);
       assert.equal(await page.locator('#cutSection').isVisible(),false);
       assert.equal(await page.locator('#frameSection').isVisible(),false);
     }
-    await page.fill('#links','reel/TimeGate');
+    await fillLinkField(page,'reel/TimeGate');
     assert.equal(await page.locator('#cutSection').isVisible(),['av','video'].includes(mode));
     assert.equal(await page.locator('#frameSection').isVisible(),['frame','frame_sclip'].includes(mode));
     await page.locator('#linkList button').click();
     assert.equal(await page.locator('#cutSection').isVisible(),false);
     assert.equal(await page.locator('#frameSection').isVisible(),false);
   }
-  await page.click('#modes [data-value=av]');await page.fill('#links','reel/TimeGate');
+  await page.click('#modes [data-value=av]');await fillLinkField(page,'reel/TimeGate');
   await page.click('#addCut');await page.locator('#cuts input').nth(0).fill('0');await page.locator('#cuts input').nth(1).fill('3');
-  await page.fill('#links','');assert.equal(await page.locator('#cutSection').isVisible(),false);
+  await fillLinkField(page,'');assert.equal(await page.locator('#cutSection').isVisible(),false);
   assert.equal(await page.locator('#cuts input').nth(1).inputValue(),'3');
-  await page.fill('#links','reel/TimeGate');assert.equal(await page.locator('#cutSection').isVisible(),true);
+  await fillLinkField(page,'reel/TimeGate');assert.equal(await page.locator('#cutSection').isVisible(),true);
   assert.match(await page.textContent('#output'),/--download-sections "\*0-3"/);
   await page.click('#fullVideo');await page.click('#modes [data-value=frame]');
-  await page.click('#frameTimes [data-frame-time=custom]');await page.fill('#frameCustomTime','0.75');
-  await page.fill('#links','');await page.reload();assert.equal(await page.locator('#frameSection').isVisible(),false);
+  await page.click('#frameTimes [data-frame-time=custom]');await fillField(page,'#frameCustomTime','0.75');
+  await fillLinkField(page,'');await page.reload();assert.equal(await page.locator('#frameSection').isVisible(),false);
   assert.equal(await page.inputValue('#frameCustomTime'),'0.75');
-  await page.fill('#links','reel/TimeGate');assert.equal(await page.locator('#frameSection').isVisible(),true);
+  await fillLinkField(page,'reel/TimeGate');assert.equal(await page.locator('#frameSection').isVisible(),true);
   assert.match(await page.textContent('#output'),/abs\(t-0\.75\)/);
-  await page.click('#frameTimes [data-frame-time="0.5"]');await page.fill('#links','');await page.click('#modes [data-value=av]');
+  await page.click('#frameTimes [data-frame-time="0.5"]');await fillLinkField(page,'');await page.click('#modes [data-value=av]');
   await page.click('#checkUpdate');
   assert.match(await page.textContent('#updateStatus'),/Android uygulamasında/);
   await page.evaluate(()=>{window.Android={checkUpdates(){window.setUpdateStatus('Uygulama güncel.',false);}};});
@@ -285,7 +360,7 @@ const root=path.resolve(__dirname,'..');
     assert.deepEqual(style,{background:'rgb(0, 0, 0)',border:'rgba(0, 0, 0, 0)'});
   }
   await page.screenshot({path:path.join(root,'test-results/notes-empty-116.png')});
-  await page.fill('#notes','Önceki not V4S');
+  await fillField(page,'#notes','Önceki not V4S');
   assert.equal(await page.locator('#notes').evaluate(el=>getComputedStyle(el).borderTopStyle),'solid');
   const point=await page.locator('#notes').evaluate(el=>{
     const r=el.getBoundingClientRect(),s=getComputedStyle(el),line=parseFloat(s.lineHeight);
@@ -314,7 +389,7 @@ const root=path.resolve(__dirname,'..');
   assert.match(await page.inputValue('#notes'),/^Yeni not V4S/);
   assert.doesNotMatch(await page.inputValue('#notes'),/utm_source|psln|rpxt/);
   // Existing notes and manually entered URLs are cleaned on blur, keeping all other text.
-  await page.fill('#notes','https://instagram.com/stories/didemsoydan/4015809594487502072?dlrf=abc V\nÖzel not ?silinmesin');
+  await fillField(page,'#notes','https://instagram.com/stories/didemsoydan/4015809594487502072?dlrf=abc V\nÖzel not ?silinmesin');
   await page.click('#notesClose');await page.click('#notesBtn');
   assert.equal(await page.inputValue('#notes'),'stories/didemsoydan/4015809594487502072 V\nÖzel not ?silinmesin');
   await page.click('#notesClose');
@@ -323,10 +398,10 @@ const root=path.resolve(__dirname,'..');
   const compactNote='stories/notes.user\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
   await page.click('#notesBtn');assert.equal(await page.locator('#notesDialog').isVisible(),true);
   assert.equal(await page.evaluate(()=>Math.abs(document.getElementById('notesDialog').getBoundingClientRect().width-innerWidth)<1),true);
-  await page.fill('#notes',note);await page.click('#notesClose');await page.reload();await page.click('#notesBtn');assert.equal(await page.inputValue('#notes'),compactNote);
+  await fillField(page,'#notes',note);await page.click('#notesClose');await page.reload();await page.click('#notesBtn');assert.equal(await page.inputValue('#notes'),compactNote);
   await page.evaluate(()=>window.handleBack());assert.equal(await page.locator('#notesDialog').isVisible(),false);
-  await page.fill('#newLink','https://instagram.com/reel/unfinished');await page.reload();assert.equal(await page.inputValue('#newLink'),'https://instagram.com/reel/unfinished');await page.fill('#newLink','');
-  await page.fill('#links','https://instagram.com/stories/draft.user/1');
+  await fillField(page,'#newLink','https://instagram.com/reel/unfinished');await page.reload();assert.equal(await page.inputValue('#newLink'),'https://instagram.com/reel/unfinished');await fillField(page,'#newLink','');
+  await fillLinkField(page,'https://instagram.com/stories/draft.user/1');
   assert.equal(await page.locator('#copy').evaluate(el=>getComputedStyle(el).opacity),'1');
   await page.reload();assert.match(await page.inputValue('#links'),/draft.user/);
   // A fresh document restores the saved draft; Android process death is tested separately.
@@ -349,34 +424,34 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(()=>{Storage.prototype.setItem=window.originalSetItem;navigator.clipboard.writeText=window.originalWrite;});
   await page.reload();assert.equal(await page.inputValue('#links'),draft);assert.equal(await page.locator('#cuts .cut').count(),1);await page.click('#fullVideo');
 
-  await page.fill('#links','https://instagram.com/reel/ok https://instagram.com.evil.org/reel/x');assert.equal(await page.locator('#copy').isDisabled(),true);
-  await page.fill('#links','https://instagram.com/stories/user.one/123?utm_source=xhttps://instagram.com/reel/abc/ https://instagram.com/stories/user.one/123/');
+  await fillLinkField(page,'https://instagram.com/reel/ok https://instagram.com.evil.org/reel/x');assert.equal(await page.locator('#copy').isDisabled(),true);
+  await fillLinkField(page,'https://instagram.com/stories/user.one/123?utm_source=xhttps://instagram.com/reel/abc/ https://instagram.com/stories/user.one/123/');
   assert.equal(await page.textContent('#count'),'2 bağlantı');
-  await page.fill('#newLink','https://instagram.com/stories/other.user/456');await page.click('#addLink');
+  await fillField(page,'#newLink','https://instagram.com/stories/other.user/456');await page.click('#addLink');
   assert.equal(await page.textContent('#count'),'3 bağlantı');
   assert.equal(await page.locator('#linkList .link-row').count(),3);
-  await page.fill('#newLink','https://instagram.com/stories/other.user/456?utm_source=copy');await page.click('#addLink');
+  await fillField(page,'#newLink','https://instagram.com/stories/other.user/456?utm_source=copy');await page.click('#addLink');
   assert.equal(await page.textContent('#count'),'3 bağlantı');
   await page.getByRole('button',{name:'Bağlantı 3 sil',exact:true}).click();assert.equal(await page.textContent('#count'),'2 bağlantı');
   await page.click('#addCut');await page.click('#addCut');await page.click('#addCut');assert.equal(await page.locator('#cuts .cut').count(),3);
-  await page.fill('#cuts .cut:nth-child(2) input:first-child','-3');await page.fill('#cuts .cut:nth-child(2) input:nth-child(2)','inf');
-  await page.fill('#cuts .cut:nth-child(3) input:first-child','75');await page.fill('#cuts .cut:nth-child(3) input:nth-child(2)','90');
-  await page.fill('#cuts .cut:first-child input:nth-child(2)','0');assert.equal(await page.locator('#copy').isDisabled(),true);
-  await page.fill('#cuts .cut:first-child input:nth-child(2)','1');
+  await fillField(page,'#cuts .cut:nth-child(2) input:first-child','-3');await fillField(page,'#cuts .cut:nth-child(2) input:nth-child(2)','inf');
+  await fillField(page,'#cuts .cut:nth-child(3) input:first-child','75');await fillField(page,'#cuts .cut:nth-child(3) input:nth-child(2)','90');
+  await fillField(page,'#cuts .cut:first-child input:nth-child(2)','0');assert.equal(await page.locator('#copy').isDisabled(),true);
+  await fillField(page,'#cuts .cut:first-child input:nth-child(2)','1');
   await page.click('#engines [data-value=normal]');await page.locator('#settingsBtn').click();
-  await page.fill('#min','3');await page.fill('#max','2');assert.equal(await page.locator('#copy').isDisabled(),true);
-  await page.fill('#max','8');await page.fill('#folder','$HOME/My Downloads');await page.fill('#cookies','/storage/emulated/0/My Cookies.txt');
+  await fillField(page,'#min','3');await fillField(page,'#max','2');assert.equal(await page.locator('#copy').isDisabled(),true);
+  await fillField(page,'#max','8');await fillField(page,'#folder','$HOME/My Downloads');await fillField(page,'#cookies','/storage/emulated/0/My Cookies.txt');
   const command=await page.textContent('#output');
   await page.click('#copy');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).history.length===1);
   assert.equal((command.match(/--no-playlist/g)||[]).length,1);assert.equal((command.match(/--download-sections/g)||[]).length,3);assert.equal(await page.inputValue('#links'),'');assert.equal(await page.inputValue('#notes'),compactNote);assert.equal(await page.locator('#cuts .cut').count(),0);assert.equal(await page.locator('#copy').isDisabled(),true);assert.match(command,/-f "bv\+ba\/b"/);assert.doesNotMatch(command,/force-keyframes|--audio-format (mp3|m4a)/);assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),command);
   await page.click('#historyBtn');assert.equal(await page.locator('.history-item pre').count(),0);await page.locator('.history-day > summary').first().click();await page.locator('.history-item summary').first().click();await page.locator('.history-item').first().getByRole('button',{name:'Kopyala',exact:true}).click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),command);await page.getByRole('button',{name:'Tekrar düzenle',exact:true}).first().click();assert.equal(await page.locator('#cuts .cut').count(),3);await page.click('#copy');await page.waitForFunction(()=>document.getElementById('links').value==='');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),1);
   await page.reload();assert.equal(await page.inputValue('#links'),'');assert.equal(await page.locator('#cuts .cut').count(),0);assert.equal(await page.inputValue('#folder'),'$HOME/My Downloads');
   assert.equal(await page.getAttribute('#engines [data-value=normal]','aria-pressed'),'true');
-  await page.fill('#links','https://instagram.com/stories/user.one/123 https://instagram.com/reel/abc');
+  await fillLinkField(page,'https://instagram.com/stories/user.one/123 https://instagram.com/reel/abc');
   await page.click('#modes [data-value=audio]');assert.equal(await page.locator('#cutSection').isVisible(),false);
   await page.locator('#settingsBtn').click();
   assert.match(await page.textContent('#output'),/--audio-format best[\s\S]*--embed-thumbnail/);
-  await page.click('#copy');await page.waitForFunction(()=>document.getElementById('links').value==='');await page.fill('#links','https://instagram.com/reel/abc');await page.click('#modes [data-value=video]');assert.match(await page.textContent('#output'),/-f "bv"/);
+  await page.click('#copy');await page.waitForFunction(()=>document.getElementById('links').value==='');await fillLinkField(page,'https://instagram.com/reel/abc');await page.click('#modes [data-value=video]');assert.match(await page.textContent('#output'),/-f "bv"/);
   await page.click('#modes [data-value=still]');assert.match(await page.textContent('#output'),/\*0-1/);
   await page.click('#historyBtn');assert.equal(await page.locator('.history-item').count(),2);
   const downloadPromise=page.waitForEvent('download');await page.click('#export');const download=await downloadPromise;
@@ -388,19 +463,19 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(()=>window.handleBack());assert.equal(await page.locator('#historyPanel').isVisible(),false);
   await page.click('#modes [data-value=video]');await page.click('#addCut');await page.click('#addCut');await page.click('#addCut');await page.locator('#cuts .cut button').last().click();assert.equal(await page.locator('#cuts .cut').count(),2);
   assert.equal(await page.locator('#itemSection').isVisible(),false);
-  await page.fill('#links','https://instagram.com/stories/collection.user/ https://instagram.com/p/POST');
+  await fillLinkField(page,'https://instagram.com/stories/collection.user/ https://instagram.com/p/POST');
   assert.equal(await page.locator('#itemSection').isVisible(),true);
   assert.equal(await page.evaluate(()=>document.querySelector('.links-section').nextElementSibling.id),'itemSection');
   assert.equal(await page.evaluate(()=>document.querySelector('#itemSection').nextElementSibling.id),'cutSection');
   for(const id of ['itemOnly','itemAfter','itemBefore']) assert.equal(await page.inputValue('#'+id),'');
   assert.doesNotMatch(await page.textContent('#output'),/--playlist-items/);
-  await page.fill('#itemOnly','2');assert.match(await page.textContent('#output'),/--playlist-items "2"/);
+  await fillField(page,'#itemOnly','2');assert.match(await page.textContent('#output'),/--playlist-items "2"/);
   await page.reload();assert.equal(await page.inputValue('#itemOnly'),'2');assert.equal(await page.locator('#cuts .cut').count(),2);
-  await page.fill('#itemAfter','3');assert.equal(await page.locator('#copy').isDisabled(),true);
-  await page.fill('#itemOnly','');await page.fill('#itemBefore','7');assert.match(await page.textContent('#output'),/--playlist-items "4:6"/);
+  await fillField(page,'#itemAfter','3');assert.equal(await page.locator('#copy').isDisabled(),true);
+  await fillField(page,'#itemOnly','');await fillField(page,'#itemBefore','7');assert.match(await page.textContent('#output'),/--playlist-items "4:6"/);
   for(const mode of ['av','video','audio','still']) {await page.click('#modes [data-value='+mode+']');assert.match(await page.textContent('#output'),/--playlist-items "4:6"/);}
-  await page.fill('#links','https://instagram.com/reel/direct');assert.equal(await page.locator('#itemSection').isVisible(),false);assert.doesNotMatch(await page.textContent('#output'),/--playlist-items/);
-  await page.fill('#links','https://instagram.com/stories/collection.user');
+  await fillLinkField(page,'https://instagram.com/reel/direct');assert.equal(await page.locator('#itemSection').isVisible(),false);assert.doesNotMatch(await page.textContent('#output'),/--playlist-items/);
+  await fillLinkField(page,'https://instagram.com/stories/collection.user');
   assert.match(await page.textContent('#itemScope'),/fotoğraflar sayılmaz.*burada 1 ve 2 kullanılır/);
   await page.evaluate(()=>{window.writeForRange=navigator.clipboard.writeText.bind(navigator.clipboard);navigator.clipboard.writeText=async()=>{throw Error('Sıra pano hatası');};});
   await page.click('#copy');await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Sıra pano hatası'));
@@ -414,7 +489,7 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).cuts.length),0);
   for(const id of ['itemOnly','itemAfter','itemBefore']) assert.equal(await page.inputValue('#'+id),'');
   await page.reload();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).cuts.length),0);
-  await page.fill('#links','https://instagram.com/stories/collection.user');assert.doesNotMatch(await page.textContent('#output'),/--playlist-items/);assert.equal(await page.getAttribute('#modes [data-value=still]','aria-pressed'),'true');
+  await fillLinkField(page,'https://instagram.com/stories/collection.user');assert.doesNotMatch(await page.textContent('#output'),/--playlist-items/);assert.equal(await page.getAttribute('#modes [data-value=still]','aria-pressed'),'true');
   await page.click('#historyBtn');await page.locator('.history-day > summary').first().click();await page.locator('.history-item summary').first().click();await page.getByRole('button',{name:'Tekrar düzenle',exact:true}).first().click();assert.equal(await page.inputValue('#itemAfter'),'3');assert.match(await page.textContent('#output'),/--playlist-items "4:6"/);assert.equal(await page.textContent('#output'),selectedCommand);
   await page.click('#modes [data-value=video]');
   console.log('PASS: optional item indices/ranges in all modes; copy resets cuts and selection; full JSON backup preserves every saved field');
@@ -438,15 +513,15 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(()=>window.setUpdateStatus('',false));
   assert.equal(await page.locator('#updateSection').count(),0);
   console.log('PASS: previous APK settings migrate to explicit AV and best source audio');
-  await page.click('#notesBtn');await page.fill('#notes','recovery note');await page.click('#notesClose');
+  await page.click('#notesBtn');await fillField(page,'#notes','recovery note');await page.click('#notesClose');
   await page.click('#notesBtn');
-  await page.fill('#notes','https://instagram.com/stories/melisay/1 V\nhttps://instagram.com/stories/angie/2 V1s\nhttps://instagram.com/stories/berrocks/3 V\nhttps://instagram.com/stories/dalymarithe/4 V1s');
+  await fillField(page,'#notes','https://instagram.com/stories/melisay/1 V\nhttps://instagram.com/stories/angie/2 V1s\nhttps://instagram.com/stories/berrocks/3 V\nhttps://instagram.com/stories/dalymarithe/4 V1s');
   await page.click('#notesClose');
   assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\n\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s');
   assert.equal(await page.textContent('#notesCount'),'4 bağlantı');
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),false);
-  await page.click('#notesBtn');await page.fill('#notes','hilaalats V4S\nhttps://instagram.com/stories/mashadiduk/4015971660985413663?utm_source=other V2S');await page.click('#notesClose');
+  await page.click('#notesBtn');await fillField(page,'#notes','hilaalats V4S\nhttps://instagram.com/stories/mashadiduk/4015971660985413663?utm_source=other V2S');await page.click('#notesClose');
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,11))),true);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,12))),false);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.filter(r=>r.date==='2026-10-27').length),1);
@@ -474,11 +549,11 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.inputValue('#notes'),'');assert.equal(await page.textContent('#notesCount'),'0 bağlantı');
   assert.deepEqual(await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('builder.state'));return {daily:s.notesDailyHistory,history:s.history};}),preservedLogs);
   await page.click('#notesClose');
-  await page.fill('#links','kimfloresgz');await page.locator('#newLink').click();
+  await fillLinkField(page,'kimfloresgz');await page.locator('#newLink').click();
   assert.equal(await page.inputValue('#links'),'https://www.instagram.com/stories/kimfloresgz');
   assert.match(await page.textContent('#output'),/stories\/kimfloresgz/);
-  await page.fill('#links','');
-  await page.fill('#links','https://instagram.com/stories/frame.user/123');
+  await fillLinkField(page,'');
+  await fillLinkField(page,'https://instagram.com/stories/frame.user/123');
   await page.click('#modes [data-value=frame]');assert.equal(await page.locator('#frameSection').isVisible(),true);assert.equal(await page.locator('#cutSection').isVisible(),false);
   assert.equal(await page.locator('#frameOutputs').count(),0);
   assert.equal(await page.locator('#frameTimes button').count(),2);
@@ -488,14 +563,14 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('#historyBtn svg').count(),1);
   assert.equal(await page.locator('#historyBtn').evaluate(el=>getComputedStyle(el).borderRadius),'12px');
   await page.screenshot({path:path.join(root,'test-results/frame-112.png'),fullPage:true});
-  await page.click('#frameTimes [data-frame-time=custom]');await page.fill('#frameCustomTime','0.75');
+  await page.click('#frameTimes [data-frame-time=custom]');await fillField(page,'#frameCustomTime','0.75');
   assert.match(await page.textContent('#output'),/--download-sections "\*0-1"/);
   assert.match(await page.textContent('#output'),/abs\(t-0\.75\)/);
   await page.reload();assert.equal(await page.inputValue('#frameCustomTime'),'0.75');
   await page.click('#copy');await page.waitForFunction(()=>document.getElementById('links').value===''&&JSON.parse(localStorage.getItem('builder.state')).settings.frameTime==='0.5');
   assert.equal(await page.inputValue('#frameCustomTime'),'');assert.equal(await page.getAttribute('#frameTimes [data-frame-time="0.5"]','aria-pressed'),'true');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history[0].mode),'frame');
-  await page.fill('#links','https://instagram.com/reel/combined-output/');
+  await fillLinkField(page,'https://instagram.com/reel/combined-output/');
   await page.click('#modes [data-value=frame_sclip]');
   assert.equal(await page.locator('#frameSection').isVisible(),true);
   assert.match(await page.textContent('#output'),/CLIP_OUT=.*SClip/);
@@ -503,12 +578,12 @@ const root=path.resolve(__dirname,'..');
   await page.click('#copy');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).history[0].mode==='frame_sclip');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).settings.mode),'frame_sclip');
   assert.equal(await page.inputValue('#links'),'');
-  await page.fill('#links','https://instagram.com/reel/abc/');
-  await page.click('#notesBtn');await page.fill('#notes','recovery note');await page.click('#notesClose');
+  await fillLinkField(page,'https://instagram.com/reel/abc/');
+  await page.click('#notesBtn');await fillField(page,'#notes','recovery note');await page.click('#notesClose');
   await page.evaluate(()=>localStorage.setItem('builder.state','broken primary'));await page.reload();assert.equal(await page.inputValue('#notes'),'recovery note');assert.match(await page.inputValue('#links'),/reel\/abc/);
   console.log('PASS: notes, pending link, equal action buttons and corrupt-primary recovery');
   await page.evaluate(()=>{localStorage.setItem('builder.state','invalid-json');localStorage.setItem('builder.state.backup','invalid-backup');});await page.reload();
-  assert.match(await page.textContent('#status'),/üzerine yazılmayacak/);await page.fill('#links','https://instagram.com/reel/abc/');
+  assert.match(await page.textContent('#status'),/üzerine yazılmayacak/);await fillLinkField(page,'https://instagram.com/reel/abc/');
   assert.equal(await page.evaluate(()=>localStorage.getItem('builder.state')),'invalid-json');
   const nativePage=await context.newPage();
   await nativePage.addInitScript(()=>{
