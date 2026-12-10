@@ -486,7 +486,7 @@ $('notes').oninput=e=>{
   const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
   const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
   const line=editor.value.slice(lineStart,lineEnd);
-  const looksLikeRoute=/^\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i.test(line);
+  const looksLikeRoute=/^\s*(?:(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\/|(?:https?:\/\/)?(?:www\.)?instagram\.com\/[a-z0-9._]+(?:\/|[?#\s]|$))/i.test(line);
   if(looksLikeRoute && Builder.parseNoteUrls(line,true).length) {
     const normalized=Builder.cleanManualNotes(line).trim();
     const route=normalized.match(/^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(stories|reels?|p|tv)\//i);
