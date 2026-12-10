@@ -46,14 +46,14 @@ const root=path.resolve(__dirname,'..');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
    assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),edition==='en'?['1 link','1 link','2 links']:['1 bağlantı','1 bağlantı','2 bağlantı']);
    assert.equal(await page.locator('.notes-section-wall').count(),1);
-   assert.equal(await page.locator('.notes-section-wall-row').count(),3);
-   const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(el).getPropertyValue('--notes-wall-line-height'))}));
-   assert.ok(Math.abs(wallHeight.height-wallHeight.line*3)<=1,JSON.stringify(wallHeight));
+   assert.equal(await page.locator('.notes-section-wall-row').count(),0);
+   const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
+   assert.ok(Math.abs(wallHeight.height-wallHeight.line)<=1 && wallHeight.animation==='none' && wallHeight.weight>=700,JSON.stringify(wallHeight));
    const wallAlignment=await page.evaluate(()=>{
     const editor=document.getElementById('notes'),wall=document.querySelector('.notes-section-wall');
     const style=getComputedStyle(editor),lines=editor.value.split('\n');
     const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
-    const expected=editor.getBoundingClientRect().top+1+parseFloat(style.paddingTop)+(firstStory-3)*parseFloat(style.lineHeight);
+(firstStory-1)*parseFloat(style.lineHeight)
     return {actual:wall.getBoundingClientRect().top,expected};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
@@ -121,6 +121,20 @@ const root=path.resolve(__dirname,'..');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
    fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await visual.screenshot({path:path.join(root,'test-results/notes-114-'+edition+'.png')});
+   const dividerStyles=await visual.locator('.notes-group-divider').evaluateAll(nodes=>nodes.map(node=>{
+    const style=getComputedStyle(node),channels=style.color.match(/\d+/g).map(Number);
+    return {height:node.getBoundingClientRect().height,line:parseFloat(style.lineHeight),
+      weight:parseInt(style.fontWeight,10),animation:style.animationName,minChannel:Math.min(...channels)};
+   }));
+   assert.ok(dividerStyles.every(item=>Math.abs(item.height-item.line)<=1 && item.weight>=700 &&
+     item.animation==='none' && item.minChannel>=140),JSON.stringify(dividerStyles));
+   if(edition==='tr') {
+    await visual.emulateMedia({reducedMotion:'no-preference'});
+    const wallBefore=await visual.locator('.notes-section-wall').boundingBox();
+    await visual.waitForTimeout(2100);
+    const wallAfter=await visual.locator('.notes-section-wall').boundingBox();
+    assert.ok(Math.abs(wallAfter.y-wallBefore.y)<=0.5,JSON.stringify({wallBefore,wallAfter}));
+   }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
    await visual.fill('#notes',tagged);
@@ -179,9 +193,10 @@ const root=path.resolve(__dirname,'..');
     await orderingPage.fill('#notes','stories/first.story/1 SR');
     await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed_later VR');
     const ordered=await orderingPage.inputValue('#notes');
-    assert.match(ordered,/^reel\/typed_later VR\n(?:\n){3}stories\/first\.story\/1 SR$/);
-    await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall-row').length===3);
-    assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),3);
+    assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR$/);
+    await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
+    assert.equal(await orderingPage.locator('.notes-section-wall').count(),1);
+    assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),0);
     assert.deepEqual(orderingErrors,[]);
     await orderingContext.close();
    assert.deepEqual(errors,[]);await context.close();
@@ -197,7 +212,8 @@ const root=path.resolve(__dirname,'..');
   await fallback.locator('.notes-section-wall').waitFor({state:'visible'});
   assert.equal(await fallback.locator('.notes-group-divider').count(),2);
   assert.deepEqual(await fallback.locator('.notes-group-count').allTextContents(),['1 bağlantı','1 bağlantı']);
-  assert.equal(await fallback.locator('.notes-section-wall-row').count(),3);
+  assert.equal(await fallback.locator('.notes-section-wall-row').count(),0);
+  assert.equal(await fallback.locator('.notes-section-wall').count(),1);
   assert.deepEqual(fallbackErrors,[]);
   await fallbackContext.close();
  } finally {await browser.close();await new Promise(r=>server.close(r));}
