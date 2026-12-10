@@ -122,3 +122,23 @@ main>section{padding-inline:0;border-inline-width:0}
 .action-buttons #copy.copy-mode{justify-content:center;gap:9px}
 .action-buttons #copy .mode-symbol{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px}
 .action-buttons #copy .copy-icon{width:20px;height:20px}
+
+/* Compact, opt-in help: keep the note editor full-height until the info button is opened. */
+.notes-status-row{display:flex;align-items:center;gap:9px;min-height:32px;margin-top:8px}
+.notes-content .notes-status-row #notesStatus{margin:0;flex:0 1 auto}
+.notes-info-button{width:32px;height:32px;min-height:32px;padding:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#090909;border-color:#383838;color:#999;flex-shrink:0}
+.notes-info-button[aria-expanded="true"]{color:#eee;border-color:#777;background:#151515}
+.notes-help{margin:5px 0 8px;padding:11px 13px;border:1px solid #303030;border-radius:12px;background:#0a0a0a;color:#999;font-size:11px;line-height:1.55}
+.notes-help:not([hidden]){animation:notes-help-enter .18s ease-out}
+@keyframes notes-help-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+/* The Reels/Stories separator is an animated, non-interactive visual wall only. */
+.notes-section-wall{white-space:normal}
+.notes-section-wall-row{position:absolute;left:0;right:0;overflow:hidden;white-space:nowrap;color:#777;will-change:transform;animation:notes-wall-drift 1.8s ease-in-out infinite alternate}
+.notes-section-wall-row:nth-child(1){animation-delay:-.6s}
+.notes-section-wall-row:nth-child(2){animation-delay:-1.2s}
+.notes-section-wall-row:nth-child(3){animation-delay:0s}
+.notes-section-wall .notes-group-count{top:var(--notes-wall-line-height);padding:0 7px;background:#000}
+@keyframes notes-wall-drift{from{transform:translateY(-2px)}to{transform:translateY(2px)}}
+@media(prefers-reduced-motion:reduce){
+ .notes-section-wall-row,.notes-help:not([hidden]){animation:none}
+}
