@@ -129,7 +129,7 @@ function renderNotesCount(immediate=false) {
   const update=()=>{notesCountTimer=0;$('notesCount').textContent=Builder.countNoteLinks(editor.value)+' bağlantı';};
   if(immediate) update(); else notesCountTimer=setTimeout(update,180);
 }
-
+let renderedLinksKey=null;
 function renderLinks(urls) {
   const key=JSON.stringify(urls);if(key===renderedLinksKey)return;renderedLinksKey=key;
   $('count').textContent=urls.length+' bağlantı';
