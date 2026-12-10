@@ -72,8 +72,8 @@ window.NotesUI={attach(editor) {
           ? item.count+' '+(item.count===1?'link':'links')
           : item.count+' bağlantı';
         wall.append(count);layer.append(wall);
-        // The marker sits on the first reserved row; the wall spans all three.
-        positions.push(item.top);
+        // The marker sits on the third reserved row; move the wall up to cover all three.
+        positions.push(item.top-(lineHeight*2));
         continue;
       }
       const divider=document.createElement('div');divider.className='notes-group-divider';
