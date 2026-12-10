@@ -42,7 +42,7 @@ const root=path.resolve(__dirname,'..');
    },paste);
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-   assert.equal(shown,'reel/B S\nreel/D V1s\n\n\n\nstories/user.a/1 V\nstories/user.c/3 V');
+   assert.equal(shown,'reel/B S\n\nreel/D V1s\n\n\n\nstories/user.a/1 V\nstories/user.c/3 V');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
    assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),edition==='en'?['1 link','1 link','2 links']:['1 bağlantı','1 bağlantı','2 bağlantı']);
    assert.equal(await page.locator('.notes-section-wall').count(),1);
@@ -162,6 +162,18 @@ const root=path.resolve(__dirname,'..');
    assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3');
    assert.deepEqual(boundaryErrors,[]);
    await boundaryContext.close();
+    // Typing a Reels URL after an existing Story immediately moves it above the wall.
+    const orderingContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    const orderingPage=await orderingContext.newPage(),orderingErrors=[];
+    orderingPage.on('pageerror',e=>orderingErrors.push(e.message));
+    await orderingPage.goto(url);await orderingPage.click('#notesBtn');
+    await orderingPage.fill('#notes','stories/first.story/1 SR');
+    await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed.later/2 VR');
+    const ordered=await orderingPage.inputValue('#notes');
+    assert.match(ordered,/^reel\/typed\.later\/2 VR\n(?:\n){3}stories\/first\.story\/1 SR$/);
+    assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),3);
+    assert.deepEqual(orderingErrors,[]);
+    await orderingContext.close();
    assert.deepEqual(errors,[]);await context.close();
    console.log('PASS '+edition+': cumulative unique notes, latest annotations, retained deletions, independent commands, no-op saves, dated draft recovery and non-copyable one-row dividers');
   }
