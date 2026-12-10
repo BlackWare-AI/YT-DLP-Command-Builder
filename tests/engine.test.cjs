@@ -350,7 +350,7 @@ test('note cleaning removes only Instagram sharing suffixes and preserves format
   assert.equal(B.cleanNotes(raw),'stories/hilaalats V4S(bak bu dördüncü sıradaki hikayenin linki indirilecek demek) \n\nstories/didemsoydan/4015809594487502072 V\nstories/mashadiduk/4015971660985413663 V1sec');
   assert.equal(B.cleanNotes('Not ?aynı #kalsın https://example.com/a?q=1 V https://instagram.com.evil/a?q=2\nhttps://instagram.com/reel/ABC/#shared S'), 'Not ?aynı #kalsın https://example.com/a?q=1 V https://instagram.com.evil/a?q=2\nreel/ABC S');
   assert.equal(B.cleanNotes('  https://instagram.com/p/ABC?igsh=x\tV+S\n'), '  p/ABC\tV+S\n');
-  assert.equal(B.cleanNotes('stories/a/1 V1s reel/Bc_2 V'), 'stories/a/1 V1s\nreel/Bc_2 V');
+  assert.equal(B.cleanNotes('stories/a/1 V1s reel/Bc_2 V'), 'reel/Bc_2 V\nstories/a/1 V1s');
   assert.equal(B.cleanNotes('https://instagram.com/reel/ABC/https://instagram.com/stories/a/1 V'), 'reel/ABC\nstories/a/1 V');
 });
 test('standalone Instagram usernames become Story account URLs in main links and notes',()=>{
@@ -362,6 +362,18 @@ test('standalone Instagram usernames become Story account URLs in main links and
  assert.deepEqual(B.parseUrls('V1s'),[]);
 });
 
+test('Reels always precede Stories while each link keeps its exact category tag',()=>{
+ const input=[
+  'stories/late/1 SR','reel/first VR','stories/second/2 S7','reel/last VXX'
+ ].join('\\n');
+ assert.equal(B.cleanNotes(input),[
+  'reel/first VR','reel/last VXX','stories/late/1 SR','stories/second/2 S7'
+ ].join('\\n'));
+ assert.deepEqual(B.parseUrls(B.cleanNotes(input)),[
+  'https://www.instagram.com/reel/first','https://www.instagram.com/reel/last',
+  'https://www.instagram.com/stories/late/1','https://www.instagram.com/stories/second/2'
+ ]);
+});
 test('tagged note links regroup by first-seen format while preserving order within groups',()=>{
  const input=[
   'stories/a/1 V1s','stories/b/2 V','stories/c/3 V1s','stories/d/4 V','stories/e/5 V4','Format bilgisi sonda'
@@ -413,9 +425,9 @@ test('English Frame + SClip translates paired-output messages and keeps the same
 });
 test('daily notes accumulate unique cleaned links, retain deletions and update annotations',()=>{
  const first=B.mergeDailyNotes('', 'https://instagram.com/stories/user.a/1?utm_source=x V\nreel/Ab_c S');
- assert.equal(first,'stories/user.a/1 V\nreel/Ab_c S');
+ assert.equal(first,'reel/Ab_c S\nstories/user.a/1 V');
  const next=B.mergeDailyNotes(first,'stories/user.a/1 V1s (özel not)\nreel/New V\nreel/New V');
- assert.equal(next,'stories/user.a/1 V1s\nreel/Ab_c S\nreel/New V');
+ assert.equal(next,'reel/Ab_c S\nreel/New V\nstories/user.a/1 V1s');
  assert.equal(B.mergeDailyNotes(next,''),next);
  assert.equal(B.mergeDailyNotes(next,'https://www.instagram.com/reel/New/?x=1 V'),next);
  assert.equal(B.mergeDailyNotes(next,next),next);
@@ -520,7 +532,7 @@ test('daily archive retains format variants and strips inline explanations',()=>
 test('daily archive re-filters legacy records while preserving links and latest tags',()=>{
  const old='Başlık burada\nstories/a/1 V (eski açıklama)\nSerbest metin\nreel/B S\nDevam metni';
  const clean=B.mergeDailyNotes(old,'stories/a/1 VS2s');
- assert.equal(clean,'stories/a/1 VS2s\nreel/B S');
+ assert.equal(clean,'reel/B S\nstories/a/1 VS2s');
  assert.equal(B.mergeDailyNotes(clean,clean),clean);
  assert.equal(B.mergeDailyNotes('', '(stories/a/1) V (stories/b/2) S'),'stories/a/1 V\nstories/b/2 S');
 });
