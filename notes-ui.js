@@ -55,7 +55,6 @@ window.NotesUI={attach(editor) {
       Object.assign(chip.style,{left:left+'px',top:'0px',width:(item.rect.width+4)+'px'});
       layer.append(chip);positions.push(top);
     }
-    const lineHeight=parseFloat(style.lineHeight)||0;
     for(const item of measuredDividers) {
       const divider=document.createElement('div');
       divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'');
