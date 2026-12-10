@@ -58,14 +58,17 @@ window.NotesUI={attach(editor) {
     for(const item of measuredDividers) {
       const divider=document.createElement('div');
       divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'');
-      divider.textContent='- '.repeat(256);
+      divider.textContent=item.wall ? '' : '- '.repeat(256);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,height:style.lineHeight,
-        lineHeight:style.lineHeight,font:style.font,fontWeight:item.wall?'750':'700',letterSpacing:item.wall?'.55px':'.35px'});
-      const count=document.createElement('span');count.className='notes-group-count';
-      count.textContent=document.documentElement.lang==='en'
-        ? item.count+' '+(item.count===1?'link':'links')
-        : item.count+' bağlantı';
-      divider.append(count);layer.append(divider);
+        lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
+      if(!item.wall) {
+        const count=document.createElement('span');count.className='notes-group-count';
+        count.textContent=document.documentElement.lang==='en'
+          ? item.count+' '+(item.count===1?'link':'links')
+          : item.count+' bağlantı';
+        divider.append(count);
+      }
+      layer.append(divider);
       positions.push(item.top);
     }
     scroll();

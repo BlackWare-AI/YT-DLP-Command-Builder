@@ -71,28 +71,33 @@
       .replace(/(^|[\s(])((?:www\.)?instagram\.com\/)/gi, '$1https://$2')
       .replace(/(^|[\s(])((?:stories\/[\w.]+(?:\/\d+)?|(?:reel|p|tv)\/[\w-]+)\/?)(?=$|[\s),;.!?])/gi, '$1https://www.instagram.com/$2');
   }
-  function compactInstagramUrls(text) {
+  function compactInstagramUrls(text, profileAsStory=true) {
     return String(text).replace(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"'])+/gi, (token,offset,source) => {
       if(!/^https?:\/\/(?:www\.)?instagram\.com(?=\/|$)/i.test(token)) return token;
       const clean=token.replace(/[?#].*$/, '').replace(/\/+$/, '');
       let path=clean.replace(/^https?:\/\/(?:www\.)?instagram\.com\/?/i, '').replace(/^\/+/, '');
-      // Profile URLs stand for a Story account in this app's command workflow.
-      if (path && !/^(?:stories|reel|p|tv)\//i.test(path)) path='stories/'+path;
+      // Pasted profile URLs keep the Story-account shortcut. Manual Link Notes
+      // preserve the explicit profile path instead of inventing a Stories route.
+      if (path && !/^(?:stories|reel|p|tv)\//i.test(path))
+        path=profileAsStory ? 'stories/'+path : 'instagram.com/'+path;
       return path+(/^https?:\/\//i.test(source.slice(offset+token.length))?'\n':'');
     });
   }
+
   function separateNoteLinks(text) {
-    const route=/(^|[\s(])((?:stories\/[a-z0-9._]+(?:\/\d+)?|(?:reel|p|tv)\/[a-z0-9_-]+)\/?)/gi;
+    const route=/(^|[\s(])((?:stories\/[a-z0-9._]+(?:\/\d+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?)/gi;
     return String(text).replace(route,(match,space,link,offset,whole)=>{
       const lineStart=Math.max(whole.lastIndexOf('\n',offset-1),whole.lastIndexOf('\r',offset-1))+1;
       if(offset===0 || !whole.slice(lineStart,offset).trim()) return space+link;
       return '\n'+(space==='(' ? '(' : '')+link;
     });
   }
+
   function noteFormatTag(line) {
-    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+)\s+([a-z][a-z0-9+_-]*)(?=$|\s|[(:])/i);
+    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+([a-z][a-z0-9+_-]*)(?=$|\s|[(:])/i);
     return match ? match[1].toLowerCase() : null;
   }
+
   function groupTaggedNotes(text) {
     const lines=String(text).split(/\r?\n/), tags=new Map(), slots=[];
     for(let i=0;i<lines.length;i++) {
@@ -112,7 +117,9 @@
     const link=noteLink(line);
     if(!link) return null;
     const path=new URL(link).pathname.toLowerCase();
-    return path.startsWith('/stories/') ? 'stories' : 'reels';
+    if(path.startsWith('/stories/')) return 'stories';
+    if(/^\/(?:reel|p|tv)\//.test(path)) return 'reels';
+    return null;
   }
   function sortNoteCategories(text) {
     const lines=String(text).split(/\r?\n/),slots=[],links=[];
@@ -127,23 +134,31 @@
     for(let i=0;i<slots.length;i++) lines[slots[i]]=links[i].line;
     return lines.join('\n');
   }
-  function cleanNoteUrls(text) {
-    return sortNoteCategories(groupTaggedNotes(separateNoteLinks(compactInstagramUrls(expandInstagramUrls(text)))));
+  function cleanNoteText(text, profileAsStory) {
+    return sortNoteCategories(groupTaggedNotes(separateNoteLinks(
+      compactInstagramUrls(expandInstagramUrls(text),profileAsStory))));
   }
+  // Pasted profile URLs keep the established Story-account shortcut.
+  function cleanNoteUrls(text) { return cleanNoteText(text,true); }
+  // Manually typed Link Notes stay literal unless the user enters an explicit route.
+  // Legacy cleaner keeps the explicit bare-username Story-account shortcut.
   function cleanNotes(text) { return cleanNoteUrls(normalizeBareUsernames(text)); }
+  // The live Link Notes editor uses this variant so manual text is never promoted to a Story URL.
+  function cleanManualNotes(text) { return cleanNoteText(text,false); }
   // These helpers never read command history: a daily archive contains only notes.
   function noteLink(line) {
-    const urls=parseUrls(line,true);
+    const urls=parseNoteUrls(line,true);
     if(!urls.length) return null;
     return urls[0].replace(/(\/stories\/)([^/]+)/i,(_,prefix,user)=>prefix+user.toLowerCase());
   }
+
   // Archive only explicit Instagram routes and format tags; editor prose stays in notes.
   function dailyNoteRows(text) {
     const rows=[];
     const tag=/^(?:v\+\s*s|v\d+(?:s|sec)?|sclip|vs[a-z0-9]{0,3}|[vs][a-z0-9]{0,3})(?=$|[\s(:])/i;
-    for(const line of cleanNoteUrls(text || '').split(/\r?\n/)) {
+    for(const line of cleanManualNotes(text || '').split(/\r?\n/)) {
       const value=line.trim();
-      const route=value.match(/^\(?((?:stories\/[a-z0-9._]+(?:\/\d+)?|(?:reel|p|tv)\/[a-z0-9_-]+))\/?\)?(?=$|[\s,;])/i);
+      const route=value.match(/^\(?((?:stories\/[a-z0-9._]+(?:\/\d+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+))\/?\)?(?=$|[\s,;])/i);
       if(route && noteLink(route[1])) {
         const annotation=value.slice(route[0].length).trim().match(tag);
         rows.push(route[1]+(annotation ? ' '+annotation[0].replace(/\s+/g,'') : ''));
@@ -219,7 +234,7 @@
       }
       if(next!==null) tag=next;
       if(nextCategory!==null) category=nextCategory;
-      if(tag!==null) count+=parseUrls(line,true).length;
+       if(tag!==null) count+=parseNoteUrls(line,true).length;
       blank=line.trim() ? null : position;
       position+=line.length+1;
     }
@@ -233,13 +248,13 @@
   // immediately following a valid Instagram content URL on the same line.
   function noteVisualTags(text) {
     const ranges=[];
-    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+)\/?(?:[?#][^\s)]*)?`;
+    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
     const pattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV][a-z0-9]{0,2})(?=$|\s|[(:])`,'gi');
     let offset=0;
     for(const line of String(text).split(/\r?\n/)) {
       pattern.lastIndex=0;let match;
       while((match=pattern.exec(line))) {
-        if(!parseUrls(match[2],true).length) continue;
+        if(!parseNoteUrls(match[2],true).length) continue;
         const start=offset+match.index+match[0].lastIndexOf(match[4]);
         ranges.push({start,end:start+match[4].length,text:match[4]});
       }
@@ -247,9 +262,9 @@
     }
     return ranges;
   }
-  function parseUrls(text, skipInvalid) {
+  function parseInstagramUrls(text, skipInvalid, normalizeBare) {
     const urls = [];
-    const source = expandInstagramUrls(normalizeBareUsernames(String(text)));
+    const source = expandInstagramUrls(normalizeBare ? normalizeBareUsernames(String(text)) : String(text));
     // Stop at the next scheme, including when share links have no separator.
     const parts = source.match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"“”])+/gi) || [];
     for (let part of parts) {
@@ -269,8 +284,11 @@
     }
     return urls;
   }
+  // Command parsing keeps bare-username compatibility; Link Notes only accepts explicit routes.
+  function parseUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,true); }
+  function parseNoteUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,false); }
   function countNoteLinks(text) {
-    return cleanNotes(text).split(/\r?\n/).reduce((count,line)=>count+parseUrls(line,true).length,0);
+    return cleanManualNotes(text).split(/\r?\n/).reduce((count,line)=>count+parseNoteUrls(line,true).length,0);
   }
   function numeric(value, label) {
     if (!/^\d+(?:\.\d+)?$/.test(String(value).trim()) || !Number.isFinite(Number(value)))
@@ -659,5 +677,5 @@
     return {command:args.join(' \\\n  '), urls, settings:s,
       cuts:['av','video'].includes(s.mode) ? cuts : [], selection:input.selection || {}, commandCount:1};
   }
-  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, mergeDailyNotes, spaceNoteGroups, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, countNoteLinks, parseUrls, removeUrl, validateCut, template, storyMetadata, build};
+  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
 });

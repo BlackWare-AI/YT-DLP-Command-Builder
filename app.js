@@ -442,20 +442,20 @@ function saveNotes() {
   renderNotesCount();
 }
 function cleanNoteUrls() {
-  const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanNotes(raw));
+  const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanManualNotes(raw));
   if(raw===cleaned) {notesView.render();return false;}
   const mapPosition=position=>{
     const lineStart=Math.max(raw.lastIndexOf('\n',position-1),raw.lastIndexOf('\r',position-1))+1;
     const lineEndRaw=raw.indexOf('\n',position),lineEnd=lineEndRaw<0?raw.length:lineEndRaw;
-    const line=raw.slice(lineStart,lineEnd),urls=Builder.parseUrls(line,true);
+    const line=raw.slice(lineStart,lineEnd),urls=Builder.parseNoteUrls(line,true);
     let offset=0;
     for(const candidate of cleaned.split(/\r?\n/)) {
-      if((urls.length===1 && Builder.parseUrls(candidate,true).includes(urls[0])) ||
+      if((urls.length===1 && Builder.parseNoteUrls(candidate,true).includes(urls[0])) ||
           (!urls.length && line.trim() && candidate===line))
         return offset+Math.min(position-lineStart,candidate.length);
       offset+=candidate.length+1;
     }
-    return Builder.spaceNoteGroups(Builder.cleanNotes(raw.slice(0,position))).length;
+    return Builder.spaceNoteGroups(Builder.cleanManualNotes(raw.slice(0,position))).length;
   };
   const start=mapPosition(editor.selectionStart),end=mapPosition(editor.selectionEnd);
   editor.value=cleaned;editor.setSelectionRange(Math.min(start,cleaned.length),Math.min(end,cleaned.length));saveNotes();return true;
@@ -468,7 +468,7 @@ $('notes').oninput=e=>{
   const editor=$('notes'),position=editor.selectionStart;
   const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
   const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
-  if(Builder.parseUrls(editor.value.slice(lineStart,lineEnd),true).length && cleanNoteUrls())return;
+  if(Builder.parseNoteUrls(editor.value.slice(lineStart,lineEnd),true).length && cleanNoteUrls())return;
   saveNotes();
 };
 $('notes').addEventListener('blur',cleanNoteUrls);
@@ -480,8 +480,7 @@ function insertNoteText(text) {
   const previousLine=prefix.slice(lineStart).trim();
   const cleaned=Builder.cleanNoteUrls(text);
   const firstLine=(cleaned.split(/\r?\n/).find(line=>line.trim()) || '').trim();
-  const addLineBreak=Boolean(prefix && !/\s$/.test(prefix) &&
-    Builder.parseUrls(previousLine,true).length && Builder.parseUrls(firstLine,true).length);
+  const addLineBreak=Boolean(previousLine && !/\s$/.test(prefix) && Builder.parseNoteUrls(firstLine,true).length);
   editor.setRangeText((addLineBreak?'\n':'')+cleaned,start,end,'end');
   if(!cleanNoteUrls()) saveNotes();
 }
