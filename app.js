@@ -531,8 +531,8 @@ $('notesClear').onclick=async()=>{
   if(!await askConfirm('Link Notları tamamen silinsin mi? Not Günlüğü ve işlem geçmişi korunur.',{title:'Link Notlarını temizle',accept:'Notları sil',bottom:true})) return;
   if(!flushNotesDailyLog()) return;
   const old=state.notes;state.notes='';$('notes').value='';
-  if(!save()) {state.notes=old;$('notes').value=old;renderNotesCount();$('notesStatus').textContent=$('status').textContent;return;}
-  renderNotesCount();
+  if(!save()) {state.notes=old;$('notes').value=old;renderNotesCount(true);$('notesStatus').textContent=$('status').textContent;return;}
+  renderNotesCount(true);
   $('notesStatus').textContent='Notlar silindi · Günlük kayıtlar korundu';
 };
 let notePointer=null;
