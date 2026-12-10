@@ -11,8 +11,8 @@ window.NotesUI={attach(editor) {
       layer.children[i].style.transform='translateY('+(positions[i]-editor.scrollTop)+'px)';
   }
   function hasOverlayCandidates(value) {
-    const hasSectionBoundary=/stories\\//i.test(value) && /(?:reel|p|tv)\\//i.test(value);
-    const hasTaggedRoute=/(?:stories\\/[a-z0-9._]+(?:\\/[a-z0-9_-]+)?|(?:reel|p|tv)\\/[a-z0-9_-]+|(?:www\\.)?instagram\\.com\\/[a-z0-9._]+)\\s+[a-z][a-z0-9+_-]*(?=$|\\s|[(:])/i.test(value);
+    const hasSectionBoundary=/stories\//i.test(value) && /(?:reel|p|tv)\//i.test(value);
+    const hasTaggedRoute=/(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+[a-z][a-z0-9+_-]*(?=$|\s|[(:])/i.test(value);
     return hasSectionBoundary || hasTaggedRoute;
   }
   function measure() {
