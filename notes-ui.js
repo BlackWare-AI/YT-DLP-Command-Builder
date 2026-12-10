@@ -57,29 +57,11 @@ window.NotesUI={attach(editor) {
     }
     const lineHeight=parseFloat(style.lineHeight)||0;
     for(const item of measuredDividers) {
-      if(item.wall) {
-        const wall=document.createElement('div');wall.className='notes-group-divider notes-section-wall';
-        wall.style.setProperty('--notes-wall-line-height',lineHeight+'px');
-        Object.assign(wall.style,{left:style.paddingLeft,right:style.paddingRight,height:(lineHeight*3)+'px'});
-        for(let rowIndex=0;rowIndex<3;rowIndex++) {
-          const row=document.createElement('span');row.className='notes-section-wall-row';
-          row.textContent='- '.repeat(256);
-          Object.assign(row.style,{top:(rowIndex*lineHeight)+'px',lineHeight:style.lineHeight,font:style.font});
-          wall.append(row);
-        }
-        const count=document.createElement('span');count.className='notes-group-count';
-        count.textContent=document.documentElement.lang==='en'
-          ? item.count+' '+(item.count===1?'link':'links')
-          : item.count+' bağlantı';
-        wall.append(count);layer.append(wall);
-        // The marker sits on the third reserved row; move the wall up to cover all three.
-        positions.push(item.top-(lineHeight*2));
-        continue;
-      }
-      const divider=document.createElement('div');divider.className='notes-group-divider';
+      const divider=document.createElement('div');
+      divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'');
       divider.textContent='- '.repeat(256);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,height:style.lineHeight,
-        lineHeight:style.lineHeight,font:style.font});
+        lineHeight:style.lineHeight,font:style.font,fontWeight:item.wall?'750':'700',letterSpacing:item.wall?'.55px':'.35px'});
       const count=document.createElement('span');count.className='notes-group-count';
       count.textContent=document.documentElement.lang==='en'
         ? item.count+' '+(item.count===1?'link':'links')
