@@ -121,10 +121,6 @@
     if(/^\/(?:reel|p|tv)\//.test(path)) return 'reels';
     return null;
   }
-    if(path.startsWith('/stories/')) return 'stories';
-    if(/^\/(?:reel|p|tv)\//.test(path)) return 'reels';
-    return null;
-  }
   function sortNoteCategories(text) {
     const lines=String(text).split(/\r?\n/),slots=[],links=[];
     for(let i=0;i<lines.length;i++) {
@@ -240,17 +236,6 @@
       if(next!==null) tag=next;
       if(nextCategory!==null) category=nextCategory;
       if(tag!==null) count+=links.length;
-      blank=line.trim() ? null : position;
-      position+=line.length+1;
-    }
-    if(tag!==null) groups.push({offset:blank!==null ? blank : String(text).length,count,afterEnd:blank===null});
-    return groups;
-  }
-        count=0;
-      }
-      if(next!==null) tag=next;
-      if(nextCategory!==null) category=nextCategory;
-       if(tag!==null) count+=parseNoteUrls(line,true).length;
       blank=line.trim() ? null : position;
       position+=line.length+1;
     }
