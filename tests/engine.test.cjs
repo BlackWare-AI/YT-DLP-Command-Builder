@@ -445,6 +445,11 @@ test('visual group gaps are single rows, stable, and contain no separator charac
  assert.deepEqual(B.parseUrls(spaced),B.parseUrls(text));
  assert.doesNotMatch(B.mergeDailyNotes('',spaced),/- -/);
  assert.equal(B.spaceNoteGroups('Özel not\n\nreel/B V\n\n\n'), 'Özel not\n\nreel/B V\n\n\n');
+ const boundary=B.spaceNoteGroups('reel/first V\\n\\n\\nstories/second V');
+ assert.equal(boundary,'reel/first V\\n\\nstories/second V');
+ const wallGroups=B.noteSeparatorGroups(boundary).filter(group=>group.wall);
+ assert.deepEqual(wallGroups.map(group=>group.count),[1]);
+ assert.equal(boundary.split('\\n').filter(line=>!line.trim()).length,1);
 });
 
 
