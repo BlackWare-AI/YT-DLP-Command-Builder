@@ -35,8 +35,8 @@ html.notes-open,html.notes-open body{overflow:hidden!important;overscroll-behavi
 
 /* Visual-only single-row dividers; the textarea and clipboard contain no dashes. */
 .notes-separator-layer{position:absolute;inset:1px;overflow:hidden;border-radius:11px;pointer-events:none;user-select:none;-webkit-user-select:none}
-.notes-group-divider{position:absolute;top:0;overflow:hidden;white-space:nowrap;color:#626262;pointer-events:none;user-select:none;-webkit-user-select:none}
-.notes-group-count{position:absolute;top:0;right:0;padding-left:6px;background:#000;color:#aaa;font-size:13px;font-weight:500;text-align:right;pointer-events:none;user-select:none;-webkit-user-select:none}
+.notes-group-divider{position:absolute;top:0;overflow:hidden;white-space:nowrap;color:#929292;font-weight:700;letter-spacing:.35px;pointer-events:none;user-select:none;-webkit-user-select:none}
+.notes-group-count{position:absolute;top:0;right:0;padding-left:6px;background:#000;color:#bbb;font-size:13px;font-weight:600;text-align:right;pointer-events:none;user-select:none;-webkit-user-select:none}
 .notes-inline-tag{position:absolute;display:block;box-sizing:border-box;height:14px;padding:0 2px;overflow:hidden;border:0;border-radius:6px;background:#fff;color:#000;font-family:system-ui,-apple-system,Arial,sans-serif;font-size:10px;font-weight:750;line-height:14px;text-align:center;white-space:pre;pointer-events:none;user-select:none;-webkit-user-select:none}
 
 /* Remove only the outer borders of the requested main cards. */
@@ -131,16 +131,9 @@ main>section{padding-inline:0;border-inline-width:0}
 .notes-help{margin:5px 0 8px;padding:11px 13px;border:1px solid #303030;border-radius:12px;background:#0a0a0a;color:#999;font-size:11px;line-height:1.55}
 .notes-help:not([hidden]){animation:notes-help-enter .18s ease-out}
 @keyframes notes-help-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
-/* The Reels/Stories separator is an animated, non-interactive visual wall only. */
-.notes-section-wall{white-space:normal}
-.notes-section-wall-row{position:absolute;left:0;right:0;overflow:hidden;white-space:nowrap;color:#777;will-change:transform;animation:notes-wall-drift 1.8s ease-in-out infinite alternate}
-.notes-section-wall-row:nth-child(1){animation-delay:-.6s}
-.notes-section-wall-row:nth-child(2){animation-delay:-1.2s}
-.notes-section-wall-row:nth-child(3){animation-delay:0s}
-.notes-section-wall .notes-group-count{top:var(--notes-wall-line-height);padding:0 7px;background:#000}
-@keyframes notes-wall-drift{from{transform:translateY(-2px)}to{transform:translateY(2px)}}
-@media(prefers-reduced-motion:reduce){
- .notes-section-wall-row,.notes-help:not([hidden]){animation:none}
-}
+/* The Reels/Stories boundary is a brighter, static single-row divider. */
+.notes-section-wall{color:#c5c5c5;font-weight:750;letter-spacing:.55px}
+.notes-section-wall .notes-group-count{color:#ddd;padding:0 7px;background:#000}
+@media(prefers-reduced-motion:reduce){.notes-help:not([hidden]){animation:none}}
 
 .notes-info-button,.notes-help{-webkit-user-select:none;user-select:none}
