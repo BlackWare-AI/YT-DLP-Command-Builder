@@ -141,8 +141,10 @@
   // Pasted profile URLs keep the established Story-account shortcut.
   function cleanNoteUrls(text) { return cleanNoteText(text,true); }
   // Manually typed Link Notes stay literal unless the user enters an explicit route.
-  function cleanNotes(text) { return cleanNoteText(text,false); }
-
+  // Legacy cleaner keeps the explicit bare-username Story-account shortcut.
+  function cleanNotes(text) { return cleanNoteUrls(normalizeBareUsernames(text)); }
+  // The live Link Notes editor uses this variant so manual text is never promoted to a Story URL.
+  function cleanManualNotes(text) { return cleanNoteText(text,false); }
   // These helpers never read command history: a daily archive contains only notes.
   function noteLink(line) {
     const urls=parseNoteUrls(line,true);
@@ -286,7 +288,7 @@
   function parseUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,true); }
   function parseNoteUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,false); }
   function countNoteLinks(text) {
-    return cleanNotes(text).split(/\r?\n/).reduce((count,line)=>count+parseNoteUrls(line,true).length,0);
+    return cleanManualNotes(text).split(/\r?\n/).reduce((count,line)=>count+parseNoteUrls(line,true).length,0);
   }
   function numeric(value, label) {
     if (!/^\d+(?:\.\d+)?$/.test(String(value).trim()) || !Number.isFinite(Number(value)))
@@ -675,5 +677,5 @@
     return {command:args.join(' \\\n  '), urls, settings:s,
       cuts:['av','video'].includes(s.mode) ? cuts : [], selection:input.selection || {}, commandCount:1};
   }
-  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, mergeDailyNotes, spaceNoteGroups, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
+  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
 });
