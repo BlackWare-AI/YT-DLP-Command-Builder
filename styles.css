@@ -132,8 +132,8 @@ main>section{padding-inline:0;border-inline-width:0}
 .notes-help:not([hidden]){animation:notes-help-enter .18s ease-out}
 @keyframes notes-help-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 /* The Reels/Stories boundary is a brighter, static single-row divider. */
-.notes-section-wall{color:#c5c5c5;font-weight:750;letter-spacing:.55px}
-.notes-section-wall .notes-group-count{color:#ddd;padding:0 7px;background:#000}
+.notes-section-wall{color:transparent;font-weight:700;letter-spacing:.35px}
+.notes-section-wall::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#c5c5c5;transform:translateY(-50%)}
 @media(prefers-reduced-motion:reduce){.notes-help:not([hidden]){animation:none}}
 
 .notes-info-button,.notes-help{-webkit-user-select:none;user-select:none}
