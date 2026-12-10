@@ -335,14 +335,26 @@ function appendLinks(text, fromClipboard) {
   return added.length;
 }
 $('addLink').onclick=()=>{
-  try { appendLinks($('newLink').value,false); state.newLink=''; $('newLink').value='';save(); }
-  catch(e) {$('linkStatus').textContent=e.message;}
+  const previousLinks=state.links,previousDraft=state.newLink;
+  try {
+    appendLinks($('newLink').value,false);
+    state.newLink='';$('newLink').value='';
+    if(!save()) throw Error($('status').textContent || 'Veriler kaydedilemedi.');
+  } catch(e) {
+    state.links=previousLinks;state.newLink=previousDraft;
+    $('links').value=previousLinks;$('newLink').value=previousDraft;preview();
+    $('linkStatus').textContent=e.message;
+  }
 };
 $('paste').onclick=async()=>{
   try {
     const text=native ? native.readClipboard() : await navigator.clipboard.readText();
     if(!text || !text.trim()) throw Error('Pano boş veya metin içermiyor.');
-    if(appendLinks(text,true)) save();
+    const previousLinks=state.links;
+    if(appendLinks(text,true) && !save()) {
+      state.links=previousLinks;$('links').value=previousLinks;preview();
+      throw Error($('status').textContent || 'Veriler kaydedilemedi.');
+    }
   } catch(e) {$('linkStatus').textContent=e.message || 'Pano okunamadı.';}
 };
 $('newLink').oninput=()=>{state.newLink=$('newLink').value;scheduleSave();};
