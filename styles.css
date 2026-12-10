@@ -142,3 +142,5 @@ main>section{padding-inline:0;border-inline-width:0}
 @media(prefers-reduced-motion:reduce){
  .notes-section-wall-row,.notes-help:not([hidden]){animation:none}
 }
+
+.notes-info-button,.notes-help{-webkit-user-select:none;user-select:none}

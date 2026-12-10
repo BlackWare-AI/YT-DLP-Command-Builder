@@ -26,6 +26,15 @@ const root=path.resolve(__dirname,'..');
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
    await page.click('#notesBtn');
    assert.equal(await page.locator('#notes').evaluate(el=>el===document.activeElement),false);
+   assert.equal(await page.locator('#notesHelp').isVisible(),false);
+   assert.equal(await page.getAttribute('#notesInfo','aria-expanded'),'false');
+   const editorHeightBefore=await page.locator('#notes').evaluate(el=>el.clientHeight);
+   await page.click('#notesInfo');
+   assert.equal(await page.locator('#notesHelp').isVisible(),true);
+   assert.equal(await page.getAttribute('#notesInfo','aria-expanded'),'true');
+   assert.ok(await page.locator('#notes').evaluate(el=>el.clientHeight)<editorHeightBefore);
+   await page.click('#notesInfo');
+   assert.equal(await page.locator('#notesHelp').isVisible(),false);
    const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
    await page.evaluate(text=>{
     const data=new DataTransfer();data.setData('text/plain',text);
@@ -33,9 +42,21 @@ const root=path.resolve(__dirname,'..');
    },paste);
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-   assert.equal(shown,'stories/user.a/1 V\nstories/user.c/3 V\n\nreel/B S\n\nreel/D V1s');
+   assert.equal(shown,'reel/B S\n\nreel/D V1s\n\n\n\nstories/user.a/1 V\nstories/user.c/3 V');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
-   assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),edition==='en'?['2 links','1 link','1 link']:['2 bağlantı','1 bağlantı','1 bağlantı']);
+   assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),edition==='en'?['1 link','1 link','2 links']:['1 bağlantı','1 bağlantı','2 bağlantı']);
+   assert.equal(await page.locator('.notes-section-wall').count(),1);
+   assert.equal(await page.locator('.notes-section-wall-row').count(),3);
+   const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(el).getPropertyValue('--notes-wall-line-height'))}));
+   assert.ok(Math.abs(wallHeight.height-wallHeight.line*3)<=1,JSON.stringify(wallHeight));
+   const wallAlignment=await page.evaluate(()=>{
+    const editor=document.getElementById('notes'),wall=document.querySelector('.notes-section-wall');
+    const style=getComputedStyle(editor),lines=editor.value.split('\n');
+    const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
+    const expected=editor.getBoundingClientRect().top+1+parseFloat(style.paddingTop)+(firstStory-3)*parseFloat(style.lineHeight);
+    return {actual:wall.getBoundingClientRect().top,expected};
+   });
+   assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
    const log=()=>page.evaluate(()=>state.notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
@@ -101,7 +122,7 @@ const root=path.resolve(__dirname,'..');
    fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await visual.screenshot({path:path.join(root,'test-results/notes-114-'+edition+'.png')});
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
-   const tagged='stories/label.v/1 V\nstories/label.a/2 A12\nreel/LabelS SX1\nstories/label.plus/4 V+S\nreel/Clip SClip\nstories/label.long/5 VS2s\nSerbest açıklama A\nA stories/reversed/6';
+   const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
    await visual.fill('#notes',tagged);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===3);
    assert.deepEqual((await visual.locator('.notes-inline-tag').allTextContents()).sort(),['A12','SX1','V']);
@@ -111,16 +132,17 @@ const root=path.resolve(__dirname,'..');
    const tagAlignment=await visual.evaluate(()=>{
     const editor=document.getElementById('notes'),style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
     const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
-    const chips=Array.from(document.querySelectorAll('.notes-inline-tag'));
+    const chips=Array.from(document.querySelectorAll('.notes-inline-tag')),ranges=Builder.noteVisualTags(editor.value);
     return chips.map((chip,index)=>{
-     const r=chip.getBoundingClientRect();
-     const expected=rect.top+borderTop+paddingTop+index*lineHeight+(lineHeight-r.height)/2;
+     const r=chip.getBoundingClientRect(),line=(editor.value.slice(0,ranges[index].start).match(/\n/g)||[]).length;
+     const expected=rect.top+borderTop+paddingTop+line*lineHeight+(lineHeight-r.height)/2;
      return {top:r.top,expected,diff:r.top-expected};
     });
    });
    assert.equal(tagAlignment.length,3);
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
-   assert.ok(Math.abs((tagAlignment[1].top-tagAlignment[0].top)-(tagAlignment[2].top-tagAlignment[1].top))<=1.5);
+   // Tags can be separated by intentional format-group spacing; each chip is
+   // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),tagged);
@@ -149,6 +171,18 @@ const root=path.resolve(__dirname,'..');
    assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3');
    assert.deepEqual(boundaryErrors,[]);
    await boundaryContext.close();
+    // Typing a Reels URL after an existing Story immediately moves it above the wall.
+    const orderingContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    const orderingPage=await orderingContext.newPage(),orderingErrors=[];
+    orderingPage.on('pageerror',e=>orderingErrors.push(e.message));
+    await orderingPage.goto(url);await orderingPage.click('#notesBtn');
+    await orderingPage.fill('#notes','stories/first.story/1 SR');
+    await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed_later VR');
+    const ordered=await orderingPage.inputValue('#notes');
+    assert.match(ordered,/^reel\/typed_later VR\n(?:\n){3}stories\/first\.story\/1 SR$/);
+    assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),3);
+    assert.deepEqual(orderingErrors,[]);
+    await orderingContext.close();
    assert.deepEqual(errors,[]);await context.close();
    console.log('PASS '+edition+': cumulative unique notes, latest annotations, retained deletions, independent commands, no-op saves, dated draft recovery and non-copyable one-row dividers');
   }
@@ -159,9 +193,10 @@ const root=path.resolve(__dirname,'..');
   await fallback.goto('http://127.0.0.1:'+server.address().port+'/');
   assert.equal(await fallback.evaluate(()=>typeof window.handleBack==='function'),true);
   await fallback.click('#notesBtn');await fallback.fill('#notes','https://www.instagram.com/stories/old.webview/1 V\n\nhttps://www.instagram.com/reel/oldwebview S');
-  await fallback.locator('.notes-group-count').first().waitFor({state:'visible'});
+  await fallback.locator('.notes-section-wall').waitFor({state:'visible'});
   assert.equal(await fallback.locator('.notes-group-divider').count(),2);
   assert.deepEqual(await fallback.locator('.notes-group-count').allTextContents(),['1 bağlantı','1 bağlantı']);
+  assert.equal(await fallback.locator('.notes-section-wall-row').count(),3);
   assert.deepEqual(fallbackErrors,[]);
   await fallbackContext.close();
  } finally {await browser.close();await new Promise(r=>server.close(r));}

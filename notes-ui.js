@@ -72,7 +72,7 @@ window.NotesUI={attach(editor) {
           ? item.count+' '+(item.count===1?'link':'links')
           : item.count+' bağlantı';
         wall.append(count);layer.append(wall);
-        // The marker sits on the third reserved row; the wall spans all three.
+        // The marker sits on the third reserved row; move the wall up to cover all three.
         positions.push(item.top-(lineHeight*2));
         continue;
       }
