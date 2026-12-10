@@ -260,7 +260,7 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await perfPage.evaluate(()=>window.__perf.writes),2);
   await perfPage.waitForTimeout(260);
   assert.equal(await perfPage.evaluate(()=>window.__perf.writes),4);
-  assert.match(await perfPage.inputValue('#links'),/reel\\/perfroute/);
+  assert.match(await perfPage.inputValue('#links'),/reel\/perfroute/);
   assert.deepEqual(perfErrors,[]);
   await perfContext.close();
   const fallbackContext=await browser.newContext({viewport:{width:390,height:844}});
