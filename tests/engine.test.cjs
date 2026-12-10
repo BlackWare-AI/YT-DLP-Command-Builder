@@ -384,7 +384,8 @@ test('tagged note links regroup by first-seen format while preserving order with
 });
 test('manual Link Notes do not invent Stories paths for usernames or profile URLs',()=>{
  const bare='manual.profile V';
- assert.equal(B.cleanNotes(bare),bare);
+ assert.equal(B.cleanManualNotes(bare),bare);
+ assert.equal(B.cleanNotes(bare),'stories/manual.profile V');
  assert.deepEqual(B.parseNoteUrls(bare,true),[]);
  assert.equal(B.countNoteLinks(bare),0);
  const manualProfile=B.cleanNotes('https://www.instagram.com/manual.profile');
