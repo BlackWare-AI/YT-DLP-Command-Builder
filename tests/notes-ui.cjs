@@ -49,6 +49,14 @@ const root=path.resolve(__dirname,'..');
    assert.equal(await page.locator('.notes-section-wall-row').count(),3);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(el).getPropertyValue('--notes-wall-line-height'))}));
    assert.ok(Math.abs(wallHeight.height-wallHeight.line*3)<=1,JSON.stringify(wallHeight));
+   const wallAlignment=await page.evaluate(()=>{
+    const editor=document.getElementById('notes'),wall=document.querySelector('.notes-section-wall');
+    const style=getComputedStyle(editor),lines=editor.value.split('\n');
+    const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
+    const expected=editor.getBoundingClientRect().top+1+parseFloat(style.paddingTop)+(firstStory-3)*parseFloat(style.lineHeight);
+    return {actual:wall.getBoundingClientRect().top,expected};
+   });
+   assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=3,JSON.stringify(wallAlignment));
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
    const log=()=>page.evaluate(()=>state.notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
