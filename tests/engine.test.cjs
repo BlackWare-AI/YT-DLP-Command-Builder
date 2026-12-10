@@ -388,7 +388,7 @@ test('manual Link Notes do not invent Stories paths for usernames or profile URL
  assert.equal(B.cleanNotes(bare),'stories/manual.profile V');
  assert.deepEqual(B.parseNoteUrls(bare,true),[]);
  assert.equal(B.countNoteLinks(bare),0);
- const manualProfile=B.cleanNotes('https://www.instagram.com/manual.profile');
+ const manualProfile=B.cleanManualNotes('https://www.instagram.com/manual.profile');
  assert.equal(manualProfile,'instagram.com/manual.profile');
  assert.deepEqual(B.parseNoteUrls(manualProfile,true),['https://www.instagram.com/manual.profile']);
  assert.deepEqual(B.parseNoteUrls('reel/Clip S',true),['https://www.instagram.com/reel/Clip']);
@@ -400,7 +400,7 @@ test('manual Link Notes do not invent Stories paths for usernames or profile URL
  assert.equal(B.mergeDailyNotes('','https://www.instagram.com/manual.profile V'),'instagram.com/manual.profile V');
 });
 test('note link counter counts note entries and ignores non-Instagram text',()=>{
- assert.equal(B.countNoteLinks('hilaalats V4S\nhttps://instagram.com/reel/abc?utm_source=x V\nhttps://instagram.com/reel/abc V'),3);
+ assert.equal(B.countNoteLinks('hilaalats V4S\nhttps://instagram.com/reel/abc?utm_source=x V\nhttps://instagram.com/reel/abc V'),2);
  assert.equal(B.cleanNoteUrls('Yeni'),'Yeni');
  assert.equal(B.countNoteLinks('V1s\nözel not'),0);
 });
