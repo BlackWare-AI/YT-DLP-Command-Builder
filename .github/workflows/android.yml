@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     if: ${{ !contains(github.event.head_commit.message, '[skip release]') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       YTDLP_DEBUG_KEYSTORE: ${{ github.workspace }}/.debug-signing/debug.keystore
     steps:
@@ -46,20 +46,20 @@ jobs:
       - name: Build APK, instrumentation APK and lint
         run: gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --no-daemon
       - name: Name APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk YT-DLP-Command-Builder-1.2.3-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk YT-DLP-Command-Builder-1.2.4-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: YT-DLP-Command-Builder-1.2.3-debug
-          path: YT-DLP-Command-Builder-1.2.3-debug.apk
+          name: YT-DLP-Command-Builder-1.2.4-debug
+          path: YT-DLP-Command-Builder-1.2.4-debug.apk
           if-no-files-found: error
       - name: Build and lint the separate English APK
         run: |
           gradle :app:assembleDebug :app:lintDebug -PappLanguage=en --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk YT-DLP-Command-Builder-1.2.3-EN-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk YT-DLP-Command-Builder-1.2.4-EN-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: YT-DLP-Command-Builder-1.2.3-EN-debug
-          path: YT-DLP-Command-Builder-1.2.3-EN-debug.apk
+          name: YT-DLP-Command-Builder-1.2.4-EN-debug
+          path: YT-DLP-Command-Builder-1.2.4-EN-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
@@ -67,7 +67,7 @@ jobs:
           name: android-check-reports
           path: app/build/reports/
   device-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -124,7 +124,7 @@ jobs:
             process-*.txt
             english-edition.txt
   web-and-media:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
