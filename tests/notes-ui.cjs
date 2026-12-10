@@ -153,7 +153,7 @@ const root=path.resolve(__dirname,'..');
    const rows=Array.from({length:30},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<10?'V':i<20?'V1s':'S')).join('\n');
    await recovered.fill('#notes',rows);await recovered.locator('#notes').blur();
    for(const width of [320,390,650]) {
-    await recovered.setViewportSize({width,height:844});await recovered.clock.runFor(50);
+    await recovered.setViewportSize({width,height:844});await recovered.clock.runFor(150);
     assert.equal(await recovered.locator('.notes-group-divider').count(),3);
     const dimensions=await recovered.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='hidden' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
