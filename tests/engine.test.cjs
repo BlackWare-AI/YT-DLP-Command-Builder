@@ -365,10 +365,10 @@ test('standalone Instagram usernames become Story account URLs in main links and
 test('Reels always precede Stories while each link keeps its exact category tag',()=>{
  const input=[
   'stories/late/1 SR','reel/first VR','stories/second/2 S7','reel/last VXX'
- ].join('\\n');
+ ].join('\n');
  assert.equal(B.cleanNotes(input),[
   'reel/first VR','reel/last VXX','stories/late/1 SR','stories/second/2 S7'
- ].join('\\n'));
+ ].join('\n'));
  assert.deepEqual(B.parseUrls(B.cleanNotes(input)),[
   'https://www.instagram.com/reel/first','https://www.instagram.com/reel/last',
   'https://www.instagram.com/stories/late/1','https://www.instagram.com/stories/second/2'
