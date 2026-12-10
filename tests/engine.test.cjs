@@ -396,6 +396,8 @@ test('manual Link Notes do not invent Stories paths for usernames or profile URL
  // The command-link parser and clipboard shortcut keep their established compatibility.
  assert.deepEqual(B.parseUrls('manual.profile'),['https://www.instagram.com/stories/manual.profile']);
  assert.equal(B.cleanNoteUrls('https://www.instagram.com/pasted.profile'),'stories/pasted.profile');
+ assert.equal(B.mergeDailyNotes('',bare),'');
+ assert.equal(B.mergeDailyNotes('','https://www.instagram.com/manual.profile V'),'instagram.com/manual.profile V');
 });
 test('note link counter counts note entries and ignores non-Instagram text',()=>{
  assert.equal(B.countNoteLinks('hilaalats V4S\nhttps://instagram.com/reel/abc?utm_source=x V\nhttps://instagram.com/reel/abc V'),3);
