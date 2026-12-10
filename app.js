@@ -488,11 +488,11 @@ $('notes').oninput=e=>{
   const urls=Builder.parseNoteUrls(editor.value.slice(lineStart,lineEnd),true);
   const path=urls.length ? urls[0].slice('https://www.instagram.com'.length).toLowerCase() : '';
   const category=path.startsWith('/stories/') ? 'stories' : /^\/(?:reel|p|tv)\//.test(path) ? 'reels' : null;
-  const categoryChanged=category!==notesInputCategory;
+  const previousCategory=notesInputCategory,categoryChanged=category!==previousCategory;
   notesInputCategory=category;
   const completesTag=(e.inputType==='insertText' && /\s/.test(e.data || '')) ||
     e.inputType==='insertLineBreak' || e.inputType==='insertParagraph';
-  if((categoryChanged && (category || urls.length===0)) || (completesTag && category)) {
+  if((categoryChanged && (category || previousCategory)) || (completesTag && category)) {
     if(cleanNoteUrls()) return;
   }
   saveNotes();
