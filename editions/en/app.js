@@ -350,7 +350,7 @@ function renderNotesCount(immediate=false) {
   const update=()=>{notesCountTimer=0;$('notesCount').textContent=linkCount(Builder.countNoteLinks(editor.value));};
   if(immediate) update(); else notesCountTimer=setTimeout(update,180);
 }
-
+let renderedLinksKey=null;
 function renderLinks(urls) {
   const key=language+JSON.stringify(urls);if(key===renderedLinksKey)return;renderedLinksKey=key;
   $('count').textContent=linkCount(urls.length);
