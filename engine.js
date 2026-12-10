@@ -156,7 +156,7 @@
   function dailyNoteRows(text) {
     const rows=[];
     const tag=/^(?:v\+\s*s|v\d+(?:s|sec)?|sclip|vs[a-z0-9]{0,3}|[vs][a-z0-9]{0,3})(?=$|[\s(:])/i;
-    for(const line of cleanNotes(text || '').split(/\r?\n/)) {
+    for(const line of cleanManualNotes(text || '').split(/\r?\n/)) {
       const value=line.trim();
       const route=value.match(/^\(?((?:stories\/[a-z0-9._]+(?:\/\d+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+))\/?\)?(?=$|[\s,;])/i);
       if(route && noteLink(route[1])) {
