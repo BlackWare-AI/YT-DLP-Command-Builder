@@ -172,18 +172,18 @@
   }
   function spaceNoteGroups(text) {
     let lines=String(text).split('\n');
-    // Reserve three empty editor rows before Stories so the visual separator can form
-    // a multi-row wall without adding dash characters to the note text.
+    // Reserve exactly one empty editor row for the static Reels/Stories divider.
+    // The divider is visual-only; no dash characters are added to note text.
     const firstStory=lines.findIndex(line=>noteCategory(line)==='stories');
     let lastReel=-1;
     for(let i=0;i<firstStory;i++) if(noteCategory(lines[i])==='reels') lastReel=i;
     if(firstStory>=0 && lastReel>=0) {
       let gapStart=firstStory;
       while(gapStart>lastReel+1 && !lines[gapStart-1].trim()) gapStart--;
-      lines.splice(gapStart,firstStory-gapStart,'','','');
+      lines.splice(gapStart,firstStory-gapStart,'');
     }
     // Normalize only whitespace between adjacent links of the same category.
-    // Keep the three-row boundary gap between Reels and Stories.
+    // Keep the single-row boundary gap between Reels and Stories.
     const rows=lines.filter((line,i)=>{
       if(line.trim()) return true;
       let before=i-1,after=i+1;
