@@ -664,7 +664,7 @@ function saveNotes() {
   renderNotesCount();
 }
 function cleanNoteUrls() {
-  const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanNotes(raw));
+  const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanManualNotes(raw));
   if(raw===cleaned) {notesView.render();return false;}
   const mapPosition=position=>{
     const lineStart=Math.max(raw.lastIndexOf('\n',position-1),raw.lastIndexOf('\r',position-1))+1;
@@ -677,7 +677,7 @@ function cleanNoteUrls() {
         return offset+Math.min(position-lineStart,candidate.length);
       offset+=candidate.length+1;
     }
-    return Builder.spaceNoteGroups(Builder.cleanNotes(raw.slice(0,position))).length;
+    return Builder.spaceNoteGroups(Builder.cleanManualNotes(raw.slice(0,position))).length;
   };
   const start=mapPosition(editor.selectionStart),end=mapPosition(editor.selectionEnd);
   editor.value=cleaned;editor.setSelectionRange(Math.min(start,cleaned.length),Math.min(end,cleaned.length));saveNotes();return true;
