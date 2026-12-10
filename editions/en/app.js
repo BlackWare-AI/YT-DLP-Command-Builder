@@ -274,13 +274,14 @@ state.selection={only:'',after:'',before:'',...state.selection};
 state.notes=state.notes===undefined ? '' : state.notes;
 state.newLink=state.newLink===undefined ? '' : state.newLink;
 state.notesDailyHistory=Array.isArray(state.notesDailyHistory) ? state.notesDailyHistory : [];
-let savedHistory=null, savedDailyHistory=null,draftSaveTimer=0,notesCountTimer=0,notesSavePending=false;
+let savedHistory=null, savedDailyHistory=null,draftSaveTimer=0,draftSavePending=false,notesCountTimer=0,notesSavePending=false;
 function scheduleDraftSave(delay=450) {
+  draftSavePending=true;
   clearTimeout(draftSaveTimer);
   draftSaveTimer=setTimeout(()=>{draftSaveTimer=0;save();},delay);
 }
 function flushDraftSave() {
-  if(!draftSaveTimer) return true;
+  if(!draftSavePending) return true;
   clearTimeout(draftSaveTimer);draftSaveTimer=0;
   return save();
 }
@@ -302,7 +303,7 @@ function persist() {
     }
     if(!saved) throw Error(t('Veriler kaydedilemedi.'));
   }
-  clearTimeout(draftSaveTimer);draftSaveTimer=0;
+  clearTimeout(draftSaveTimer);draftSaveTimer=0;draftSavePending=false;
   if(notesSavePending) {notesSavePending=false;$('notesStatus').textContent=t('Kaydedildi');}
 }
 function save() {try {persist();return true;} catch(e) {$('status').textContent=t(e.message);if(notesSavePending)$('notesStatus').textContent=t(e.message);return false;}}
