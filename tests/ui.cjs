@@ -519,11 +519,14 @@ const root=path.resolve(__dirname,'..');
   });
   await nativePage.goto(url);
   await nativePage.evaluate(()=>{const el=document.getElementById('notes');el.value='first';el.dispatchEvent(new InputEvent('input',{bubbles:true}));el.value='second';el.dispatchEvent(new InputEvent('input',{bubbles:true}));});
+  await nativePage.waitForFunction(()=>window.nativeWrites.length===1);
   const writes=await nativePage.evaluate(()=>window.nativeWrites);
-  assert.equal(writes.length,2);assert.equal(writes[0].kind,'full');assert.equal(writes[1].kind,'draft');assert.ok(writes[1].length<writes[0].length/10);
+  assert.equal(writes.length,1);assert.equal(writes[0].kind,'full');
   assert.equal(await nativePage.evaluate(()=>JSON.parse(Android.getState()).history.length),500);
   await nativePage.evaluate(()=>{const el=document.getElementById('notes');el.value='https://instagram.com/stories/paste.user/1?utm_source=foo';el.dispatchEvent(new InputEvent('input',{inputType:'insertFromPaste',bubbles:true}));});
-  assert.equal(await nativePage.evaluate(()=>window.nativeWrites.length),3);
+  await nativePage.waitForFunction(()=>window.nativeWrites.length===2);
+  const draftWrites=await nativePage.evaluate(()=>window.nativeWrites);
+  assert.equal(draftWrites.length,2);assert.equal(draftWrites[1].kind,'draft');assert.ok(draftWrites[1].length<writes[0].length/10);
   await nativePage.close();
   console.log('PASS: corrupt persistent data is preserved instead of overwritten');
  }catch(e){console.error('UI diagnostics:',await page.evaluate(()=>({status:document.getElementById('status').textContent,linkStatus:document.getElementById('linkStatus').textContent,error:document.getElementById('error').textContent})));throw e;}finally{await browser.close();await new Promise(r=>server.close(r));}
