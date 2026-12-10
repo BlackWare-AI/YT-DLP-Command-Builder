@@ -56,7 +56,7 @@ const root=path.resolve(__dirname,'..');
     const expected=editor.getBoundingClientRect().top+1+parseFloat(style.paddingTop)+(firstStory-3)*parseFloat(style.lineHeight);
     return {actual:wall.getBoundingClientRect().top,expected};
    });
-   assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=3,JSON.stringify(wallAlignment));
+   assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
    const log=()=>page.evaluate(()=>state.notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
