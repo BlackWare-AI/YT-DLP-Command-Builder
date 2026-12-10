@@ -113,10 +113,14 @@
   }
   // Content categories stay independent of download-format annotations (V, S, V7, VR, etc.).
   // Non-Story Instagram content (Reels, posts and TV) always belongs in the upper group.
-  function noteCategory(line) {
-    const link=noteLink(line);
+  function noteCategory(line, parsedUrls) {
+    const link=parsedUrls ? (parsedUrls[0] || null) : noteLink(line);
     if(!link) return null;
     const path=new URL(link).pathname.toLowerCase();
+    if(path.startsWith('/stories/')) return 'stories';
+    if(/^\/(?:reel|p|tv)\//.test(path)) return 'reels';
+    return null;
+  }
     if(path.startsWith('/stories/')) return 'stories';
     if(/^\/(?:reel|p|tv)\//.test(path)) return 'reels';
     return null;
@@ -221,15 +225,27 @@
   function noteSeparatorGroups(text) {
     const groups=[];let position=0,tag=null,blank=null,count=0,category=null;
     for(const line of String(text).split('\n')) {
-      const next=noteFormatTag(line),nextCategory=noteCategory(line);
+      const links=parseNoteUrls(line,true);
+      const next=noteFormatTag(line),nextCategory=noteCategory(line,links);
       const sectionBoundary=category==='reels' && nextCategory==='stories';
-      const tagBoundary=next!==null && tag!==null && tag!==next;
+      const tagBoundary=next!==null && tag!==null && next!==tag;
       if(sectionBoundary || tagBoundary) {
         if(blank!==null) {
           const group={offset:blank,count};
           if(sectionBoundary) group.wall=true;
           groups.push(group);
         }
+        count=0;
+      }
+      if(next!==null) tag=next;
+      if(nextCategory!==null) category=nextCategory;
+      if(tag!==null) count+=links.length;
+      blank=line.trim() ? null : position;
+      position+=line.length+1;
+    }
+    if(tag!==null) groups.push({offset:blank!==null ? blank : String(text).length,count,afterEnd:blank===null});
+    return groups;
+  }
         count=0;
       }
       if(next!==null) tag=next;
@@ -288,7 +304,7 @@
   function parseUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,true); }
   function parseNoteUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,false); }
   function countNoteLinks(text) {
-    return cleanManualNotes(text).split(/\r?\n/).reduce((count,line)=>count+parseNoteUrls(line,true).length,0);
+    return String(text).split(/\r?\n/).reduce((total,line)=>total+parseNoteUrls(line,true).length,0);
   }
   function numeric(value, label) {
     if (!/^\d+(?:\.\d+)?$/.test(String(value).trim()) || !Number.isFinite(Number(value)))
