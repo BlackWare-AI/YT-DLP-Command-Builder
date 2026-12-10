@@ -42,7 +42,7 @@ const root=path.resolve(__dirname,'..');
    },paste);
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-   assert.equal(shown,'reel/B S\n\nreel/D V1s\n\n\n\nstories/user.a/1 V\nstories/user.c/3 V');
+    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
    assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),edition==='en'?['1 link','1 link','2 links']:['1 bağlantı','1 bağlantı','2 bağlantı']);
    assert.equal(await page.locator('.notes-section-wall').count(),1);
@@ -53,7 +53,7 @@ const root=path.resolve(__dirname,'..');
     const editor=document.getElementById('notes'),wall=document.querySelector('.notes-section-wall');
     const style=getComputedStyle(editor),lines=editor.value.split('\n');
     const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
-(firstStory-1)*parseFloat(style.lineHeight)
+     const expected=rect.top+1+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
     return {actual:wall.getBoundingClientRect().top,expected};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
