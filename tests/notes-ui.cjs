@@ -180,6 +180,7 @@ const root=path.resolve(__dirname,'..');
     await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed_later VR');
     const ordered=await orderingPage.inputValue('#notes');
     assert.match(ordered,/^reel\/typed_later VR\n(?:\n){3}stories\/first\.story\/1 SR$/);
+    await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall-row').length===3);
     assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),3);
     assert.deepEqual(orderingErrors,[]);
     await orderingContext.close();
