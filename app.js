@@ -243,10 +243,13 @@ function askConfirm(message,{title='Silme işlemi',accept='Sil',bottom=false}={}
     dialog.showModal();$('confirmCancel').focus();
   });
 }
-function showHistory() {
-  $('history').textContent=''; const days=new Map();
-  if (!state.history.length) $('history').textContent='Henüz kayıt yok.';
-  state.history.forEach((h,i)=>{
+const HISTORY_PAGE_SIZE=50;
+let historyVisibleCount=HISTORY_PAGE_SIZE;
+function showHistory(keepPage=false) {
+  if(!keepPage) historyVisibleCount=HISTORY_PAGE_SIZE;
+  const root=$('history');root.textContent=''; const days=new Map();
+  if (!state.history.length) root.textContent='Henüz kayıt yok.';
+  state.history.slice(0,historyVisibleCount).forEach((h,i)=>{
     const d=new Date(h.date), key=d.toLocaleDateString('tr-TR');
     let day=days.get(key);
     if(!day) {
@@ -283,6 +286,17 @@ function showHistory() {
     });
     day.append(item);
   });
+  if(historyVisibleCount<state.history.length) {
+    const remaining=state.history.length-historyVisibleCount;
+    const button=document.createElement('button');
+    button.id='historyMore';button.type='button';button.className='quiet';
+    button.textContent=Math.min(HISTORY_PAGE_SIZE,remaining)+' kayıt daha göster';
+    button.onclick=()=>{
+      historyVisibleCount=Math.min(state.history.length,historyVisibleCount+HISTORY_PAGE_SIZE);
+      showHistory(true);
+    };
+    root.append(button);
+  }
 }
 function showNotesDailyHistory() {
   const root=$('notesDailyHistory');root.textContent='';
