@@ -445,12 +445,12 @@ function cleanNoteUrls() {
   const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanNotes(raw));
   if(raw===cleaned) {notesView.render();return false;}
   const mapPosition=position=>{
-    const lineStart=Math.max(raw.lastIndexOf('\\n',position-1),raw.lastIndexOf('\\r',position-1))+1;
-    const lineEndRaw=raw.indexOf('\\n',position),lineEnd=lineEndRaw<0?raw.length:lineEndRaw;
+    const lineStart=Math.max(raw.lastIndexOf('\n',position-1),raw.lastIndexOf('\r',position-1))+1;
+    const lineEndRaw=raw.indexOf('\n',position),lineEnd=lineEndRaw<0?raw.length:lineEndRaw;
     const line=raw.slice(lineStart,lineEnd),urls=Builder.parseUrls(line,true);
     if(urls.length===1) {
       let offset=0;
-      for(const candidate of cleaned.split(/\\r?\\n/)) {
+      for(const candidate of cleaned.split(/\r?\n/)) {
         if(Builder.parseUrls(candidate,true).includes(urls[0]))
           return offset+Math.min(position-lineStart,candidate.length);
         offset+=candidate.length+1;
