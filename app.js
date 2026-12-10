@@ -480,8 +480,7 @@ function insertNoteText(text) {
   const previousLine=prefix.slice(lineStart).trim();
   const cleaned=Builder.cleanNoteUrls(text);
   const firstLine=(cleaned.split(/\r?\n/).find(line=>line.trim()) || '').trim();
-  const addLineBreak=Boolean(prefix && !/\s$/.test(prefix) &&
-    Builder.parseNoteUrls(previousLine,true).length && Builder.parseNoteUrls(firstLine,true).length);
+  const addLineBreak=Boolean(previousLine && !/\s$/.test(prefix) && Builder.parseNoteUrls(firstLine,true).length);
   editor.setRangeText((addLineBreak?'\n':'')+cleaned,start,end,'end');
   if(!cleanNoteUrls()) saveNotes();
 }
