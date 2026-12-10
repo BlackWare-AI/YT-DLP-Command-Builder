@@ -53,7 +53,8 @@ const root=path.resolve(__dirname,'..');
     const editor=document.getElementById('notes'),wall=document.querySelector('.notes-section-wall');
     const style=getComputedStyle(editor),lines=editor.value.split('\n');
     const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
-     const expected=rect.top+1+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
+     const rect=editor.getBoundingClientRect();
+     const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
     return {actual:wall.getBoundingClientRect().top,expected};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
@@ -119,6 +120,7 @@ const root=path.resolve(__dirname,'..');
    const visual=await context.newPage();await visual.goto(url);await visual.click('#notesBtn');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
    fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await visual.screenshot({path:path.join(root,'test-results/notes-114-'+edition+'.png')});
    const dividerStyles=await visual.locator('.notes-group-divider').evaluateAll(nodes=>nodes.map(node=>{
