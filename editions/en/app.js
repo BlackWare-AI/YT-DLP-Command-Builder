@@ -654,7 +654,7 @@ async function importBackupText(raw) {
 window.receiveBackupImport=importBackupText;
 $('importSettings').onclick=()=>{if(native && typeof native.importBackup==='function') native.importBackup();else $('importFile').click();};
 $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>20*1024*1024)throw Error('File exceeds 20 MB.');await importBackupText(await file.text());}catch(err){alert(err.message);}};
-$('exportSettings').onclick=()=>exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.3',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');
+$('exportSettings').onclick=()=>exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.4',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
   state.notes=$('notes').value;
@@ -666,15 +666,31 @@ function saveNotes() {
 function cleanNoteUrls() {
   const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanNotes(raw));
   if(raw===cleaned) {notesView.render();return false;}
-  const start=Builder.spaceNoteGroups(Builder.cleanNotes(raw.slice(0,editor.selectionStart))).length;
-  const end=Builder.spaceNoteGroups(Builder.cleanNotes(raw.slice(0,editor.selectionEnd))).length;
-  editor.value=cleaned;editor.setSelectionRange(start,end);saveNotes();return true;
+  const mapPosition=position=>{
+    const lineStart=Math.max(raw.lastIndexOf('\n',position-1),raw.lastIndexOf('\r',position-1))+1;
+    const lineEndRaw=raw.indexOf('\n',position),lineEnd=lineEndRaw<0?raw.length:lineEndRaw;
+    const line=raw.slice(lineStart,lineEnd),urls=Builder.parseUrls(line,true);
+    let offset=0;
+    for(const candidate of cleaned.split(/\r?\n/)) {
+      if((urls.length===1 && Builder.parseUrls(candidate,true).includes(urls[0])) ||
+          (!urls.length && line.trim() && candidate===line))
+        return offset+Math.min(position-lineStart,candidate.length);
+      offset+=candidate.length+1;
+    }
+    return Builder.spaceNoteGroups(Builder.cleanNotes(raw.slice(0,position))).length;
+  };
+  const start=mapPosition(editor.selectionStart),end=mapPosition(editor.selectionEnd);
+  editor.value=cleaned;editor.setSelectionRange(Math.min(start,cleaned.length),Math.min(end,cleaned.length));saveNotes();return true;
 }
 $('notes').addEventListener('beforeinput',e=>{
   if(e.inputType==='deleteByCut' || $('notes').selectionStart!==$('notes').selectionEnd) flushNotesDailyLog();
 });
 $('notes').oninput=e=>{
   if(e.inputType==='insertFromPaste' && cleanNoteUrls())return;
+  const editor=$('notes'),position=editor.selectionStart;
+  const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
+  const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
+  if(Builder.parseUrls(editor.value.slice(lineStart,lineEnd),true).length && cleanNoteUrls())return;
   saveNotes();
 };
 $('notes').addEventListener('blur',cleanNoteUrls);
@@ -740,13 +756,20 @@ $('notes').addEventListener('pointerup',e=>{
     saveNotes();
   }
 });
+function setNotesHelp(open) {
+  const button=$('notesInfo'),panel=$('notesHelp'),expanded=Boolean(open);
+  panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
+}
+$('notesInfo').onclick=()=>setNotesHelp($('notesHelp').hidden);
 let notesScrollY=0;
 function closeNotes() {
+  cleanNoteUrls();
+  setNotesHelp(false);
   if(!flushNotesDailyLog()) return;
   if(!save()) {$('notesStatus').textContent=$('status').textContent;return;}
   $('notesDialog').close();document.documentElement.classList.remove('notes-open');$('notesBtn').focus();window.scrollTo(0,notesScrollY);
 }
-$('notesBtn').onclick=()=>{notesScrollY=window.scrollY;document.documentElement.classList.add('notes-open');$('notesDialog').showModal();cleanNoteUrls();};
+$('notesBtn').onclick=()=>{notesScrollY=window.scrollY;document.documentElement.classList.add('notes-open');$('notesDialog').showModal();setNotesHelp(false);cleanNoteUrls();};
 $('notesClose').onclick=closeNotes;
 $('notesDialog').addEventListener('cancel',e=>{e.preventDefault();closeNotes();});
 window.handleBack=()=>{
