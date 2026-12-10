@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 async function fillLinkField(page,value) {
- await fillLinkField(page,value);
+ await page.fill('#links',value);
  await page.waitForTimeout(180);
 }
 (async()=>{
