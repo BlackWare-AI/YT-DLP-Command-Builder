@@ -277,7 +277,7 @@ const root=path.resolve(__dirname,'..');
   await fallback.click('#notesBtn');await fallback.fill('#notes','https://www.instagram.com/stories/old.webview/1 V\n\nhttps://www.instagram.com/reel/oldwebview S');
   await fallback.locator('.notes-section-wall').waitFor({state:'visible'});
   assert.equal(await fallback.locator('.notes-group-divider').count(),2);
-  assert.deepEqual(await fallback.locator('.notes-group-count').allTextContents(),['1 bağlantı']);
+  assert.deepEqual(await fallback.locator('.notes-group-count').allTextContents(),['1']);
   assert.equal(await fallback.locator('.notes-section-wall-row').count(),0);
   assert.equal(await fallback.locator('.notes-section-wall').count(),1);
   assert.deepEqual(fallbackErrors,[]);
