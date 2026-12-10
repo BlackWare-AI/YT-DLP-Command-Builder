@@ -18,6 +18,57 @@ const root=path.resolve(__dirname,'..');
  try{
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
+
+  // Rapid link typing coalesces command generation; change/blur flushes immediately.
+  const previewContext=await browser.newContext({viewport:{width:390,height:844}});
+  const previewPage=await previewContext.newPage();
+  await previewPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
+  await previewPage.goto(url);
+  await previewPage.evaluate(()=>{
+   const build=Builder.build;
+   window.__previewBuildCalls=0;
+   Builder.build=function(input){window.__previewBuildCalls++;return build(input);};
+   const editor=document.getElementById('links');
+   const value='https://www.instagram.com/reel/typing-burst/';
+   editor.focus();
+   for(let i=0;i<value.length;i++){
+    editor.value=value.slice(0,i+1);
+    editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:value[i]}));
+   }
+  });
+  await previewPage.clock.runFor(100);
+  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),0);
+  await previewPage.clock.runFor(50);
+  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
+  assert.match(await previewPage.textContent('#output'),/typing-burst/);
+  await previewPage.evaluate(()=>{
+   window.__previewBuildCalls=0;
+   const editor=document.getElementById('links');
+   editor.value='https://www.instagram.com/reel/change-flush/';
+   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
+   editor.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
+  assert.match(await previewPage.textContent('#output'),/change-flush/);
+
+  // Adding a link and clearing the draft is committed as one full-state write.
+  await previewPage.evaluate(()=>{
+   const original=Storage.prototype.setItem;
+   window.__stateWrites=0;
+   Storage.prototype.setItem=function(key,value){
+    if(key==='builder.state'||key==='builder.state.backup')window.__stateWrites++;
+    return original.call(this,key,value);
+   };
+   const editor=document.getElementById('newLink');
+   editor.value='https://www.instagram.com/reel/single-save/';
+   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
+   document.getElementById('addLink').click();
+  });
+  assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
+  await previewPage.clock.runFor(300);
+  assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
+  assert.equal(await previewPage.inputValue('#newLink'),'');
+  await previewContext.close();
   // UI labels must not start a text selection; editable content stays native.
   await page.locator('h2').first().dblclick();
   assert.equal(await page.evaluate(()=>getSelection().toString()),'');
