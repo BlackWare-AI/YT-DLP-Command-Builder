@@ -293,7 +293,22 @@ function persist() {
     if(!saved) throw Error(t('Veriler kaydedilemedi.'));
   }
 }
-function save() {try {persist();return true;} catch(e) {$('status').textContent=t(e.message);return false;}}
+let saveTimer=0,savePending=false,notesCountTimer=0,noteSavePending=false;
+function completePendingNoteSave() {
+  if(!noteSavePending) return;
+  noteSavePending=false;$('notesStatus').textContent='Saved';
+}
+function save() {
+  try {persist();savePending=false;clearTimeout(saveTimer);saveTimer=0;completePendingNoteSave();return true;}
+  catch(e) {$('status').textContent=t(e.message); return false;}
+}
+function scheduleSave() {savePending=true;clearTimeout(saveTimer);saveTimer=setTimeout(flushScheduledSave,160);}
+function flushScheduledSave() {
+  if(!savePending) return true;
+  clearTimeout(saveTimer);saveTimer=0;
+  try {persist();savePending=false;completePendingNoteSave();return true;}
+  catch(e) {$('status').textContent=t(e.message); saveTimer=setTimeout(flushScheduledSave,1000);return false;}
+}
 function renderButtons() {
   for (const [id,key] of [['engines','engine'],['modes','mode']]) {
     for (const b of $(id).querySelectorAll('button[data-value]')) {
@@ -321,7 +336,7 @@ function renderCuts() {
     for (const [key,label] of [['start',t('Başlangıç')],['end',t('Bitiş')]]) {
       const inp = document.createElement('input'); inp.value=c[key]; inp.placeholder=label;
       inp.setAttribute('aria-label',label+t(' kesit ')+(i+1));
-      inp.oninput=()=>{ c[key]=inp.value; save(); preview(); }; row.append(inp);
+      inp.oninput=()=>{ c[key]=inp.value; scheduleSave(); preview(); }; row.append(inp);
     }
     const del=document.createElement('button'); del.textContent='×';
     del.setAttribute('aria-label',language==='en' ? 'Delete segment '+(i+1) : 'Kesit '+(i+1)+' sil');
@@ -329,10 +344,11 @@ function renderCuts() {
     row.append(del); $('cuts').append(row);
   });
 }
-function renderNotesCount() {
-  $('notes').classList.toggle('notes-empty',!$('notes').value.trim());
-  notesView.render();
-  $('notesCount').textContent=linkCount(Builder.countNoteLinks(state.notes));
+function renderNotesCount(immediate=false) {
+  const editor=$('notes');editor.classList.toggle('notes-empty',!editor.value.trim());notesView.render();
+  if(notesCountTimer) clearTimeout(notesCountTimer);
+  const update=()=>{notesCountTimer=0;$('notesCount').textContent=linkCount(Builder.countNoteLinks(editor.value));};
+  if(immediate) update(); else notesCountTimer=setTimeout(update,180);
 }
 let renderedLinksKey=null;
 function renderLinks(urls) {
@@ -385,7 +401,7 @@ function hydrate() {
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
-  renderButtons(); renderCuts(); renderNotesCount(); preview();
+  renderButtons(); renderCuts(); renderNotesCount(true); preview();
 }
 async function copyText(text) {
   if (native) { if (!native.copy(text)) throw Error(t('Pano işlemi başarısız.')); }
@@ -505,7 +521,7 @@ function showHistoryPanel(panel) {
   if(notes) showNotesDailyHistory(); else showHistory();
 }
 for (const key of ['folder','cookies','requests','min','max','thumb','overwrite']) {
-  $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; save(); preview(); };
+  $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); preview(); };
 }
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
   const b=e.target.closest('button[data-value]'); if (!b) return;
@@ -515,7 +531,7 @@ $('frameTimes').onclick=e=>{
   const button=e.target.closest('button[data-frame-time]');if(!button)return;
   state.settings.frameTime=button.dataset.frameTime;save();renderButtons();preview();
 };
-$('frameCustomTime').oninput=()=>{state.settings.frameCustomTime=$('frameCustomTime').value;save();preview();};
+$('frameCustomTime').oninput=()=>{state.settings.frameCustomTime=$('frameCustomTime').value;scheduleSave();preview();};
 function appendLinks(text, fromClipboard) {
   const urls=Builder.parseUrls(text,fromClipboard);
   if(!urls.length) throw Error(fromClipboard ? t('Panoda uygun Instagram bağlantısı yok.') : t('Eklemek için bir Instagram bağlantısı girin.'));
@@ -539,9 +555,9 @@ $('paste').onclick=async()=>{
     appendLinks(text,true);
   } catch(e) {$('linkStatus').textContent=t(e.message) || t('Pano okunamadı.');}
 };
-$('newLink').oninput=()=>{state.newLink=$('newLink').value;save();};
+$('newLink').oninput=()=>{state.newLink=$('newLink').value;scheduleSave();};
 $('newLink').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('addLink').click();}};
-for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).oninput=()=>{state.selection[key]=$(id).value;save();preview();};
+for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).oninput=()=>{state.selection[key]=$(id).value;scheduleSave();preview();};
 $('fullVideo').onclick=()=>{state.cuts=[];renderCuts();save();preview();};
 $('links').oninput=e=>{
   let value=$('links').value;
@@ -549,12 +565,14 @@ $('links').oninput=e=>{
     const normalized=Builder.normalizeBareUsernames(value);
     if(normalized!==value) {$('links').value=normalized;value=normalized;}
   }
-  state.links=value; save(); preview();
+  state.links=value; scheduleSave(); preview();
 };
 $('links').addEventListener('blur',()=>{
   const normalized=Builder.normalizeBareUsernames($('links').value);
-  if(normalized!==$('links').value) {$('links').value=normalized;state.links=normalized;save();preview();}
+  if(normalized!==$('links').value) {$('links').value=normalized;state.links=normalized;scheduleSave();preview();}
+  flushScheduledSave();
 });
+document.addEventListener('focusout',e=>{if(e.target && e.target.matches('input,textarea')) flushScheduledSave();});
 $('addCut').onclick=()=>{state.cuts.push({start:'0',end:'1'}); renderCuts(); save(); preview();};
 $('copy').onclick=async()=>{
   if(copying) return;
@@ -636,6 +654,7 @@ async function importBackupText(raw) {
     const imported=validateImportedBackup(raw);
     if(!await askConfirm('Replace current settings, command history, Notes Log, Link Notes and drafts with this JSON backup?',{title:'Import backup',accept:'Restore'})) return;
     if(storageError) throw Error(storageError);
+    if(!flushScheduledSave()) throw Error($('status').textContent || 'Veriler kaydedilemedi.');
     clearTimeout(notesArchiveTimer);
     const previous=state, prevHistory=savedHistory, prevDaily=savedDailyHistory;
     try {
@@ -657,11 +676,9 @@ $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='
 $('exportSettings').onclick=()=>exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.4',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
-  state.notes=$('notes').value;
-  state.notesDraftDate=localDateKey(new Date());
-  clearTimeout(notesArchiveTimer);notesArchiveTimer=setTimeout(flushNotesDailyLog,700);
-  $('notesStatus').textContent=save() ? t('Kaydedildi') : $('status').textContent;
-  renderNotesCount();
+  state.notes=$('notes').value;state.notesDraftDate=localDateKey(new Date());
+  noteSavePending=true;scheduleSave();clearTimeout(notesArchiveTimer);notesArchiveTimer=setTimeout(flushNotesDailyLog,700);
+  $('notesStatus').textContent='Saving…';renderNotesCount();
 }
 function cleanNoteUrls() {
   const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanManualNotes(raw));
@@ -690,10 +707,22 @@ $('notes').oninput=e=>{
   const editor=$('notes'),position=editor.selectionStart;
   const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
   const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
-  if(Builder.parseNoteUrls(editor.value.slice(lineStart,lineEnd),true).length && cleanNoteUrls())return;
+  const line=editor.value.slice(lineStart,lineEnd);
+  const looksLikeRoute=/^\s*(?:(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\/|(?:https?:\/\/)?(?:www\.)?instagram\.com\/[a-z0-9._]+(?:\/|[?#\s]|$))/i.test(line);
+  if(looksLikeRoute && Builder.parseNoteUrls(line,true).length) {
+    const normalized=Builder.cleanManualNotes(line).trim();
+    const route=normalized.match(/^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(stories|reels?|p|tv)\//i);
+    const before=editor.value.slice(0,lineStart),after=editor.value.slice(lineEnd);
+    const category=route && route[1].toLowerCase();
+    const needsCategorySort=category==='stories'
+      ? /(?:^|\n)\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:reel|reels|p|tv)\//i.test(after)
+      : Boolean(category) && /(?:^|\n)\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?stories\//i.test(before);
+    const needsFormatSpacing=/\s[ASV][a-z0-9]{0,2}$/i.test(line);
+    if(normalized!==line.trim() || needsCategorySort || needsFormatSpacing) {if(cleanNoteUrls())return;}
+  }
   saveNotes();
 };
-$('notes').addEventListener('blur',cleanNoteUrls);
+$('notes').addEventListener('blur',()=>{cleanNoteUrls();flushScheduledSave();});
 function insertNoteText(text) {
   if(!flushNotesDailyLog()) return;
   const editor=$('notes'), start=editor.selectionStart, end=editor.selectionEnd;
@@ -724,8 +753,8 @@ $('notesClear').onclick=async()=>{
   if(!await askConfirm(t('Link Notları tamamen silinsin mi? Not Günlüğü ve işlem geçmişi korunur.'),{title:t('Link Notlarını temizle'),accept:t('Notları sil')})) return;
   if(!flushNotesDailyLog()) return;
   const old=state.notes;state.notes='';$('notes').value='';
-  if(!save()) {state.notes=old;$('notes').value=old;renderNotesCount();$('notesStatus').textContent=$('status').textContent;return;}
-  renderNotesCount();
+  if(!save()) {state.notes=old;$('notes').value=old;renderNotesCount(true);$('notesStatus').textContent=$('status').textContent;return;}
+  renderNotesCount(true);
   $('notesStatus').textContent=t('Notlar silindi · Günlük kayıtlar korundu');
 };
 let notePointer=null;
@@ -801,6 +830,7 @@ function checkNotesDailyLog(date=new Date()) {
 }
 function flushNotesDailyLog() {
   clearTimeout(notesArchiveTimer);
+  if(!flushScheduledSave()) return false;
   // Replay the last saved draft under its edit date after a kill/restart across midnight.
   const draft=state.notesDraftDate;
   if(/^\d{4}-\d{2}-\d{2}$/.test(draft || '') && draft!==localDateKey(new Date())) {

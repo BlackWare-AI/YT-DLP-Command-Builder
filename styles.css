@@ -137,3 +137,21 @@ main>section{padding-inline:0;border-inline-width:0}
 @media(prefers-reduced-motion:reduce){.notes-help:not([hidden]){animation:none}}
 
 .notes-info-button,.notes-help{-webkit-user-select:none;user-select:none}
+
+/* Compact Link Notes header: status and help control sit beside the title. */
+.notes-content .bar.notes-topbar{gap:7px;margin-bottom:8px;justify-content:space-between}
+.notes-heading-group{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.notes-content .bar .notes-heading-group h2{flex:0 0 auto;white-space:nowrap}
+.notes-heading-tools{display:flex;align-items:center;gap:4px;min-width:0}
+.notes-heading-tools #notesStatus{margin:0;white-space:nowrap;font-size:9px;line-height:1.2;color:#888}
+.notes-content .notes-info-button{width:28px;height:28px;min-height:28px;padding:4px}
+.notes-content .bar #notesCount{flex:0 0 auto}
+.notes-content .bar #notesClose{flex:0 0 42px}
+@media(max-width:350px){
+ .notes-content .bar.notes-topbar{gap:5px}
+ .notes-heading-group{gap:6px}
+ .notes-heading-tools #notesStatus{font-size:8px}
+ .notes-heading-tools #notesStatus .status-tail{display:none}
+ .notes-content .bar #notesCount{font-size:10px;padding:4px 6px}
+ .notes-content .bar #notesClose{width:36px;height:36px;flex-basis:36px}
+}

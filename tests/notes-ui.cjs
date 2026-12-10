@@ -25,6 +25,9 @@ const root=path.resolve(__dirname,'..');
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
    await page.click('#notesBtn');
+   assert.equal(await page.locator('#notesStatus').evaluate(el=>el.closest('.notes-heading-tools')!==null),true);
+   assert.equal(await page.locator('#notesInfo').evaluate(el=>el.closest('.notes-heading-tools')!==null),true);
+   assert.equal(await page.locator('.notes-status-row').count(),0);
    assert.equal(await page.locator('#notes').evaluate(el=>el===document.activeElement),false);
    assert.equal(await page.locator('#notesHelp').isVisible(),false);
    assert.equal(await page.getAttribute('#notesInfo','aria-expanded'),'false');
@@ -35,6 +38,45 @@ const root=path.resolve(__dirname,'..');
    assert.ok(await page.locator('#notes').evaluate(el=>el.clientHeight)<editorHeightBefore);
    await page.click('#notesInfo');
    assert.equal(await page.locator('#notesHelp').isVisible(),false);
+   // Typing bursts coalesce synchronous state writes and visual overlay work.
+   const perfContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul'});
+   const perfPage=await perfContext.newPage();
+   await perfPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
+   await perfPage.goto(url);await perfPage.click('#notesBtn');await perfPage.clock.runFor(80);
+   await perfPage.evaluate(()=>{
+    const originalSet=Storage.prototype.setItem;window.__perfWrites=0;
+    Storage.prototype.setItem=function(key,value){if(key==='builder.state'||key==='builder.state.backup')window.__perfWrites++;return originalSet.call(this,key,value);};
+    const originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags;
+    window.__perfCountCalls=0;window.__perfGroupCalls=0;window.__perfTagCalls=0;
+    Builder.countNoteLinks=function(value){window.__perfCountCalls++;return originalCount(value);};
+    Builder.noteSeparatorGroups=function(value){window.__perfGroupCalls++;return originalGroups(value);};
+    Builder.noteVisualTags=function(value){window.__perfTagCalls++;return originalTags(value);};
+    const editor=document.getElementById('notes');editor.focus();
+    for(const char of 'stories/performance.user/123 V'){
+     editor.setRangeText(char,editor.selectionStart,editor.selectionEnd,'end');
+     editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:char}));
+    }
+   });
+   await perfPage.clock.runFor(300);
+   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,status:document.getElementById('notesStatus').textContent}));
+   assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
+   assert.equal(notePerf.count,1,JSON.stringify(notePerf));
+   assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
+   assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
+   assert.match(notePerf.status,/Kaydedildi|Saved/);
+   await perfPage.evaluate(()=>{
+    const originalSet=Storage.prototype.setItem;window.__linkWrites=0;
+    Storage.prototype.setItem=function(key,value){if(key==='builder.state'||key==='builder.state.backup')window.__linkWrites++;return originalSet.call(this,key,value);};
+    const editor=document.getElementById('links');editor.focus();
+    for(const char of 'https://www.instagram.com/reel/performance123/'){
+     editor.setRangeText(char,editor.selectionStart,editor.selectionEnd,'end');
+     editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:char}));
+    }
+   });
+   await perfPage.clock.runFor(250);
+   const linkPerf=await perfPage.evaluate(()=>({writes:window.__linkWrites}));
+   assert.equal(linkPerf.writes,2,JSON.stringify(linkPerf));
+   await perfContext.close();
    const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
    await page.evaluate(text=>{
     const data=new DataTransfer();data.setData('text/plain',text);
@@ -44,7 +86,7 @@ const root=path.resolve(__dirname,'..');
    const shown=await page.inputValue('#notes');
     assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
-    assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),edition==='en'?['1 link','2 links']:['1 bağlantı','2 bağlantı']);
+    assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
     assert.equal(await page.locator('.notes-section-wall .notes-group-count').count(),0);
     assert.equal(await page.locator('.notes-section-wall').evaluate(el=>getComputedStyle(el,'::before').height),'2px');
@@ -111,7 +153,7 @@ const root=path.resolve(__dirname,'..');
    const rows=Array.from({length:30},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<10?'V':i<20?'V1s':'S')).join('\n');
    await recovered.fill('#notes',rows);await recovered.locator('#notes').blur();
    for(const width of [320,390,650]) {
-    await recovered.setViewportSize({width,height:844});await recovered.clock.runFor(50);
+    await recovered.setViewportSize({width,height:844});await recovered.clock.runFor(150);
     assert.equal(await recovered.locator('.notes-group-divider').count(),3);
     const dimensions=await recovered.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='hidden' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
@@ -235,7 +277,7 @@ const root=path.resolve(__dirname,'..');
   await fallback.click('#notesBtn');await fallback.fill('#notes','https://www.instagram.com/stories/old.webview/1 V\n\nhttps://www.instagram.com/reel/oldwebview S');
   await fallback.locator('.notes-section-wall').waitFor({state:'visible'});
   assert.equal(await fallback.locator('.notes-group-divider').count(),2);
-  assert.deepEqual(await fallback.locator('.notes-group-count').allTextContents(),['1 bağlantı']);
+  assert.deepEqual(await fallback.locator('.notes-group-count').allTextContents(),['1']);
   assert.equal(await fallback.locator('.notes-section-wall-row').count(),0);
   assert.equal(await fallback.locator('.notes-section-wall').count(),1);
   assert.deepEqual(fallbackErrors,[]);
