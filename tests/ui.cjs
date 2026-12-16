@@ -33,11 +33,14 @@ async function fillLinkField(page,value) {
 
   // Large command histories render in bounded pages without dropping records.
   await previewPage.evaluate(()=>{
-   state.history=Array.from({length:125},(_,i)=>({
+   const saved=JSON.parse(localStorage.getItem('builder.state'));
+   saved.history=Array.from({length:125},(_,i)=>({
     date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
     count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
    }));
+   localStorage.setItem('builder.state',JSON.stringify(saved));
   });
+  await previewPage.reload();
   await previewPage.click('#historyBtn');
   assert.equal(await previewPage.locator('.history-item').count(),50);
   assert.equal(await previewPage.locator('#historyMore').count(),1);
@@ -66,7 +69,16 @@ async function fillLinkField(page,value) {
     assert.deepEqual(preview,{top:0,fits:true,overflow:'hidden'});
   }
   await removal.setViewportSize({width:390,height:844});
-  await removal.evaluate(()=>{state.notesReels='';state.notesStories='stories/saved.notes/999 V';syncCombinedLinkNotes();state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];save();hydrate();});
+  await removal.evaluate(()=>{
+    const saved=JSON.parse(localStorage.getItem('builder.state'));
+    saved.notesReels='';
+    saved.notesStories='stories/saved.notes/999 V';
+    saved.notes='stories/saved.notes/999 V';
+    saved.activeNotesTab='stories';
+    saved.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];
+    localStorage.setItem('builder.state',JSON.stringify(saved));
+  });
+  await removal.reload();
   await fillLinkField(removal,'stories/example/123/\nreel/ABC/\np/POST/\nhttps://instagram.com/stories/example/123?utm_source=x');
   assert.equal(await removal.locator('#linkList .link-row').count(),3);
   await removal.locator('#linkList .link-row button').first().tap();
@@ -75,8 +87,8 @@ async function fillLinkField(page,value) {
   assert.match(await removal.textContent('#output'),/reel\/ABC/);assert.doesNotMatch(await removal.textContent('#output'),/example\/123/);
   await removal.reload();
   assert.equal(await removal.locator('#linkList .link-row').count(),2);
-  assert.equal(await removal.evaluate(()=>state.notes),'stories/saved.notes/999 V');
-  assert.equal(await removal.evaluate(()=>state.notesDailyHistory.find(r=>r.date==='2026-10-28').notes),'stories/archive/998 S');
+  assert.equal(await removal.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notes),'stories/saved.notes/999 V');
+  assert.equal(await removal.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(r=>r.date==='2026-10-28').notes),'stories/archive/998 S');
   await removal.locator('#linkList .link-row button').last().tap();
   assert.equal(await removal.locator('#linkList .link-row').count(),1);
   await removal.locator('#linkList .link-row button').first().tap();
@@ -176,25 +188,32 @@ async function fillLinkField(page,value) {
   assert.equal(await page.evaluate(()=>window.handleBack()),true);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'false');
-  const exportedFixture=await page.evaluate(()=>{
-    const oldHistory=state.history,oldDaily=state.notesDailyHistory,oldNotes=state.notes;
-    try {
-      state.history=[];
-      state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
-      state.notes='stories/current.export/888 S';
-      return allHistoryText();
-    } finally {state.history=oldHistory;state.notesDailyHistory=oldDaily;state.notes=oldNotes;}
+  const stateBeforeExportFixture=await page.evaluate(()=>localStorage.getItem('builder.state'));
+  await page.evaluate(()=>{
+    const saved=JSON.parse(localStorage.getItem('builder.state'));
+    saved.history=[];
+    saved.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
+    saved.notesReels='';
+    saved.notesStories='stories/current.export/888 S';
+    saved.notes='stories/current.export/888 S';
+    localStorage.setItem('builder.state',JSON.stringify(saved));
   });
+  await page.reload();
+  const exportedFixture=await page.evaluate(()=>allHistoryText());
   assert.match(exportedFixture,/stories\/archived.export\/777 V1s/);
   assert.match(exportedFixture,/stories\/current.export\/888 S/);
   assert.match(exportedFixture,/İŞLEM GEÇMİŞİ/);
   assert.equal(await page.textContent('#export'),'');
+  await page.evaluate(raw=>localStorage.setItem('builder.state',raw),stateBeforeExportFixture);
+  await page.reload();
+  const stateBeforeHistoryFixture=await page.evaluate(()=>localStorage.getItem('builder.state'));
   await page.evaluate(()=>{
-    window.originalHistory=state.history;
+    const saved=JSON.parse(localStorage.getItem('builder.state'));
     const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
-    state.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
-    showHistory();
+    saved.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
+    localStorage.setItem('builder.state',JSON.stringify(saved));
   });
+  await page.reload();
   await page.click('#historyBtn');
   assert.equal(await page.locator('.history-day').count(),2);
   assert.equal(await page.locator('#close').count(),0);
@@ -252,7 +271,8 @@ async function fillLinkField(page,value) {
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.locator('#historyPanel').screenshot({path:path.join(root,'test-results/history-card-116-tr.png')});
   await page.click('#historyBtn');
-  await page.evaluate(()=>{state.history=window.originalHistory;delete window.originalHistory;showHistory();});
+  await page.evaluate(raw=>localStorage.setItem('builder.state',raw),stateBeforeHistoryFixture);
+  await page.reload();
 
   const cardSizes=await page.evaluate(()=>({engine:document.querySelector('#engines button').getBoundingClientRect().height,modes:Array.from(document.querySelectorAll('#modes button')).map(b=>b.getBoundingClientRect().height)}));
   assert.ok(cardSizes.modes.every(h=>Math.abs(h-cardSizes.engine)<1));
@@ -573,7 +593,7 @@ async function fillLinkField(page,value) {
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,28,10))),true);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.filter(r=>['2026-10-27','2026-10-28'].includes(r.date)).length),2);
   await page.click('#historyBtn');await page.click('#notesLogTab');
-  assert.equal(await page.locator('#notesDailyHistory .daily-note-item').count(),await page.evaluate(()=>state.notesDailyHistory.length));
+  assert.equal(await page.locator('#notesDailyHistory .daily-note-item').count(),await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.length));
   assert.equal(await page.locator('#notesDailyHistory .daily-note-item').first().evaluate(el=>el.open),false);
   await page.locator('#notesDailyHistory .daily-note-item summary').first().click();
   await page.locator('#notesDailyHistory .daily-note-item pre').first().waitFor({state:'visible'});
