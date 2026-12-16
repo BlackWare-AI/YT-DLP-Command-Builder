@@ -32,7 +32,10 @@ async function reloadWithState(page,state,key) {
  try {
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);
-  await page.click('#modes [data-value=av]');
+  await page.fill('#links','reel/persistence.fixture');
+  await page.waitForTimeout(220);
+  await page.fill('#links','');
+  await page.waitForTimeout(220);
   await page.waitForFunction(()=>Boolean(localStorage.getItem('builder.state')));
   const baseState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
   const removalContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
