@@ -117,7 +117,11 @@ async function reloadWithState(page,state,key) {
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    const taggedCopy=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    await taggedCopy.waitFor({state:'visible'});
+   await page.focus('#notes');await page.locator('#notes').evaluate(el=>el.setSelectionRange(2,7));
+   const selectionBeforeCopy=await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]);
    await taggedCopy.click();
+   assert.equal(await page.locator('#notes').evaluate(el=>el===document.activeElement),true);
+   assert.deepEqual(await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]),selectionBeforeCopy);
    const copiedGroup=await page.evaluate(()=>navigator.clipboard.readText());
    assert.deepEqual(copiedGroup.split('\n'),[
     'https://www.instagram.com/stories/user.a/1',
