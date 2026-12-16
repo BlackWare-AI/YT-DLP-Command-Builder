@@ -100,6 +100,11 @@ function readState() {
 state=readState();
 migrateStateSchema(state);
 let linkNotesMigrationPending=migrateLinkNotes(state);
+// Apply saved card visibility before the first hydrated UI paint.
+$('engines').hidden=Boolean(state.settings.engineCardHidden);
+$('engines').closest('.setup').classList.toggle('engine-hidden',Boolean(state.settings.engineCardHidden));
+$('modes').hidden=Boolean(state.settings.downloadCardHidden);
+$('modes').closest('.setup').classList.toggle('download-hidden',Boolean(state.settings.downloadCardHidden));
 state.selection={only:'',after:'',before:'',...state.selection};
 state.notes=state.notes===undefined ? '' : state.notes;
 state.newLink=state.newLink===undefined ? '' : state.newLink;
