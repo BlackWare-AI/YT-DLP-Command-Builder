@@ -394,6 +394,94 @@ async function fillLinkField(page,value) {
   assert.equal(await page.inputValue('#notes'),'stories/didemsoydan/4015809594487502072 V\nÖzel not ?silinmesin');
   await page.click('#notesClose');
   console.log('PASS: blank-line positioning, selection paste, standard paste, Instagram cleanup, format notes and persistence');
+
+  // Separate Reel/Stories notes migrate legacy content once and remain independent.
+  const splitContext=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
+  const splitPage=await splitContext.newPage();
+  await splitPage.addInitScript(()=>{
+    const legacy={
+      schema:3,
+      settings:{engine:'normal',mode:'av',extraCommands:''},
+      links:'https://instagram.com/reel/source/ https://instagram.com/stories/target/123',
+      cuts:[],history:[],
+      notes:'reel/legacy.reel V\\n\\nstories/legacy.story/123 V1s\\nV1s',
+      notesDailyHistory:[],selection:{only:'',after:'',before:''}
+    };
+    localStorage.setItem('builder.state',JSON.stringify(legacy));
+    localStorage.removeItem('builder.state.backup');
+  });
+  await splitPage.goto(url);
+  await splitPage.click('#notesBtn');
+  assert.equal(await splitPage.getAttribute('#notesTabStories','aria-selected'),'true');
+  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\\nV1s');
+  const tabLayout=await splitPage.evaluate(()=>{
+    const clear=document.getElementById('notesClear').getBoundingClientRect();
+    const tabs=document.getElementById('notesTabs').getBoundingClientRect();
+    const paste=document.getElementById('notesPaste').getBoundingClientRect();
+    return {clear:{left:clear.left,right:clear.right},tabs:{left:tabs.left,right:tabs.right},paste:{left:paste.left,right:paste.right}};
+  });
+  assert.ok(tabLayout.clear.right<tabLayout.tabs.left&&tabLayout.tabs.right<tabLayout.paste.left,'Stories/Reel selector must sit between the original trash and paste controls');
+  await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\\nV1s\\nstories/new.story/456 S');
+  await splitPage.click('#notesTabReels');
+  assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V');
+  await fillField(splitPage,'#notes','reel/legacy.reel V\\nreel/new.clip V4S');
+  await splitPage.click('#notesTabStories');
+  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\\nV1s\\nstories/new.story/456 S');
+  await splitPage.click('#notesTabReels');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\\nreel/new.clip V4S');
+  await splitPage.click('#notesClose');
+  await splitPage.reload();
+  await splitPage.click('#notesBtn');
+  assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true','last selected note section must be restored');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\\nreel/new.clip V4S');
+  let splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  assert.equal(splitState.notesReels,'reel/legacy.reel V\\nreel/new.clip V4S');
+  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\\nV1s\\nstories/new.story/456 S');
+  assert.equal(splitState.activeNotesTab,'reels');
+  assert.match(splitState.notes,/reel\\/legacy\\.reel/);
+  assert.match(splitState.notes,/stories\\/legacy\\.story/);
+  // Clear and paste actions are scoped to the selected note section.
+  await splitPage.click('#notesClear');
+  await splitPage.click('#confirmAccept');
+  await splitPage.waitForFunction(()=>document.getElementById('notes').value==='');
+  splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  assert.equal(splitState.notesReels,'');
+  assert.match(splitState.notesStories,/stories\\/new\\.story/);
+  await splitPage.click('#notesTabStories');
+  await splitPage.evaluate(()=>navigator.clipboard.writeText('https://instagram.com/stories/pasted.only/789'));
+  await splitPage.click('#notesPaste');
+  await splitPage.waitForFunction(()=>document.getElementById('notes').value.includes('stories/pasted.only/789'));
+  await splitPage.click('#notesTabReels');
+  assert.equal(await splitPage.inputValue('#notes'),'');
+  await splitPage.click('#notesClose');
+  // The advanced setting is appended after the generated command without flattening shell continuations.
+  await splitPage.click('#settingsBtn');
+  assert.equal(await splitPage.locator('#extraCommands').isVisible(),true);
+  assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.id),'overwrite');
+  const extraCommands=String.raw`pkg update && pkg upgrade -y &&
+rclone copy /storage/0F55-87F6/InstaGD "gdrive:G.A72/INSDrive" \\
+ -P --transfers 4 --checkers 8 &&
+rclone sync /storage/0F55-87F6/InstaSD "gdrive:G.A72/SDCard/InstaSD" \\
+ -P --transfers 4 --checkers 8`;
+  await fillField(splitPage,'#extraCommands',extraCommands);
+  await splitPage.waitForFunction(()=>document.getElementById('output').textContent.includes('rclone sync'));
+  const composedCommand=await splitPage.textContent('#output');
+  assert.ok(composedCommand.endsWith(' && '+extraCommands),'custom shell commands must follow the generated yt-dlp command');
+  assert.match(composedCommand,/yt-dlp/);
+  assert.match(composedCommand,/pkg update && pkg upgrade -y &&\\nrclone copy/);
+  assert.match(composedCommand,/InstaGD" \\\\n -P --transfers 4/);
+  await splitPage.reload();
+  assert.equal(await splitPage.inputValue('#extraCommands'),extraCommands);
+  assert.ok((await splitPage.textContent('#output')).endsWith(' && '+extraCommands));
+  const expectedCommand=await splitPage.textContent('#output');
+  await splitPage.click('#copy');
+  await splitPage.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).history.length===1);
+  assert.equal(await splitPage.evaluate(()=>navigator.clipboard.readText()),expectedCommand);
+  const copiedState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  assert.equal(copiedState.history[0].command,expectedCommand);
+  assert.equal(copiedState.settings.extraCommands,extraCommands);
+  await splitPage.close();await splitContext.close();
   const note='https://instagram.com/stories/notes.user/\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
   const compactNote='stories/notes.user\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
   await page.click('#notesBtn');assert.equal(await page.locator('#notesDialog').isVisible(),true);
@@ -588,7 +676,7 @@ async function fillLinkField(page,value) {
   const nativePage=await context.newPage();
   await nativePage.addInitScript(()=>{
     const history=Array.from({length:500},(_,i)=>({date:'2026-10-28T12:00:00Z',command:'command '+i,urls:[],mode:'audio',engine:'normal'}));
-    let stored={schema:2,settings:{engine:'normal',mode:'audio'},links:'',notes:'',cuts:[],history,notesDailyHistory:[]};
+    let stored={schema:3,settings:{engine:'normal',mode:'audio',extraCommands:''},links:'',notes:'',notesReels:'',notesStories:'',activeNotesTab:'stories',cuts:[],history,notesDailyHistory:[]};
     window.nativeWrites=[];
     window.Android={getState(){return JSON.stringify(stored);},saveState(raw){stored=JSON.parse(raw);window.nativeWrites.push({kind:'full',length:raw.length});return true;},saveDraftState(raw){const edit=JSON.parse(raw);if('history' in edit || 'notesDailyHistory' in edit)throw Error('Archive leaked into edit');Object.assign(stored,edit);window.nativeWrites.push({kind:'draft',length:raw.length});return true;}};
   });
