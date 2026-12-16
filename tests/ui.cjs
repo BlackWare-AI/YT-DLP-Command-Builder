@@ -30,9 +30,32 @@ async function fillLinkField(page,value) {
   // Rapid link typing coalesces command generation; change/blur flushes immediately.
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});
   const previewPage=await previewContext.newPage();
-  await previewPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
   await previewPage.goto(url);
   await previewPage.evaluate(()=>{
+   const nativeSetTimeout=window.setTimeout.bind(window);
+   const nativeClearTimeout=window.clearTimeout.bind(window);
+   let nextTimer=1000000;
+   const pendingPreviewTimers=new Map();
+   window.setTimeout=(callback,delay,...args)=>{
+    if(delay!==140)return nativeSetTimeout(callback,delay,...args);
+    const id=++nextTimer;
+    pendingPreviewTimers.set(id,()=>callback(...args));
+    return id;
+   };
+   window.clearTimeout=id=>{
+    if(pendingPreviewTimers.delete(id))return;
+    nativeClearTimeout(id);
+   };
+   window.__pendingPreviewTimers=()=>pendingPreviewTimers.size;
+   window.__runPreviewTimers=()=>{
+    const callbacks=Array.from(pendingPreviewTimers.values());
+    pendingPreviewTimers.clear();
+    callbacks.forEach(callback=>callback());
+   };
+   window.__restorePreviewTimers=()=>{
+    window.setTimeout=nativeSetTimeout;
+    window.clearTimeout=nativeClearTimeout;
+   };
    const build=Builder.build;
    window.__previewBuildCalls=0;
    Builder.build=function(input){window.__previewBuildCalls++;return build(input);};
@@ -44,9 +67,9 @@ async function fillLinkField(page,value) {
     editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:value[i]}));
    }
   });
-  await previewPage.clock.runFor(100);
   assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),0);
-  await previewPage.clock.runFor(100);
+  assert.equal(await previewPage.evaluate(()=>window.__pendingPreviewTimers()),1,'rapid typing should leave only one debounced preview timer');
+  await previewPage.evaluate(()=>window.__runPreviewTimers());
   assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
   assert.match(await previewPage.textContent('#output'),/typing-burst/);
   await previewPage.evaluate(()=>{
@@ -58,6 +81,7 @@ async function fillLinkField(page,value) {
   });
   assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
   assert.match(await previewPage.textContent('#output'),/change-flush/);
+  await previewPage.evaluate(()=>window.__restorePreviewTimers());
 
   // Adding a link and clearing the draft is committed as one full-state write.
   await previewPage.evaluate(()=>{
@@ -73,7 +97,7 @@ async function fillLinkField(page,value) {
    document.getElementById('addLink').click();
   });
   assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
-  await previewPage.clock.runFor(300);
+  await previewPage.waitForTimeout(300);
   assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
   assert.equal(await previewPage.inputValue('#newLink'),'');
 
