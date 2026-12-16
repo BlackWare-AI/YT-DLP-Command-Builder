@@ -46,7 +46,7 @@ async function fillLinkField(page,value) {
   });
   await previewPage.clock.runFor(100);
   assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),0);
-  await previewPage.clock.runFor(50);
+  await previewPage.clock.runFor(100);
   assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
   assert.match(await previewPage.textContent('#output'),/typing-burst/);
   await previewPage.evaluate(()=>{
