@@ -73,7 +73,7 @@ window.NotesUI={attach(editor,options={}) {
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.append(count);}
-      layer.append(divider);positions.push(item.top);
+      layer.append(divider);positions.push(item.top-5);
     }
     scroll();
   }
