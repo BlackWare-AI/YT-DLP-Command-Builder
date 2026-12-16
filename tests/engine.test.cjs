@@ -491,6 +491,15 @@ test('visual tag ranges highlight only short A/S/V labels immediately after vali
  assert.deepEqual(ranges.map(range=>range.text),['V','A12','SX1']);
  assert.deepEqual(ranges.map(range=>value.slice(range.start,range.end)),['V','A12','SX1']);
 });
+test('tag copy groups include only links under each visible tag and split at the Reel/Stories wall',()=>{
+ const value='reel/a V\nreel/b\nreel/c S\nreel/d V\nstories/e V';
+ const groups=B.noteTaggedLinkGroups(value,B.noteVisualTags(value));
+ assert.deepEqual(groups.map(group=>group.tag),['v','s','v','v']);
+ assert.deepEqual(groups.map(group=>group.urls.map(url=>new URL(url).pathname)),[
+  ['/reel/a','/reel/b'],['/reel/c'],['/reel/d'],['/stories/e']
+ ]);
+ assert.deepEqual(groups.map(group=>group.anchors.length),[1,1,1,1]);
+});
 test('daily archive retains every accepted URL form after notes are removed or retagged',()=>{
  const variants=['www.instagram.com/stories/b/2?utm_source=x','instagram.com/stories/b/2?psln=x','stories/b/2?utm_source=x','https://instagram.com/stories/b/2/?igsh=x','(stories/b/2/)','(www.instagram.com/stories/b/2)'];
  for(const url of variants) {

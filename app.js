@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const native = window.Android;
-const notesView=NotesUI.attach($('notes'));
+const notesView=NotesUI.attach($('notes'),{onCopy:copyTaggedNoteGroup});
 let notesArchiveTimer=0, notesLogFailed=false;
 let state, storageError = '', copying = false;
 function validState(v) {
@@ -298,6 +298,10 @@ function hydrate() {
 async function copyText(text) {
   if (native) { if (!native.copy(text)) throw Error('Pano işlemi başarısız.'); }
   else await navigator.clipboard.writeText(text);
+}
+async function copyTaggedNoteGroup(text,tag,count) {
+  try {await copyText(text);$('notesStatus').textContent=tag+' grubu kopyalandı · '+count+' bağlantı';}
+  catch(e) {$('notesStatus').textContent=e.message || 'Grup panoya kopyalanamadı.';}
 }
 function exportText(text,filename) {
   if (native) { native.exportText(text,filename); return; }
@@ -601,7 +605,7 @@ async function importBackupText(raw) {
 window.receiveBackupImport=importBackupText;
 $('importSettings').onclick=()=>{if(native && typeof native.importBackup==='function') native.importBackup();else $('importFile').click();};
 $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>20*1024*1024)throw Error('Dosya 20 MB sınırını aşıyor.');await importBackupText(await file.text());}catch(err){alert(err.message);}};
-$('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.5',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
+$('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.6',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
   state[activeNotesField()]=$('notes').value;
@@ -730,15 +734,15 @@ function switchNotesTab(tab) {
   surface.classList.add('notes-switching');
   state.activeNotesTab=tab;
   editor.value=state[activeNotesField()] || '';
-  renderNotesTabs();renderNotesCount(true);
+  renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
   if(!save()) {
     state.activeNotesTab=previous;
     editor.value=state[activeNotesField()] || '';
-    renderNotesTabs();renderNotesCount(true);
+    renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
     $('notesStatus').textContent=$('status').textContent;
   }
   clearTimeout(notesSwitchTimer);
-  notesSwitchTimer=setTimeout(()=>{surface.classList.remove('notes-switching');notesSwitchTimer=0;},110);
+  notesSwitchTimer=setTimeout(()=>{surface.classList.remove('notes-switching');notesSwitchTimer=0;},140);
 }
 $('notesTabs').onclick=e=>{
   const button=e.target.closest('button[data-note-tab]');
