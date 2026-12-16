@@ -287,7 +287,7 @@
       if(urls.length) {
         const path=new URL(urls[0]).pathname.toLowerCase();
         if(path.startsWith('/stories/')) nextCategory='stories';
-        else if(/^\\/(?:reel|p|tv)\\//.test(path)) nextCategory='reels';
+        else if(/^\/(?:reel|p|tv)\//.test(path)) nextCategory='reels';
       }
       const nextTag=noteFormatTag(line);
       const sectionBoundary=category==='reels' && nextCategory==='stories';
