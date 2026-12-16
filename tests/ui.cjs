@@ -55,6 +55,13 @@ async function reloadWithState(page,state,key) {
   await seedStateOnNextNavigation(previewPage,largeHistoryState,'fixture-large-history');
   await previewPage.goto(url);
   await previewPage.click('#historyBtn');
+  const historyDebug=await previewPage.evaluate(()=>{
+   const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
+   return {url:location.href,primary:read('builder.state')?.history?.length,backup:read('builder.state.backup')?.history?.length,
+    primarySchema:read('builder.state')?.schema,backupSchema:read('builder.state.backup')?.schema,
+    panelHidden:document.getElementById('historyPanel').hidden,historyText:document.getElementById('history').textContent.slice(0,120)};
+  });
+  console.log('HISTORY_FIXTURE_DEBUG',JSON.stringify(historyDebug));
   assert.equal(await previewPage.locator('.history-item').count(),50);
   assert.equal(await previewPage.locator('#historyMore').count(),1);
   await previewPage.click('#historyMore');
