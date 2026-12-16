@@ -49,7 +49,9 @@ async function reloadWithState(page,state,key) {
     cardTop:getComputedStyle(document.querySelector('main>section.setup')).paddingTop,
     brandSize:getComputedStyle(document.querySelector('.footer-brand-copy h1')).fontSize,
     footerInfoWidth:document.getElementById('footerInfo').getBoundingClientRect().width,
-    setupGap:getComputedStyle(document.querySelector('main>section.setup')).marginBottom,\n    linksGap:getComputedStyle(document.querySelector('main>section.links-section')).marginBottom,\n    commandGap:getComputedStyle(document.querySelector('main>section.command-section')).marginBottom
+    setupGap:getComputedStyle(document.querySelector('main>section.setup')).marginBottom,
+    linksGap:getComputedStyle(document.querySelector('main>section.links-section')).marginBottom,
+    commandGap:getComputedStyle(document.querySelector('main>section.command-section')).marginBottom
    }));
    assert.equal(homeLayout.bodyTop,'8px');
    assert.equal(homeLayout.cardTop,'8px');
