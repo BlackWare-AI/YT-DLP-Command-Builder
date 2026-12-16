@@ -17,6 +17,8 @@ window.NotesUI={attach(editor,options={}) {
     if(!routeCandidate.test(value))return;
     const groups=Builder.noteSeparatorGroups(value),tags=Builder.noteVisualTags(value),copyGroups=Builder.noteTaggedLinkGroups(value,tags);
     if(!groups.length&&!tags.length)return;
+    const copyGroupByStart=new Map();
+    for(const group of copyGroups) for(const anchor of group.anchors) copyGroupByStart.set(anchor.start,group);
     const mirror=document.createElement('div');
     Object.assign(mirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',boxSizing:'border-box',
       width:editor.clientWidth+'px',whiteSpace:'pre-wrap',overflowWrap:'break-word',font:style.font,
@@ -45,7 +47,7 @@ window.NotesUI={attach(editor,options={}) {
     mirror.remove();
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     for(const item of measuredTags){
-      const group=copyGroups.find(candidate=>candidate.anchors[0]?.start===item.start);
+      const group=copyGroupByStart.get(item.start);
       const chip=document.createElement(group?'button':'span');
       chip.className='notes-inline-tag'+(group?' notes-tag-copy':'');
       chip.textContent=item.text;
