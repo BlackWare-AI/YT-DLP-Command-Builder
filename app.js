@@ -728,34 +728,77 @@ function setNotesHelp(open) {
   panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
 }
 $('notesInfo').onclick=()=>setNotesHelp($('notesHelp').hidden);
-let notesSwitchTimer=0;
+function waitForNotesCover(field,editor) {
+  return new Promise(resolve=>{
+    let coverReady=false,blurReady=false,finished=false;
+    let timeout=0;
+    const finish=()=>{
+      if(finished)return;
+      finished=true;
+      field.removeEventListener('transitionend',onEnd);
+      editor.removeEventListener('transitionend',onEnd);
+      if(timeout)clearTimeout(timeout);
+      resolve();
+    };
+    const onEnd=event=>{
+      if(event.target===editor && event.propertyName==='filter') blurReady=true;
+      if(event.target===field && event.propertyName==='opacity' &&
+          (!event.pseudoElement || event.pseudoElement==='::after')) coverReady=true;
+      if(coverReady && blurReady) finish();
+    };
+    field.addEventListener('transitionend',onEnd);
+    editor.addEventListener('transitionend',onEnd);
+    const duration=Math.max(...getComputedStyle(editor).transitionDuration.split(',').map(value=>{
+      const amount=parseFloat(value)||0;
+      return value.trim().endsWith('ms')?amount:amount*1000;
+    }));
+    timeout=setTimeout(finish,Math.max(120,duration+80));
+    if(!duration || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      requestAnimationFrame(()=>requestAnimationFrame(finish));
+  });
+}
+let notesSwitchBusy=false,notesSwitchTarget=null;
 function switchNotesTab(tab) {
-  if(!['stories','reels'].includes(tab) || tab===state.activeNotesTab) return;
+  if(!['stories','reels'].includes(tab)) return;
+  if(notesSwitchBusy) {notesSwitchTarget=tab;return;}
+  if(tab===state.activeNotesTab) return;
   cleanNoteUrls();
   syncCombinedLinkNotes();
   if(!flushScheduledSave()) return;
-  const previous=state.activeNotesTab,editor=$('notes'),surface=editor.closest('.notes-editor');
-  // Never discard a rapid second tap; keep the cover until the latest selection is ready.
+  const editor=$('notes'),surface=editor.closest('.notes-editor'),field=editor.parentElement;
+  notesSwitchTarget=tab;
+  notesSwitchBusy=true;
+  // Keep the current links visible until both the blur and inner dark cover finish.
+  // Only then replace the text and redraw tags/dividers under the cover.
   surface.classList.add('notes-switching');
-  const notesVisualLayer=editor.parentElement.querySelector('.notes-separator-layer');
-  editor.style.filter='blur(12px)';
-  if(notesVisualLayer) notesVisualLayer.style.filter='blur(12px)';
-  state.activeNotesTab=tab;
-  editor.value=state[activeNotesField()] || '';
-  renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
-  if(!save()) {
-    state.activeNotesTab=previous;
-    editor.value=state[activeNotesField()] || '';
-    renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
-    $('notesStatus').textContent=$('status').textContent;
-  }
-  clearTimeout(notesSwitchTimer);
-  notesSwitchTimer=setTimeout(()=>{
-    surface.classList.remove('notes-switching');
-    editor.style.filter='';
-    if(notesVisualLayer) notesVisualLayer.style.filter='';
-    notesSwitchTimer=0;
-  },140);
+  waitForNotesCover(field,editor).then(()=>{
+    const applyPendingSwitch=()=>{
+      const next=notesSwitchTarget;
+      notesSwitchTarget=null;
+      if(next && next!==state.activeNotesTab) {
+        const previous=state.activeNotesTab;
+        state.activeNotesTab=next;
+        editor.value=state[activeNotesField()] || '';
+        renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
+        if(!save()) {
+          state.activeNotesTab=previous;
+          editor.value=state[activeNotesField()] || '';
+          renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
+          $('notesStatus').textContent=$('status').textContent;
+        }
+      }
+      requestAnimationFrame(()=>{
+        if(notesSwitchTarget && notesSwitchTarget!==state.activeNotesTab) {
+          applyPendingSwitch();
+          return;
+        }
+        notesSwitchTarget=null;
+        surface.classList.remove('notes-switching');
+        notesSwitchBusy=false;
+      });
+    };
+    applyPendingSwitch();
+  });
 }
 $('notesTabs').onclick=e=>{
   const button=e.target.closest('button[data-note-tab]');
