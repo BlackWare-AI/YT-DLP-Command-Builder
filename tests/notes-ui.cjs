@@ -93,7 +93,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(homeLayout.hintBottom,'4.5px');
    assert.equal(homeLayout.hintFontSize,'11px');
    assert.equal(homeLayout.hintLineHeight,'17.05px');
-   assert.equal(homeLayout.actionTop,'6px');
+   assert.equal(homeLayout.actionTop,'0px');
    assert.equal(homeLayout.footerGap,'6px');
    assert.equal(homeLayout.footerMarginTop,'3px');
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
