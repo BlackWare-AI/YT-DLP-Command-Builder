@@ -231,7 +231,7 @@ async function reloadWithState(page,state,key) {
    await visual.click('#historyBtn');await visual.click('#notesLogTab');
    await visual.locator('.daily-note-item>summary').last().click();
    assert.equal(await visual.locator('.daily-note-item pre').textContent(),'stories/legacy.user/7 VS2s');
-   assert.equal(await visual.locator('.daily-note-item>summary').evaluate(el=>getComputedStyle(el,'::after').content),'none');
+   assert.equal(await visual.locator('.daily-note-item>summary').last().evaluate(el=>getComputedStyle(el,'::after').content),'none');
    const savedVisualState=await visual.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
    assert.match(savedVisualState.notesDailyHistory.find(record=>record.date==='2026-10-20').notes,/Serbest metin/);
    const historyExportPromise=visual.waitForEvent('download');
