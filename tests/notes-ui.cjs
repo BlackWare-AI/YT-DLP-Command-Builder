@@ -52,11 +52,18 @@ async function reloadWithState(page,state,key) {
     setupGap:getComputedStyle(document.querySelector('main>section.setup')).marginBottom,
     linksGap:getComputedStyle(document.querySelector('main>section.links-section')).marginBottom,
     commandGap:getComputedStyle(document.querySelector('main>section.command-section')).marginBottom,
+    setupTopPadding:getComputedStyle(document.querySelector('main>section.setup')).paddingTop,
     setupBottomPadding:getComputedStyle(document.querySelector('main>section.setup')).paddingBottom,
     linksTopPadding:getComputedStyle(document.querySelector('main>section.links-section')).paddingTop,
     linksBottomPadding:getComputedStyle(document.querySelector('main>section.links-section')).paddingBottom,
     commandTopPadding:getComputedStyle(document.querySelector('main>section.command-section')).paddingTop,
     commandBottomPadding:getComputedStyle(document.querySelector('main>section.command-section')).paddingBottom,
+    setupHeadingBottom:getComputedStyle(document.querySelector('.setup>.section-top:first-child')).marginBottom,
+    secondHeadingTop:getComputedStyle(document.querySelector('.setup>.section-top.second')).marginTop,
+    secondHeadingBottom:getComputedStyle(document.querySelector('.setup>.section-top.second')).marginBottom,
+    linksHeadingBottom:getComputedStyle(document.querySelector('.links-section>.section-top')).marginBottom,
+    hintTop:getComputedStyle(document.getElementById('modeHint')).marginTop,
+    actionTop:getComputedStyle(document.querySelector('.copy-action')).marginTop,
     footerGap:getComputedStyle(document.querySelector('.app-footer-header')).gap,
     footerMarginTop:getComputedStyle(document.querySelector('.app-footer-header')).marginTop
    }));
@@ -64,16 +71,23 @@ async function reloadWithState(page,state,key) {
    assert.equal(homeLayout.cardTop,'8px');
    assert.equal(homeLayout.brandSize,'20px');
    assert.equal(homeLayout.footerInfoWidth,28);
-   assert.equal(homeLayout.setupGap,'2px');
-   assert.equal(homeLayout.linksGap,'2px');
-   assert.equal(homeLayout.commandGap,'2px');
-   assert.equal(homeLayout.setupBottomPadding,'10px');
-   assert.equal(homeLayout.linksTopPadding,'12px');
-   assert.equal(homeLayout.linksBottomPadding,'10px');
-   assert.equal(homeLayout.commandTopPadding,'12px');
-   assert.equal(homeLayout.commandBottomPadding,'10px');
-   assert.equal(homeLayout.footerGap,'4px');
-   assert.equal(homeLayout.footerMarginTop,'1px');
+   assert.equal(homeLayout.setupGap,'-3px');
+   assert.equal(homeLayout.linksGap,'-3px');
+   assert.equal(homeLayout.commandGap,'-3px');
+   assert.equal(homeLayout.setupTopPadding,'8px');
+   assert.equal(homeLayout.setupBottomPadding,'17px');
+   assert.equal(homeLayout.linksTopPadding,'17px');
+   assert.equal(homeLayout.linksBottomPadding,'17px');
+   assert.equal(homeLayout.commandTopPadding,'17px');
+   assert.equal(homeLayout.commandBottomPadding,'17px');
+   assert.equal(homeLayout.setupHeadingBottom,'11px');
+   assert.equal(homeLayout.secondHeadingTop,'19px');
+   assert.equal(homeLayout.secondHeadingBottom,'11px');
+   assert.equal(homeLayout.linksHeadingBottom,'11px');
+   assert.equal(homeLayout.hintTop,'10.5px');
+   assert.equal(homeLayout.actionTop,'11.5px');
+   assert.equal(homeLayout.footerGap,'6px');
+   assert.equal(homeLayout.footerMarginTop,'3px');
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
@@ -173,6 +187,8 @@ async function reloadWithState(page,state,key) {
    assert.equal(await taggedCopy.locator('svg path').count(),0);
    assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().width),16);
    assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().height),16);
+   assert.equal(await taggedCopy.locator('svg').evaluate(el=>getComputedStyle(el).width),'12px');
+   assert.equal(await taggedCopy.locator('svg').evaluate(el=>getComputedStyle(el).height),'13px');
    await page.focus('#notes');await page.locator('#notes').evaluate(el=>el.setSelectionRange(2,7));
    const selectionBeforeCopy=await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]);
    await taggedCopy.click();
