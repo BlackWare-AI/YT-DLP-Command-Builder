@@ -1,7 +1,7 @@
 'use strict';
 // Native textarea retains editing, IME, selection and clipboard behavior.
 window.NotesUI={attach(editor,options={}) {
-  const onCopy=options.onCopy;
+  const onCopy=options.onCopy,isEnglish=document.documentElement.lang==='en';
   const layer=document.createElement('div');
   layer.className='notes-separator-layer';layer.setAttribute('aria-hidden','true');editor.after(layer);
   let frame=0,renderTimer=0,positions=[],measuredValue=null,measuredGeometry='';
@@ -52,8 +52,9 @@ window.NotesUI={attach(editor,options={}) {
       const group=copyGroups.find(candidate=>candidate.anchors[0]?.start===item.start);
       if(group) {
         const copy=document.createElement('button');copy.type='button';copy.className='notes-tag-copy';
-        copy.setAttribute('aria-label',item.text+' grubundaki '+group.urls.length+' bağlantıyı kopyala');
-        copy.title=item.text+' grubunu kopyala ('+group.urls.length+' bağlantı)';
+        const copyLabel=isEnglish ? 'Copy '+item.text+' group ('+group.urls.length+' links)' : item.text+' grubundaki '+group.urls.length+' bağlantıyı kopyala';
+        copy.setAttribute('aria-label',copyLabel);
+        copy.title=isEnglish ? copyLabel : item.text+' grubunu kopyala ('+group.urls.length+' bağlantı)';
         copy.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg>';
         Object.assign(copy.style,{left:(item.rect.right-mirrorRect.left+borderLeft+2)+'px',top:'0px'});
         copy.addEventListener('click',event=>{
