@@ -39,7 +39,7 @@ function splitLegacyLinkNotes(text) {
   let active='stories',hasCategory=false;
   for(const line of normalized.split(/\r?\n/)) {
     let detected=null;
-    const compactRoute=line.match(/^\\s*(?:https?:\\/\\/(?:www\\.)?instagram\\.com\\/)?(stories|reels?|p|tv)\\//i);
+    const compactRoute=line.match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(stories|reels?|p|tv)\//i);
     if(compactRoute) detected=compactRoute[1].toLowerCase()==='stories' ? 'stories' : 'reels';
     else for(const url of Builder.parseNoteUrls(line,true)) {
       const path=new URL(url).pathname.toLowerCase();
