@@ -37,6 +37,25 @@ async function reloadWithState(page,state,key) {
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
+   assert.equal(await page.locator('#footerInfo').evaluate(el=>el.parentElement.classList.contains('footer-brand')),true);
+   assert.equal(await page.locator('#footerHelp').isVisible(),false);
+   assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
+   await page.click('#footerInfo');
+   assert.equal(await page.locator('#footerHelp').isVisible(),true);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.2\.6/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.2\.6/);
+   assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
+   await page.click('#footerInfo');
+   assert.equal(await page.locator('#footerHelp').isVisible(),false);
+   const compactLayout=await page.evaluate(()=>({
+    bodyTop:getComputedStyle(document.body).paddingTop,
+    firstCardTop:getComputedStyle(document.querySelector('main>section.setup')).paddingTop,
+    titleSize:getComputedStyle(document.querySelector('.footer-brand-copy h1')).fontSize,
+    infoWidth:document.getElementById('footerInfo').getBoundingClientRect().width
+   }));
+   assert.equal(compactLayout.bodyTop,'8px');
+   assert.equal(compactLayout.firstCardTop,'8px');
+   assert.equal(compactLayout.titleSize,'20px');
+   assert.equal(compactLayout.infoWidth,28);
    await page.click('#notesBtn');
    assert.equal(await page.locator('#notesStatus').evaluate(el=>el.closest('.notes-heading-tools')!==null),true);
    assert.equal(await page.locator('#notesInfo').evaluate(el=>el.closest('.notes-heading-tools')!==null),true);
@@ -220,12 +239,14 @@ async function reloadWithState(page,state,key) {
     switchNotesTab('reels');
     const surface=document.querySelector('.notes-editor'),editor=document.getElementById('notes');
     return {active:surface.classList.contains('notes-switching'),blur:getComputedStyle(editor).filter,
-      shade:getComputedStyle(surface,'::after').backgroundColor,content:editor.value,
+      shade:getComputedStyle(document.querySelector('.notes-field'),'::after').backgroundColor,frameFilter:getComputedStyle(document.querySelector('.notes-field')).filter,frameBorder:getComputedStyle(document.querySelector('.notes-field')).borderTopWidth,content:editor.value,
       copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
    assert.equal(transitionStyle.active,true);
    assert.equal(transitionStyle.blur,'blur(12px)');
    assert.equal(transitionStyle.shade,'rgba(0, 0, 0, 0.1)');
+   assert.equal(transitionStyle.frameFilter,'none');
+   assert.equal(transitionStyle.frameBorder,'2px');
    assert.equal(transitionStyle.content,'reel/transitionReel1 V');
    assert.deepEqual(transitionStyle.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForTimeout(160);
