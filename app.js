@@ -719,13 +719,14 @@ function setNotesHelp(open) {
   panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
 }
 $('notesInfo').onclick=()=>setNotesHelp($('notesHelp').hidden);
-let notesTabSwitching=false;
+let notesSwitchTimer=0;
 function switchNotesTab(tab) {
-  if(notesTabSwitching || !['stories','reels'].includes(tab) || tab===state.activeNotesTab) return;
+  if(!['stories','reels'].includes(tab) || tab===state.activeNotesTab) return;
   cleanNoteUrls();
   if(!flushScheduledSave()) return;
   const previous=state.activeNotesTab,editor=$('notes'),surface=editor.closest('.notes-editor');
-  notesTabSwitching=true;surface.classList.add('notes-switching');
+  // Never discard a rapid second tap; keep the cover until the latest selection is ready.
+  surface.classList.add('notes-switching');
   state.activeNotesTab=tab;
   editor.value=state[activeNotesField()] || '';
   renderNotesTabs();renderNotesCount(true);
@@ -735,10 +736,8 @@ function switchNotesTab(tab) {
     renderNotesTabs();renderNotesCount(true);
     $('notesStatus').textContent=$('status').textContent;
   }
-  setTimeout(()=>{
-    surface.classList.remove('notes-switching');
-    setTimeout(()=>{notesTabSwitching=false;},100);
-  },55);
+  clearTimeout(notesSwitchTimer);
+  notesSwitchTimer=setTimeout(()=>{surface.classList.remove('notes-switching');notesSwitchTimer=0;},110);
 }
 $('notesTabs').onclick=e=>{
   const button=e.target.closest('button[data-note-tab]');
