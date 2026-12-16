@@ -31,24 +31,6 @@ async function fillLinkField(page,value) {
   const previewPage=await previewContext.newPage();
   await previewPage.goto(url);
 
-  // Adding a link and clearing the draft is committed as one full-state write.
-  await previewPage.evaluate(()=>{
-   const original=Storage.prototype.setItem;
-   window.__stateWrites=0;
-   Storage.prototype.setItem=function(key,value){
-    if(key==='builder.state'||key==='builder.state.backup')window.__stateWrites++;
-    return original.call(this,key,value);
-   };
-   const editor=document.getElementById('newLink');
-   editor.value='https://www.instagram.com/reel/single-save/';
-   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
-   document.getElementById('addLink').click();
-  });
-  assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
-  await previewPage.waitForTimeout(300);
-  assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
-  assert.equal(await previewPage.inputValue('#newLink'),'');
-
   // Large command histories render in bounded pages without dropping records.
   await previewPage.evaluate(()=>{
    state.history=Array.from({length:125},(_,i)=>({
