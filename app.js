@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const native = window.Android;
-const notesView=NotesUI.attach($('notes'));
+const notesView=NotesUI.attach($('notes'),{onCopy:copyTaggedNoteGroup});
 let notesArchiveTimer=0, notesLogFailed=false;
 let state, storageError = '', copying = false;
 function validState(v) {
@@ -298,6 +298,10 @@ function hydrate() {
 async function copyText(text) {
   if (native) { if (!native.copy(text)) throw Error('Pano işlemi başarısız.'); }
   else await navigator.clipboard.writeText(text);
+}
+async function copyTaggedNoteGroup(text,tag,count) {
+  try {await copyText(text);$('notesStatus').textContent=tag+' grubu kopyalandı · '+count+' bağlantı';}
+  catch(e) {$('notesStatus').textContent=e.message || 'Grup panoya kopyalanamadı.';}
 }
 function exportText(text,filename) {
   if (native) { native.exportText(text,filename); return; }
@@ -730,7 +734,7 @@ function switchNotesTab(tab) {
   surface.classList.add('notes-switching');
   state.activeNotesTab=tab;
   editor.value=state[activeNotesField()] || '';
-  renderNotesTabs();renderNotesCount(true);
+  renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
   if(!save()) {
     state.activeNotesTab=previous;
     editor.value=state[activeNotesField()] || '';
@@ -738,7 +742,7 @@ function switchNotesTab(tab) {
     $('notesStatus').textContent=$('status').textContent;
   }
   clearTimeout(notesSwitchTimer);
-  notesSwitchTimer=setTimeout(()=>{surface.classList.remove('notes-switching');notesSwitchTimer=0;},110);
+  notesSwitchTimer=setTimeout(()=>{surface.classList.remove('notes-switching');notesSwitchTimer=0;},140);
 }
 $('notesTabs').onclick=e=>{
   const button=e.target.closest('button[data-note-tab]');
