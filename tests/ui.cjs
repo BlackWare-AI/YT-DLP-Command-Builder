@@ -70,7 +70,7 @@ async function fillLinkField(page,value) {
   }
   await removal.setViewportSize({width:390,height:844});
   await removal.evaluate(()=>{
-    const saved=JSON.parse(localStorage.getItem('builder.state'));
+    const saved=JSON.parse(localStorage.getItem('builder.state') || 'null') || {settings:{},links:'',cuts:[],history:[]};
     saved.notesReels='';
     saved.notesStories='stories/saved.notes/999 V';
     saved.notes='stories/saved.notes/999 V';
