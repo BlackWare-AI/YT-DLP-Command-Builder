@@ -238,7 +238,7 @@ function applyLanguage() {
 }
 const $ = id => document.getElementById(id);
 const native = window.Android;
-const notesView=NotesUI.attach($('notes'));
+const notesView=NotesUI.attach($('notes'),{onCopy:copyTaggedNoteGroup});
 let notesArchiveTimer=0, notesLogFailed=false;
 let state, storageError = '', copying = false;
 function validState(v) {
@@ -406,6 +406,10 @@ function hydrate() {
 async function copyText(text) {
   if (native) { if (!native.copy(text)) throw Error(t('Pano işlemi başarısız.')); }
   else await navigator.clipboard.writeText(text);
+}
+async function copyTaggedNoteGroup(text,tag,count) {
+  try {await copyText(text);$('notesStatus').textContent='Copied '+tag+' group · '+count+' links';}
+  catch(e) {$('notesStatus').textContent=e.message || 'Could not copy link group.';}
 }
 function exportText(text,filename) {
   if (native) { native.exportText(text,filename); return; }
