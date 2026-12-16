@@ -219,11 +219,12 @@
     return result.join('\n');
   }
   function noteSeparatorGroups(text) {
-    const groups=[];let position=0,tag=null,blank=null,count=0,category=null;
-    for(const line of String(text).split('\n')) {
+    const source=String(text),groups=[];
+    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
+    for(const line of source.split('\n')) {
       const next=noteFormatTag(line),nextCategory=noteCategory(line);
       const sectionBoundary=category==='reels' && nextCategory==='stories';
-      const tagBoundary=next!==null && tag!==null && tag!==next;
+      const tagBoundary=next!==null && tag!==null && next!==tag;
       if(sectionBoundary || tagBoundary) {
         if(blank!==null) {
           const group={offset:blank,count};
@@ -234,11 +235,19 @@
       }
       if(next!==null) tag=next;
       if(nextCategory!==null) category=nextCategory;
-       if(tag!==null) count+=parseNoteUrls(line,true).length;
+      if(tag!==null) count+=parseNoteUrls(line,true).length;
       blank=line.trim() ? null : position;
+      if(line.trim()) terminalBlank=null;
+      else if(terminalBlank===null) terminalBlank=position;
       position+=line.length+1;
     }
-    if(tag!==null) groups.push({offset:blank!==null ? blank : String(text).length,count,afterEnd:blank===null});
+    // For the final group, ignore extra empty rows and anchor the divider
+    // to the first blank row immediately after the last non-empty line.
+    if(tag!==null) groups.push({
+      offset:terminalBlank!==null ? terminalBlank : source.length,
+      count,
+      afterEnd:terminalBlank===null
+    });
     return groups;
   }
   function noteSeparatorOffsets(text) {
