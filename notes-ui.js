@@ -24,9 +24,18 @@ window.NotesUI={attach(editor,options={}) {
       width:editor.clientWidth+'px',whiteSpace:'pre-wrap',overflowWrap:'break-word',font:style.font,
       lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing,
       tabSize:style.tabSize,padding:style.padding,border:'0'});
-    const operations=tags.map(tag=>({kind:'tag',offset:tag.start,end:tag.end,text:tag.text}))
-      .concat(groups.map(group=>({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall})))
-      .sort((a,b)=>a.offset-b.offset||(a.kind==='tag'?-1:1));
+    const operations=[];let tagCursor=0,groupCursor=0;
+    // Both source lists are already ordered by offset; merge them in linear time.
+    while(tagCursor<tags.length||groupCursor<groups.length) {
+      const tag=tags[tagCursor],group=groups[groupCursor];
+      if(tag && (!group || tag.start<=group.offset)) {
+        operations.push({kind:'tag',offset:tag.start,end:tag.end,text:tag.text});
+        tagCursor++;
+      } else {
+        operations.push({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall});
+        groupCursor++;
+      }
+    }
     let previous=0;const markers=[],tagMarkers=[];
     for(const operation of operations){
       mirror.append(document.createTextNode(value.slice(previous,operation.offset)));
