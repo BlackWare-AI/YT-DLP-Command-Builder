@@ -57,6 +57,7 @@ window.NotesUI={attach(editor,options={}) {
         copy.title=isEnglish ? copyLabel : item.text+' grubunu kopyala ('+group.urls.length+' bağlantı)';
         copy.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg>';
         Object.assign(copy.style,{left:(item.rect.right-mirrorRect.left+borderLeft+2)+'px',top:'0px'});
+        copy.addEventListener('pointerdown',event=>event.preventDefault());
         copy.addEventListener('click',event=>{
           event.preventDefault();event.stopPropagation();
           const value=group.urls.join('\n');
