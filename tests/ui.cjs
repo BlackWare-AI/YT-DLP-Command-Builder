@@ -38,7 +38,9 @@ async function fillLinkField(page,value) {
     date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
     count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
    }));
-   localStorage.setItem('builder.state',JSON.stringify(saved));
+   const raw=JSON.stringify(saved);
+   localStorage.setItem('builder.state',raw);
+   localStorage.setItem('builder.state.backup',raw);
   });
   await previewPage.reload();
   await previewPage.click('#historyBtn');
