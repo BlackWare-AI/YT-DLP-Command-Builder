@@ -262,6 +262,26 @@
     }
     return ranges;
   }
+  function noteTaggedLinkGroups(text, visualTags) {
+    const source=String(text), tags=Array.isArray(visualTags) ? visualTags : noteVisualTags(source);
+    const groups=[];let active=null,category=null,offset=0;
+    const flush=()=>{if(active && active.urls.length && active.anchors.length) groups.push(active);active=null;};
+    for(const line of source.split(/\r?\n/)) {
+      const nextTag=noteFormatTag(line),nextCategory=noteCategory(line);
+      const sectionBoundary=category==='reels' && nextCategory==='stories';
+      const tagBoundary=nextTag!==null && active!==null && active.tag!==nextTag;
+      if(sectionBoundary || tagBoundary) flush();
+      if(nextTag!==null) {
+        if(!active) active={tag:nextTag,urls:[],anchors:[]};
+        for(const anchor of tags) if(anchor.start>=offset && anchor.start<offset+line.length) active.anchors.push(anchor);
+      }
+      if(active) for(const url of parseNoteUrls(line,true)) if(!active.urls.includes(url)) active.urls.push(url);
+      if(nextCategory!==null) category=nextCategory;
+      offset+=line.length+1;
+    }
+    flush();
+    return groups;
+  }
   function parseInstagramUrls(text, skipInvalid, normalizeBare) {
     const urls = [];
     const source = expandInstagramUrls(normalizeBare ? normalizeBareUsernames(String(text)) : String(text));
@@ -677,5 +697,5 @@
     return {command:args.join(' \\\n  '), urls, settings:s,
       cuts:['av','video'].includes(s.mode) ? cuts : [], selection:input.selection || {}, commandCount:1};
   }
-  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
+  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
 });
