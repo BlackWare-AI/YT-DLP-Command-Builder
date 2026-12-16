@@ -65,6 +65,8 @@ async function reloadWithState(page,state,key) {
     commandHeadingBottom:getComputedStyle(document.querySelector('.command-section>.section-top')).marginBottom,
     hintTop:getComputedStyle(document.getElementById('modeHint')).marginTop,
     hintBottom:getComputedStyle(document.getElementById('modeHint')).marginBottom,
+    hintFontSize:getComputedStyle(document.getElementById('modeHint')).fontSize,
+    hintLineHeight:getComputedStyle(document.getElementById('modeHint')).lineHeight,
     actionTop:getComputedStyle(document.querySelector('.copy-action')).marginTop,
     footerGap:getComputedStyle(document.querySelector('.app-footer-header')).gap,
     footerMarginTop:getComputedStyle(document.querySelector('.app-footer-header')).marginTop
@@ -77,18 +79,20 @@ async function reloadWithState(page,state,key) {
    assert.equal(homeLayout.linksGap,'0px');
    assert.equal(homeLayout.commandGap,'0px');
    assert.equal(homeLayout.setupTopPadding,'8px');
-   assert.equal(homeLayout.setupBottomPadding,'6px');
-   assert.equal(homeLayout.linksTopPadding,'6px');
-   assert.equal(homeLayout.linksBottomPadding,'6px');
-   assert.equal(homeLayout.commandTopPadding,'6px');
-   assert.equal(homeLayout.commandBottomPadding,'6px');
-   assert.equal(homeLayout.setupHeadingBottom,'11px');
-   assert.equal(homeLayout.secondHeadingTop,'12px');
-   assert.equal(homeLayout.secondHeadingBottom,'11px');
-   assert.equal(homeLayout.linksHeadingBottom,'11px');
-   assert.equal(homeLayout.commandHeadingBottom,'11px');
-   assert.equal(homeLayout.hintTop,'6px');
-   assert.equal(homeLayout.hintBottom,'6px');
+   assert.equal(homeLayout.setupBottomPadding,'5px');
+   assert.equal(homeLayout.linksTopPadding,'5px');
+   assert.equal(homeLayout.linksBottomPadding,'5px');
+   assert.equal(homeLayout.commandTopPadding,'5px');
+   assert.equal(homeLayout.commandBottomPadding,'5px');
+   assert.equal(homeLayout.setupHeadingBottom,'10px');
+   assert.equal(homeLayout.secondHeadingTop,'10px');
+   assert.equal(homeLayout.secondHeadingBottom,'10px');
+   assert.equal(homeLayout.linksHeadingBottom,'10px');
+   assert.equal(homeLayout.commandHeadingBottom,'10px');
+   assert.equal(homeLayout.hintTop,'4.5px');
+   assert.equal(homeLayout.hintBottom,'4.5px');
+   assert.equal(homeLayout.hintFontSize,'11px');
+   assert.equal(homeLayout.hintLineHeight,'17.05px');
    assert.equal(homeLayout.actionTop,'6px');
    assert.equal(homeLayout.footerGap,'6px');
    assert.equal(homeLayout.footerMarginTop,'3px');
@@ -182,17 +186,17 @@ async function reloadWithState(page,state,key) {
     const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
      const rect=editor.getBoundingClientRect();
      const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
-    return {actual:wall.getBoundingClientRect().top,expected:expected-5};
+    return {actual:wall.getBoundingClientRect().top,expected:expected-8};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    const taggedCopy=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    await taggedCopy.waitFor({state:'visible'});
-   assert.equal(await taggedCopy.locator('svg rect').count(),1);
-   assert.equal(await taggedCopy.locator('svg path').count(),0);
-   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().width),16);
-   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().height),16);
-   assert.equal(await taggedCopy.locator('svg').evaluate(el=>getComputedStyle(el).width),'12px');
-   assert.equal(await taggedCopy.locator('svg').evaluate(el=>getComputedStyle(el).height),'13px');
+   assert.equal(await taggedCopy.evaluate(el=>el.tagName),'BUTTON');
+   assert.equal((await taggedCopy.textContent()).trim(),'V');
+   assert.equal(await taggedCopy.locator('svg').count(),0);
+   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().height),14);
+   assert.equal(await taggedCopy.evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
+   assert.equal(await taggedCopy.evaluate(el=>el.closest('.notes-separator-layer').getAttribute('aria-hidden')),null);
    await page.focus('#notes');await page.locator('#notes').evaluate(el=>el.setSelectionRange(2,7));
    const selectionBeforeCopy=await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]);
    await taggedCopy.click();
@@ -423,7 +427,7 @@ async function reloadWithState(page,state,key) {
     if(!divider) throw new Error('Expected a final visual divider for a tagged Reel note');
     const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
     const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
-    const expected=rect.top+borderTop+paddingTop+lineHeight-5;
+    const expected=rect.top+borderTop+paddingTop+lineHeight-8;
     return {actual:divider.getBoundingClientRect().top,expected,count:document.querySelectorAll('.notes-group-divider').length};
    },terminalText);
    assert.equal(terminalLayout.count,1);
