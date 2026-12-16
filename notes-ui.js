@@ -3,7 +3,7 @@
 window.NotesUI={attach(editor,options={}) {
   const onCopy=options.onCopy,isEnglish=document.documentElement.lang==='en';
   const layer=document.createElement('div');
-  layer.className='notes-separator-layer';layer.setAttribute('aria-hidden','true');editor.after(layer);
+  layer.className='notes-separator-layer';editor.after(layer);
   let frame=0,renderTimer=0,positions=[],measuredValue=null,measuredGeometry='';
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
   function scroll(){for(let i=0;i<layer.children.length;i++)layer.children[i].style.transform='translateY('+(positions[i]-editor.scrollTop)+'px)';}
@@ -45,27 +45,29 @@ window.NotesUI={attach(editor,options={}) {
     mirror.remove();
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     for(const item of measuredTags){
-      const chip=document.createElement('span');chip.className='notes-inline-tag';chip.textContent=item.text;
+      const group=copyGroups.find(candidate=>candidate.anchors[0]?.start===item.start);
+      const chip=document.createElement(group?'button':'span');
+      chip.className='notes-inline-tag'+(group?' notes-tag-copy':'');
+      chip.textContent=item.text;
+      if(group) {
+        chip.type='button';
+        const copyLabel=isEnglish ? 'Copy '+item.text+' group ('+group.urls.length+' links)' : item.text+' grubundaki '+group.urls.length+' bağlantıyı kopyala';
+        chip.setAttribute('aria-label',copyLabel);
+        chip.title=copyLabel;
+        chip.addEventListener('pointerdown',event=>event.preventDefault());
+        chip.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();
+          const copied=group.urls.join('\\n');
+          if(onCopy) Promise.resolve(onCopy(copied,item.text,group.urls.length)).catch(()=>{});
+          else if(navigator.clipboard?.writeText) navigator.clipboard.writeText(copied).catch(()=>{});
+        });
+      } else {
+        chip.setAttribute('aria-hidden','true');
+      }
       const top=item.rect.top-mirrorRect.top+borderTop-1+(item.rect.height-14)/2;
       const left=item.rect.left-mirrorRect.left+borderLeft-3;
-      Object.assign(chip.style,{left:left+'px',top:'0px',width:(item.rect.width+4)+'px'});layer.append(chip);positions.push(top);
-      const group=copyGroups.find(candidate=>candidate.anchors[0]?.start===item.start);
-      if(group) {
-        const copy=document.createElement('button');copy.type='button';copy.className='notes-tag-copy';
-        const copyLabel=isEnglish ? 'Copy '+item.text+' group ('+group.urls.length+' links)' : item.text+' grubundaki '+group.urls.length+' bağlantıyı kopyala';
-        copy.setAttribute('aria-label',copyLabel);
-        copy.title=isEnglish ? copyLabel : item.text+' grubunu kopyala ('+group.urls.length+' bağlantı)';
-        copy.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3.5" width="15" height="17" rx="3.5"/></svg>';
-        Object.assign(copy.style,{left:(item.rect.right-mirrorRect.left+borderLeft+2)+'px',top:'0px'});
-        copy.addEventListener('pointerdown',event=>event.preventDefault());
-        copy.addEventListener('click',event=>{
-          event.preventDefault();event.stopPropagation();
-          const value=group.urls.join('\n');
-          if(onCopy) Promise.resolve(onCopy(value,item.text,group.urls.length)).catch(()=>{});
-          else if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).catch(()=>{});
-        });
-        layer.append(copy);positions.push(top-1);
-      }
+      Object.assign(chip.style,{left:left+'px',top:'0px',width:(item.rect.width+4)+'px'});
+      layer.append(chip);positions.push(top);
     }
     for(const item of measuredDividers){
       const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'');
@@ -73,7 +75,8 @@ window.NotesUI={attach(editor,options={}) {
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.append(count);}
-      layer.append(divider);positions.push(item.top-5);
+      divider.setAttribute('aria-hidden','true');
+      layer.append(divider);positions.push(item.top-8);
     }
     scroll();
   }
