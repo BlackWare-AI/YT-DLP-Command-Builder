@@ -492,7 +492,7 @@ test('visual tag ranges highlight only short A/S/V labels immediately after vali
  assert.deepEqual(ranges.map(range=>value.slice(range.start,range.end)),['V','A12','SX1']);
 });
 test('tag copy groups include only links under each visible tag and split at the Reel/Stories wall',()=>{
- const value='reel/a V\\nreel/b\\nreel/c S\\nreel/d V\\nstories/e V';
+ const value='reel/a V\nreel/b\nreel/c S\nreel/d V\nstories/e V';
  const groups=B.noteTaggedLinkGroups(value,B.noteVisualTags(value));
  assert.deepEqual(groups.map(group=>group.tag),['v','s','v','v']);
  assert.deepEqual(groups.map(group=>group.urls.map(url=>new URL(url).pathname)),[
