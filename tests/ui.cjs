@@ -41,9 +41,23 @@ async function reloadWithState(page,state,key) {
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
   // Real input changes trigger the app's debounced persistence path.
   await fillLinkField(page,'reel/persistence.fixture');
-  await page.waitForFunction(()=>Boolean(localStorage.getItem('builder.state')));
+  await page.waitForTimeout(260);
   await fillLinkField(page,'');
-  const fixtureBaseState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const bootDebug=await page.evaluate(()=>{
+   const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
+   return {
+    primary:read('builder.state'),backup:read('builder.state.backup'),
+    linksValue:document.getElementById('links').value,
+    modesHandler:typeof document.getElementById('modes').onclick,
+    linksHandler:typeof document.getElementById('links').oninput,
+    settingsPanel:!!document.getElementById('settingsPanel'),
+    scripts:Array.from(document.scripts).map(script=>script.src.split('/').pop()),
+    readyState:document.readyState
+   };
+  });
+  console.log('APP_BOOT_DEBUG',JSON.stringify({bootDebug,pageErrors:errors}));
+  assert.ok(bootDebug.primary,'App state did not persist after editing the links field.');
+  const fixtureBaseState=bootDebug.primary;
 
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});
   const previewPage=await previewContext.newPage();
