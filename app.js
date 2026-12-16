@@ -231,7 +231,7 @@ function renderNotesCount(immediate=false) {
   const editor=$('notes');editor.classList.toggle('notes-empty',!editor.value.trim());notesView.render();
   if(notesCountTimer) clearTimeout(notesCountTimer);
   const update=()=>{notesCountTimer=0;$('notesCount').textContent=Builder.countNoteLinks(editor.value)+' bağlantı';};
-  if(immediate) update(); else notesCountTimer=setTimeout(update,180);
+  if(immediate) update(); else notesCountTimer=setTimeout(update,500);
 }
 let renderedLinksKey=null;
 function renderLinks(urls) {
@@ -311,6 +311,7 @@ function historyText(records) {
     (h.snapshot ? JSON.stringify(h.snapshot.settings,null,2)+'\nÖğe seçimi: '+JSON.stringify(h.snapshot.selection || {})+'\nKesitler: '+JSON.stringify(h.snapshot.cuts)+'\n' : '')+h.command).join('\n\n');
 }
 function allHistoryText() {
+  syncCombinedLinkNotes();
   const notes=state.notesDailyHistory.map(record=>({...record,notes:Builder.mergeDailyNotes('',record.notes)})).filter(record=>record.notes).sort((a,b)=>b.date.localeCompare(a.date)).map(record=>{
     const [year,month,day]=record.date.split('-').map(Number);
     return new Date(year,month-1,day).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+
@@ -600,11 +601,10 @@ async function importBackupText(raw) {
 window.receiveBackupImport=importBackupText;
 $('importSettings').onclick=()=>{if(native && typeof native.importBackup==='function') native.importBackup();else $('importFile').click();};
 $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>20*1024*1024)throw Error('Dosya 20 MB sınırını aşıyor.');await importBackupText(await file.text());}catch(err){alert(err.message);}};
-$('exportSettings').onclick=()=>exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.5',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');
+$('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.5',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
   state[activeNotesField()]=$('notes').value;
-  syncCombinedLinkNotes();
   state.notesDraftDate=localDateKey(new Date());
   noteSavePending=true;scheduleSave();clearTimeout(notesArchiveTimer);notesArchiveTimer=setTimeout(flushNotesDailyLog,700);
   $('notesStatus').textContent='Kaydediliyor…';renderNotesCount();
@@ -723,6 +723,7 @@ let notesSwitchTimer=0;
 function switchNotesTab(tab) {
   if(!['stories','reels'].includes(tab) || tab===state.activeNotesTab) return;
   cleanNoteUrls();
+  syncCombinedLinkNotes();
   if(!flushScheduledSave()) return;
   const previous=state.activeNotesTab,editor=$('notes'),surface=editor.closest('.notes-editor');
   // Never discard a rapid second tap; keep the cover until the latest selection is ready.
@@ -768,6 +769,7 @@ function localDateKey(date) {
 }
 function checkNotesDailyLog(date=new Date()) {
   notesLogFailed=false;
+  syncCombinedLinkNotes();
   if(!state.notes.trim()) return false;
   const key=localDateKey(date), previous=state.notesDailyHistory;
   const index=previous.findIndex(record=>record.date===key);

@@ -319,6 +319,21 @@ async function reloadWithState(page,state,key) {
   await page.click('#engineVisibilityToggle');
   assert.equal(await page.locator('#engines').isVisible(),true);
   assert.equal(await page.getAttribute('#engineVisibilityToggle','aria-pressed'),'false');
+
+  const setupHeightWithModes=await page.locator('.setup').evaluate(el=>el.getBoundingClientRect().height);
+  await page.click('#downloadVisibilityToggle');
+  assert.equal(await page.locator('#modes').isVisible(),false);
+  assert.equal(await page.getAttribute('#downloadVisibilityToggle','aria-pressed'),'true');
+  assert.equal(await page.locator('.setup h2').nth(1).textContent(),'Ne indireceksin?');
+  const setupHeightWithoutModes=await page.locator('.setup').evaluate(el=>el.getBoundingClientRect().height);
+  assert.ok(setupHeightWithoutModes<setupHeightWithModes,'hiding download modes must collapse their layout space');
+  await page.reload();
+  assert.equal(await page.locator('#modes').isVisible(),false,'download card visibility preference must persist');
+  assert.equal(await page.getAttribute('#downloadVisibilityToggle','aria-pressed'),'true');
+  await page.click('#downloadVisibilityToggle');
+  assert.equal(await page.locator('#modes').isVisible(),true);
+  assert.equal(await page.getAttribute('#downloadVisibilityToggle','aria-pressed'),'false');
+
   const markers=await page.evaluate(()=>['#engines button.active','#modes button.active'].map(selector=>{
     const s=getComputedStyle(document.querySelector(selector),'::after');
     return {content:s.content,width:s.width,height:s.height,color:s.backgroundColor};
