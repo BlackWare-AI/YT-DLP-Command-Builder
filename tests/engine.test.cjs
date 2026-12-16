@@ -583,3 +583,13 @@ test('large Link Notes tag groups are processed linearly without changing copy g
  assert.equal(groups[1].urls[0],'https://www.instagram.com/stories/account/1');
  assert.equal(groups[1].urls.at(-1),'https://www.instagram.com/stories/account/1200');
 });
+
+test('large multi-link command input deduplicates canonically without quadratic array scans',()=>{
+ const links=Array.from({length:2400},(_,index)=>'https://instagram.com/reel/clip'+String(index).padStart(4,'0')+'/?utm_source=fixture');
+ const input=links.concat(links.slice(0,1200).reverse()).join('\\n');
+ const parsed=B.parseUrls(input);
+ assert.equal(parsed.length,2400);
+ assert.equal(parsed[0],'https://www.instagram.com/reel/clip0000');
+ assert.equal(parsed[1199],'https://www.instagram.com/reel/clip1199');
+ assert.equal(parsed[2399],'https://www.instagram.com/reel/clip2399');
+});
