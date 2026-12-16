@@ -8,7 +8,12 @@ function validState(v) {
   return v && typeof v.settings==='object' && v.settings && !Array.isArray(v.settings) &&
     Array.isArray(v.history) && Array.isArray(v.cuts) && typeof v.links==='string' &&
     (v.notesDailyHistory===undefined || Array.isArray(v.notesDailyHistory)) &&
-    (v.notes===undefined || typeof v.notes==='string') && (v.newLink===undefined || typeof v.newLink==='string');
+    (v.notes===undefined || typeof v.notes==='string') &&
+    (v.notesReels===undefined || typeof v.notesReels==='string') &&
+    (v.notesStories===undefined || typeof v.notesStories==='string') &&
+    (v.activeNotesTab===undefined || ['stories','reels'].includes(v.activeNotesTab)) &&
+    (v.settings.extraCommands===undefined || typeof v.settings.extraCommands==='string') &&
+    (v.newLink===undefined || typeof v.newLink==='string');
 }
 function migrateStateSchema(value) {
   const sourceSchema=value.schema;
@@ -27,6 +32,42 @@ function migrateStateSchema(value) {
   }
   value.schema=3;
   return value;
+}
+function splitLegacyLinkNotes(text) {
+  const normalized=Builder.spaceNoteGroups(Builder.cleanManualNotes(String(text || '')));
+  const grouped={reels:[],stories:[]};
+  let active='stories';
+  for(const line of normalized.split(/\r?\n/)) {
+    let detected=null;
+    for(const url of Builder.parseNoteUrls(line,true)) {
+      const path=new URL(url).pathname.toLowerCase();
+      if(path.startsWith('/stories/')) detected='stories';
+      else if(path.startsWith('/reel/') || path.startsWith('/p/') || path.startsWith('/tv/')) detected='reels';
+    }
+    if(detected) active=detected;
+    grouped[active].push(line);
+  }
+  return {reels:grouped.reels.join('\n').trim(),stories:grouped.stories.join('\n').trim()};
+}
+function migrateLinkNotes(value) {
+  const hadReels=typeof value.notesReels==='string',hadStories=typeof value.notesStories==='string';
+  const previousNotes=typeof value.notes==='string' ? value.notes : '';
+  const previousTab=value.activeNotesTab;
+  let changed=!hadReels || !hadStories;
+  if(changed) {
+    const split=splitLegacyLinkNotes(previousNotes);
+    if(!hadReels) value.notesReels=split.reels;
+    if(!hadStories) value.notesStories=split.stories;
+  }
+  if(typeof value.notesReels!=='string') value.notesReels='';
+  if(typeof value.notesStories!=='string') value.notesStories='';
+  if(!['stories','reels'].includes(value.activeNotesTab)) value.activeNotesTab='stories';
+  if(typeof value.settings.extraCommands!=='string') {value.settings.extraCommands='';changed=true;}
+  const combined=[value.notesReels.trim(),value.notesStories.trim()].filter(Boolean).join('\n\n');
+  if(value.notes!==combined) changed=true;
+  value.notes=combined;
+  if(previousTab!==value.activeNotesTab) changed=true;
+  return changed;
 }
 function readState() {
   try {
@@ -48,6 +89,7 @@ function readState() {
 }
 state=readState();
 migrateStateSchema(state);
+let linkNotesMigrationPending=migrateLinkNotes(state);
 state.selection={only:'',after:'',before:'',...state.selection};
 state.notes=state.notes===undefined ? '' : state.notes;
 state.newLink=state.newLink===undefined ? '' : state.newLink;
@@ -73,6 +115,10 @@ function persist() {
   }
 }
 let saveTimer=0,savePending=false,notesCountTimer=0,noteSavePending=false,previewTimer=0;
+function activeNotesField() {return state.activeNotesTab==='reels' ? 'notesReels' : 'notesStories';}
+function syncCombinedLinkNotes() {
+  state.notes=[String(state.notesReels || '').trim(),String(state.notesStories || '').trim()].filter(Boolean).join('\n\n');
+}
 function completePendingNoteSave() {
   if(!noteSavePending) return;
   noteSavePending=false;$('notesStatus').textContent='Kaydedildi';
@@ -132,6 +178,16 @@ function renderCuts() {
     row.append(del); $('cuts').append(row);
   });
 }
+function renderNotesTabs() {
+  const active=state.activeNotesTab==='reels' ? 'reels' : 'stories';
+  $('notesTabs').dataset.active=active;
+  for(const button of $('notesTabs').querySelectorAll('button[data-note-tab]')) {
+    const selected=button.dataset.noteTab===active;
+    button.classList.toggle('active',selected);
+    button.setAttribute('aria-selected',String(selected));
+    button.tabIndex=selected ? 0 : -1;
+  }
+}
 function renderNotesCount(immediate=false) {
   const editor=$('notes');editor.classList.toggle('notes-empty',!editor.value.trim());notesView.render();
   if(notesCountTimer) clearTimeout(notesCountTimer);
@@ -168,10 +224,16 @@ function renderSelection(urls) {
   const scope=kinds.includes('profile') ? 'Profil bağlantısı gönderi listesi içindir; motorun profil desteğine bağlıdır. Story listesi için /stories/hesap/ kullanın. Sıra, yt-dlp’nin döndürdüğü listedeki sıradır.' : 'Story hesap listesi veya post içindeki öğeler seçilir. Sıra, yt-dlp’nin döndürdüğü listedeki sıradır; tarih sırası garanti edilmez.';
   $('itemScope').textContent=scope+' Sıra numaraları yalnızca video içeriklerine göredir; fotoğraflar sayılmaz. Örneğin 6 hikâyenin 2. ve 5. öğeleri videoysa, burada 1 ve 2 kullanılır.';
 }
+function buildCommand(input) {
+  const result=Builder.build(input);
+  const extra=String(input.settings && input.settings.extraCommands || '').trim();
+  if(extra) result.command=result.command.replace(/\s+$/,'')+' && '+extra;
+  return result;
+}
 function preview() {
   if(previewTimer) {clearTimeout(previewTimer);previewTimer=0;}
   try {
-    const result=Builder.build(state);
+    const result=buildCommand(state);
     renderLinks(result.urls);renderSelection(result.urls);
     $('output').textContent=result.command; $('error').textContent=''; $('copy').disabled=copying;
     $('commandCount').textContent=result.commandCount+' komut';$('commandTitle').textContent='Komut hazır';
@@ -185,10 +247,12 @@ function preview() {
   }
 }
 function hydrate() {
-  $('links').value=state.links; $('newLink').value=state.newLink; $('notes').value=state.notes;
+  $('links').value=state.links; $('newLink').value=state.newLink; $('notes').value=state[activeNotesField()] || '';
+  renderNotesTabs();
+  $('extraCommands').value=state.settings.extraCommands || '';
   $('frameCustomTime').value=state.settings.frameCustomTime || '';
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
-  for (const key of ['folder','cookies','requests','min','max','thumb','overwrite'])
+  for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
   renderButtons(); renderCuts(); renderNotesCount(true); preview();
 }
@@ -275,7 +339,7 @@ function showHistory(keepPage=false) {
       }),
       button('Kopyala','copy',()=>{
       if (!h.snapshot) throw Error('Bu eski kaydı güncel kurallarla oluşturmak için bağlantılarını yeniden girin.');
-      return copyText(Builder.build({...h.snapshot,settings:Builder.normalizeSettings(h.snapshot.settings,h.snapshot.schema)}).command);
+      return copyText(buildCommand({...h.snapshot,settings:Builder.normalizeSettings(h.snapshot.settings,h.snapshot.schema)}).command);
     }),
       button('Sil','delete',async()=>{
         if (!await askConfirm('Bu işlem geçmişi kaydı silinsin mi?',{title:'Kaydı sil'})) return;
@@ -323,7 +387,7 @@ function showHistoryPanel(panel) {
   $('notesLogTab').classList.toggle('active',notes);$('notesLogTab').setAttribute('aria-selected',String(notes));
   if(notes) showNotesDailyHistory(); else showHistory();
 }
-for (const key of ['folder','cookies','requests','min','max','thumb','overwrite']) {
+for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands']) {
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); schedulePreview(); };
 }
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
@@ -482,6 +546,7 @@ async function importBackupText(raw) {
     try {
       state=imported;
       migrateStateSchema(state);
+      migrateLinkNotes(state);
       state.selection={only:'',after:'',before:'',...state.selection};
       savedHistory=null;savedDailyHistory=null;
       persist();
@@ -494,10 +559,12 @@ async function importBackupText(raw) {
 window.receiveBackupImport=importBackupText;
 $('importSettings').onclick=()=>{if(native && typeof native.importBackup==='function') native.importBackup();else $('importFile').click();};
 $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>20*1024*1024)throw Error('Dosya 20 MB sınırını aşıyor.');await importBackupText(await file.text());}catch(err){alert(err.message);}};
-$('exportSettings').onclick=()=>exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.4',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');
+$('exportSettings').onclick=()=>exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.5',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
-  state.notes=$('notes').value;state.notesDraftDate=localDateKey(new Date());
+  state[activeNotesField()]=$('notes').value;
+  syncCombinedLinkNotes();
+  state.notesDraftDate=localDateKey(new Date());
   noteSavePending=true;scheduleSave();clearTimeout(notesArchiveTimer);notesArchiveTimer=setTimeout(flushNotesDailyLog,700);
   $('notesStatus').textContent='Kaydediliyor…';renderNotesCount();
 }
@@ -571,12 +638,13 @@ $('notesPaste').onclick=async()=>{
 };
 $('notesClear').onclick=async()=>{
   if(!$('notes').value) return;
-  if(!await askConfirm('Link Notları tamamen silinsin mi? Not Günlüğü ve işlem geçmişi korunur.',{title:'Link Notlarını temizle',accept:'Notları sil',bottom:true})) return;
+  const field=activeNotesField(),section=state.activeNotesTab==='reels' ? 'Reel' : 'Stories';
+  if(!await askConfirm('Seçili '+section+' notları tamamen silinsin mi? Not Günlüğü ve işlem geçmişi korunur.',{title:section+' notlarını temizle',accept:'Bölümü sil',bottom:true})) return;
   if(!flushNotesDailyLog()) return;
-  const old=state.notes;state.notes='';$('notes').value='';
-  if(!save()) {state.notes=old;$('notes').value=old;renderNotesCount(true);$('notesStatus').textContent=$('status').textContent;return;}
+  const old=state[field];state[field]='';syncCombinedLinkNotes();$('notes').value='';
+  if(!save()) {state[field]=old;syncCombinedLinkNotes();$('notes').value=old;renderNotesCount(true);$('notesStatus').textContent=$('status').textContent;return;}
   renderNotesCount(true);
-  $('notesStatus').textContent='Notlar silindi · Günlük kayıtlar korundu';
+  $('notesStatus').textContent=section+' notları silindi · Günlük kayıtlar korundu';
 };
 let notePointer=null;
 $('notes').addEventListener('pointerdown',e=>{
@@ -610,6 +678,25 @@ function setNotesHelp(open) {
   panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
 }
 $('notesInfo').onclick=()=>setNotesHelp($('notesHelp').hidden);
+function switchNotesTab(tab) {
+  if(!['stories','reels'].includes(tab) || tab===state.activeNotesTab) return;
+  cleanNoteUrls();
+  if(!flushNotesDailyLog()) return;
+  const previous=state.activeNotesTab;
+  state.activeNotesTab=tab;
+  $('notes').value=state[activeNotesField()] || '';
+  renderNotesTabs();renderNotesCount(true);
+  if(!save()) {
+    state.activeNotesTab=previous;
+    $('notes').value=state[activeNotesField()] || '';
+    renderNotesTabs();renderNotesCount(true);
+    $('notesStatus').textContent=$('status').textContent;
+  }
+}
+$('notesTabs').onclick=e=>{
+  const button=e.target.closest('button[data-note-tab]');
+  if(button) switchNotesTab(button.dataset.noteTab);
+};
 let notesScrollY=0;
 function closeNotes() {
   cleanNoteUrls();
@@ -668,6 +755,8 @@ document.addEventListener('visibilitychange',flushNotesDailyLog);
 window.addEventListener('pagehide',flushNotesDailyLog);
 // Pending edits are flushed before lifecycle transitions; archive writes remain atomic.
 hydrate();
+if(linkNotesMigrationPending && !save()) $('notesStatus').textContent=$('status').textContent;
+linkNotesMigrationPending=false;
 if(storageError) $('status').textContent=storageError;
 flushNotesDailyLog();
 
