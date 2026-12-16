@@ -158,7 +158,9 @@ async function reloadWithState(page,state,key) {
    // A new document reads the persisted draft; the old document cannot run a pagehide flush.
    const recovered=await context.newPage();await recovered.clock.install({time:new Date('2026-10-29T12:10:00+03:00')});
    await recovered.goto(url);
-   const recoveredLogs=await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory);
+   const recoveredSnapshot=await recovered.evaluate(()=>({state:JSON.parse(localStorage.getItem('builder.state')),errors:document.getElementById('notesStatus')?.textContent,settings:JSON.parse(localStorage.getItem('builder.state')).settings}));
+   console.log('NOTES_RECOVERY_DEBUG',JSON.stringify({edition,state:recoveredSnapshot}));
+   const recoveredLogs=recoveredSnapshot.state.notesDailyHistory;
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-28').notes,/late.user\/9 S/);
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-29').notes,/late.user\/9 S/);
    assert.equal(recoveredLogs.filter(r=>r.date==='2026-10-29').length,1);
