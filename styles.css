@@ -1,0 +1,185 @@
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Arial,sans-serif;background:#000;color:#f1f1f1;font-size:14px}*{box-sizing:border-box}html,body{touch-action:pan-x pan-y}body{margin:0 auto;max-width:650px;padding:20px 16px;padding-bottom:max(20px,env(safe-area-inset-bottom))}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 24px}h1{font-size:24px;line-height:1.1;letter-spacing:-.8px;margin:8px 0 0}h1 span{display:block;font-size:15px;letter-spacing:0;color:#aaa;font-weight:400;margin-top:6px}h2{font-size:15px;font-weight:600;margin:0}.eyebrow{font-size:9px;letter-spacing:2px;color:#777;margin:0}.section-top,.bar{display:flex;align-items:center;gap:9px;min-height:24px;margin-bottom:16px}.section-top h2,.bar>div:first-child{flex:1}.step{font-size:10px;font-variant-numeric:tabular-nums;color:#777;border:1px solid #2c2c2c;border-radius:6px;padding:4px}.tag,.badge{color:#999;font-size:10px;white-space:nowrap}.badge{border:1px solid #444;border-radius:20px;padding:5px 9px;color:#ddd;font-size:11px}section{background:#090909;border:1px solid #303030;border-radius:20px;padding:17px;margin-bottom:14px}.second{margin-top:24px}button,input,textarea,select{font:inherit;border:1px solid #333;border-radius:12px;background:#111;color:#eee;padding:12px;max-width:100%;min-width:0}button{cursor:pointer;min-height:44px}button:disabled{opacity:.4;cursor:default}input,textarea{width:100%;outline-offset:3px}textarea{min-height:140px;background:#050505;font-size:13px;line-height:1.6;resize:vertical;padding:14px}textarea::placeholder,input::placeholder{color:#686868}.group{display:flex;margin:-4px}.group>button{flex:1;margin:4px}.engine-group button{text-align:left;position:relative;padding:13px}.engine-group strong,.engine-group small{display:block}.engine-group strong{font-size:14px}.engine-group small{font-size:11px;color:#888;margin-top:5px}.engine-group button.active{border-color:#bcbcbc;background:#1b1b1b}.engine-group button.active:after{content:'';position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:#fff}.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mode-grid button{text-align:left;min-height:94px;background:#0e0e0e;padding:13px;position:relative}.mode-grid button.active{border-color:#aaa;background:#1a1a1a;color:#fff}.mode-grid strong,.mode-grid small{display:block}.mode-grid strong{font-size:13px;margin-top:9px}.mode-grid small{font-size:10px;color:#888;margin-top:4px}.mode-grid button.active small{color:#bbb}.mode-symbol{font-size:16px;line-height:1;letter-spacing:1px}.mode-grid button.active:after{content:'';position:absolute;top:12px;right:12px;width:6px;height:6px;border-radius:50%;background:#fff}.muted{font-size:11px;line-height:1.55;color:#888}.muted:empty{display:none}#modeHint{margin:13px 0 0}label{display:block;color:#aaa;font-size:12px;margin:16px 0 8px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.add-link{display:flex;gap:8px;margin:12px 0 0}.add-link input{flex:1;font-size:12px}.add-link button{white-space:nowrap;font-size:12px;background:#202020}.link-help{margin:9px 0}.link-list{max-height:230px;overflow:auto}.link-row{display:flex;align-items:center;gap:10px;border-top:1px solid #252525;padding:10px 0}.link-row:first-child{margin-top:14px}.link-index{font-size:10px;color:#777;width:16px;text-align:center;flex-shrink:0}.link-meta{flex:1;min-width:0}.link-meta strong{font-size:12px;display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.link-meta small{display:block;color:#777;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px}.link-row button{min-height:34px;width:34px;padding:0;font-size:18px;border-color:transparent;background:transparent;color:#999;flex-shrink:0}.cut-actions{display:flex;gap:8px;margin-bottom:12px}.cut-actions button{font-size:12px}.cut-actions>button:first-child{flex:1}.quiet{color:#999;background:transparent}.cut{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;gap:7px;margin:7px 0}.cut input{font-size:13px;min-height:44px}.cut button{padding:0;min-height:36px}.headings{font-size:10px;color:#777}.command-section{border-color:#414141}.command-section summary,.settings-section summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:12px;min-height:28px}.command-section summary:after,.settings-section summary:after{content:'+';color:#888;margin-left:auto}details[open]>summary:after{content:'−'}.primary{width:100%;display:flex;justify-content:space-between;align-items:center;background:#f2f2f2;color:#000;border-color:#f2f2f2;font-weight:600;font-size:14px;min-height:49px;margin-top:14px}.primary span{font-size:19px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#000;border:1px solid #303030;border-radius:12px;padding:12px;font-size:11px;max-height:300px;overflow:auto;margin:12px 0 0;line-height:1.55}#error{color:#f4b6b0;font-size:12px;line-height:1.5}#error:empty{display:none}.settings-section{background:#050505}.settings-section summary{font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grid label{font-size:10px;white-space:nowrap}.check{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #252525;padding-top:14px;margin-top:14px;min-height:44px;color:#ddd}.check input{width:18px;height:18px;accent-color:#ddd;flex-shrink:0}.check small{display:block;font-size:10px;color:#777;margin-top:4px}.footer{text-align:center;font-size:10px;color:#626262;line-height:1.8;margin:22px 0}.icon-button{height:42px;width:42px;padding:0;background:#0a0a0a;font-size:22px;color:#bbb;border-radius:50%;flex-shrink:0}dialog{background:#090909;color:#eee;border:1px solid #333;border-radius:20px;padding:18px;width:600px;max-width:calc(100vw - 24px);max-height:90vh;max-height:90dvh}dialog::backdrop{background:#000d}#history{max-height:60vh;overflow:auto;margin-bottom:16px}.history-item{border:1px solid #303030;border-radius:12px;padding:12px;margin:10px 0}.history-item summary{line-height:1.6;font-size:12px;cursor:pointer}.history-item p{overflow-wrap:anywhere}.history-item .group{flex-wrap:wrap;margin-top:10px}.history-item button{font-size:11px;flex-basis:40%}#history h3{font-size:12px;color:#aaa;margin:18px 0 8px}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #ccc;outline-offset:3px}[hidden]{display:none!important}@media(max-width:350px){body{padding:14px 10px}section{padding:14px}.tag{font-size:9px}.mode-grid button{padding:11px}.mode-grid small{font-size:9px}.grid{gap:5px}.grid label{font-size:9px}.grid input{padding:10px 8px}.section-top{gap:6px}h2{font-size:14px}}
+
+/* Match the existing engine-card dimensions; keep the four choices in two rows. */
+.engine-group button{height:64px;min-height:64px}
+.mode-grid button{height:64px;min-height:64px;padding:13px 56px 13px 13px;display:flex;flex-direction:column;justify-content:center}
+.mode-grid strong{margin-top:0;font-size:13px;white-space:nowrap}
+.mode-grid small{margin-top:5px;font-size:10px;white-space:nowrap}
+.mode-grid .mode-symbol{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:36px;height:34px;font-size:13px;border:1px solid #303030;border-radius:9px;letter-spacing:0}
+.mode-grid button.active:after{top:5px;right:7px;width:4.5px;height:4.5px}
+header{padding:12px 2px 8px;margin-top:10px}
+@media(max-width:350px){.mode-grid button{padding-left:10px;padding-right:46px}.mode-grid .mode-symbol{right:7px;width:30px;height:30px;font-size:11px}.mode-grid strong{font-size:12px}.mode-grid small{font-size:8px}}
+
+.mode-grid .mode-symbol{white-space:nowrap}
+
+.copy-action{margin-bottom:14px}.copy-action .primary{margin-top:0}.copy-action #status{margin:7px 4px 0}.links-input{position:relative}.links-input textarea{display:block;padding-bottom:58px}.paste-button{position:absolute;right:8px;bottom:8px;width:44px;height:44px;padding:10px;display:flex;align-items:center;justify-content:center;background:#151515;color:#ccc;border-radius:10px}
+
+.item-section{border-color:#292929}.item-inputs input:placeholder-shown{background:#070707;border-color:#292929;color:#888}.item-section.has-selection{border-color:#555}.item-section.has-selection #itemBadge{color:#ddd}.item-inputs label{font-size:10px;margin-top:0}.backup-button{width:100%;margin:0 0 4px;background:#151515}
+
+.action-buttons{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}.action-buttons button{width:100%;margin:0;min-height:49px;font-size:13px}.notes-button{background:#090909;border:1px solid #444;color:#eee;font-weight:600}.action-buttons .primary{padding:12px}.action-buttons .primary .copy-icon{width:19px;height:19px;flex-shrink:0}.notes-dialog{position:fixed;top:0;left:0;right:0;bottom:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;padding:16px;background:#000;overflow:hidden}.notes-dialog[open]{animation:notes-enter .22s ease-out}.notes-content{display:flex;flex-direction:column;height:100%;min-height:0}.notes-content .bar{justify-content:space-between;margin-bottom:4px}.notes-content .bar h2{flex:1}.notes-content>p{margin:8px 0 12px}.notes-content textarea{flex:1;min-height:0;resize:none;background:#000;border-color:#333;font-size:14px;line-height:1.6}.notes-content #notesStatus{margin:8px 0 0}@keyframes notes-enter{from{transform:translateX(-100%)}to{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){.notes-dialog[open]{animation:none}}
+
+.notes-editor{position:relative;flex:1;min-height:0}.notes-editor textarea{display:block;width:100%;height:100%;padding:14px 8px 64px;white-space:pre-wrap;overflow-wrap:break-word}.notes-editor .paste-button{bottom:8px;right:8px}.notes-editor .notes-clear-button{position:absolute;left:8px;bottom:8px;width:44px;height:44px;padding:10px;display:flex;align-items:center;justify-content:center;background:#151515;color:#ccc;border-radius:10px}
+.confirm-dialog.bottom-positioned[open]{position:fixed;top:auto;right:auto;bottom:calc(25px + env(safe-area-inset-bottom,0px));left:50%;margin:0;transform:translateX(-50%)}
+.confirm-dialog{width:min(420px,calc(100vw - 36px));max-width:calc(100vw - 36px);padding:0;background:#090909;border:1px solid #383838;border-radius:18px;box-shadow:0 18px 60px #000b}.confirm-content{padding:20px}.confirm-content h2{font-size:16px;margin:0 0 10px}.confirm-content p{font-size:13px;margin:0;line-height:1.55}.confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}.confirm-actions button{min-width:92px;background:#111;border-color:#383838;color:#ddd}.confirm-actions .danger-button{background:#211010;border-color:#583030;color:#f0c9c9;font-weight:600}.confirm-dialog::backdrop{background:#000b}
+
+.history-heading{flex:1;min-width:0}.history-heading .eyebrow{margin:0 0 9px}.history-tabs{display:flex;gap:6px}.history-tabs button{flex:1;min-height:36px;padding:7px 8px;font-size:11px;white-space:nowrap;background:#0b0b0b;color:#aaa}.history-tabs button.active{background:#202020;border-color:#777;color:#fff}.daily-note-item{background:#090909;border:1px solid #303030;border-radius:12px;padding:12px;margin:10px 0}.daily-note-item summary{font-size:12px;font-weight:600;color:#ccc;cursor:pointer}.daily-note-item pre{margin-top:10px}
+
+.frame-time-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.frame-time-grid button{background:#0e0e0e;color:#aaa;text-align:left;font-size:12px;min-height:42px}.frame-time-grid button.active{background:#1a1a1a;border-color:#aaa;color:#fff}.frame-time-grid+label+#frameCustomTime{margin-top:10px}
+
+html.notes-open,html.notes-open body{overflow:hidden!important;overscroll-behavior:none}.notes-dialog,.notes-editor,.notes-editor textarea{overscroll-behavior:contain}
+
+.app-footer-header{gap:8px}.app-footer-header>div{flex-shrink:0}
+
+#historyBtn.history-button,#settingsBtn.settings-button,#checkUpdate.update-button{border-radius:12px;display:flex;align-items:center;justify-content:center;background:#0a0a0a;border:1px solid #303030}
+
+
+/* Visual-only single-row dividers; the textarea and clipboard contain no dashes. */
+.notes-separator-layer{position:absolute;inset:1px;overflow:hidden;border-radius:11px;pointer-events:none;user-select:none;-webkit-user-select:none}
+.notes-group-divider{position:absolute;top:0;overflow:hidden;white-space:nowrap;color:#929292;font-weight:700;letter-spacing:.35px;pointer-events:none;user-select:none;-webkit-user-select:none}
+.notes-group-count{position:absolute;top:0;right:0;padding-left:6px;background:#000;color:#bbb;font-size:13px;font-weight:600;text-align:right;pointer-events:none;user-select:none;-webkit-user-select:none}
+.notes-inline-tag{position:absolute;display:block;box-sizing:border-box;height:14px;padding:0 2px;overflow:hidden;border:0;border-radius:6px;background:#fff;color:#000;font-family:system-ui,-apple-system,Arial,sans-serif;font-size:10px;font-weight:750;line-height:14px;text-align:center;white-space:pre;pointer-events:none;user-select:none;-webkit-user-select:none}
+
+/* Remove only the outer borders of the requested main cards. */
+.setup,.links-section,.item-section,.item-section.has-selection,#cutSection,#frameSection,.command-section{border-color:transparent;margin-bottom:8px}
+.copy-action{margin-bottom:8px}
+.app-footer-header>div{flex:1;min-width:0;flex-shrink:1}
+#checkUpdate{flex:0 0 42px;max-width:42px;width:42px;height:42px;min-height:42px;padding:0}
+#historyBtn,#settingsBtn{min-height:42px}
+#checkUpdate.update-available{background:#f2f2f2;color:#000;border-color:#f2f2f2;opacity:1}
+.settings-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;min-height:28px}
+@media(max-width:350px){.app-footer-header{gap:6px}}
+
+.history-day{background:#090909;border:1px solid #303030;border-radius:12px;padding:12px;margin:10px 0}.history-day>summary{font-size:12px;font-weight:600;color:#ccc;cursor:pointer}
+
+/* Pure black card and field surfaces; selection remains visible in borders/dots. */
+:is(main>section,.history-day,.history-item,.daily-note-item){background:#000}
+:is(main section,#notesDialog) :is(button,input,textarea,select),.history-item button,#clear,#confirmAccept{background:#000}
+#links::placeholder{color:#606060}
+#copy.copy-mode{margin:0;width:100%;background:#f2f2f2;color:#000;border-color:transparent}
+#copy .mode-symbol{border-color:transparent}
+#copy .copy-icon{width:20px;height:20px;flex-shrink:0}
+.copy-action{margin:14px 0 0}
+#notesBtn{width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
+#notesBtn .notes-icon{flex-shrink:0}
+#paste,#notesPaste,#notesClear,.cut button,.link-row button{border-color:transparent}
+#notes.notes-empty{border-style:dashed;outline:none}
+
+.history-panel #history{max-height:none;overflow:visible}.history-panel .bar{align-items:flex-start}.history-panel .history-heading{min-width:0}
+
+.history-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0}.history-actions>button{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;margin:0;background:#0a0a0a;color:#bbb;border:1px solid #303030}.history-action-icon svg{display:block;width:24px;height:24px;flex-shrink:0}#importSettings{border-radius:18px}#exportSettings{border-radius:15px}#export,#clear{border-radius:12px}
+
+.history-panel .history-tabs button{white-space:normal}
+
+.history-panel .history-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.history-panel .history-tabs button{min-height:40px}
+
+/* Hide scroll indicators while preserving native scrolling and touch gestures. */
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+
+/* Empty examples fit without scrolling; entered links keep normal scrolling. */
+#links:placeholder-shown{padding-bottom:14px;overflow:hidden}#links:not(:placeholder-shown){overflow:auto}
+
+/* Compact record actions retain their existing handlers and accessible names. */
+.history-item .history-item-actions{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:8px;margin:12px 0 0}
+.history-item-actions>button{display:flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0;margin:0;border-radius:12px}
+.history-item-actions svg{width:20px;height:20px;flex-shrink:0}
+#settingsPanel,#historyPanel{border-color:transparent}
+
+/* UI chrome is not document text. Do not disable WebView long presses globally. */
+:where(button,summary,label,h1,h2,h3,p,.eyebrow,.step,.tag,.badge,.link-meta,.link-index,.settings-heading,#history,#notesDailyHistory){-webkit-user-select:none;user-select:none}
+:where(button,summary,label,input,textarea,select){-webkit-tap-highlight-color:transparent}
+/* Editable fields and copyable command/archive content retain native selection. */
+input,textarea,pre,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
+
+/* Use the former outer card edges as the content edges. */
+main>section{padding-inline:0;border-inline-width:0}
+
+/* Keep the selection marker inside the gap between the symbol and card edge. */
+.engine-group button{padding-right:20px}
+.engine-group button.active:after,.mode-grid button.active:after{top:50%;right:6px;width:3px;height:24px;border-radius:3px;transform:translateY(-50%)}
+
+/* Preserve card and toolbar dimensions while rounding the icon artwork. */
+.mode-symbol>svg{display:block;flex-shrink:0;max-width:100%}
+.history-panel details[open]>summary:after{content:none}
+
+/* Remove only the small frames around the mode artwork, not the mode cards. */
+.mode-grid .mode-symbol{border:0}
+
+/* Keep the copy glyph centered at 20 px. */
+#copy .mode-symbol{width:40px;height:40px}
+#copy .copy-icon{width:30px;height:30px}
+
+/* The six download modes occupy three rows; notes and copy form a matching two-button action row. */
+.action-buttons button{height:64px;min-height:64px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px}
+.action-buttons .primary{justify-content:center}
+.action-buttons #copy .mode-symbol{position:static;transform:none;width:40px;height:40px;margin:0}
+.action-buttons #copy .copy-icon{width:30px;height:30px}
+.action-buttons{align-items:stretch}
+.action-buttons>#notesBtn,.action-buttons>#copy{box-sizing:border-box;width:100%;height:64px;min-height:64px}
+#notesBtn{border:1px solid #555}
+
+#modeHint[data-mode="frame_sclip"]{white-space:nowrap}
+@media(max-width:350px){#modeHint[data-mode="frame_sclip"]{font-size:10px}}
+.action-buttons #copy.copy-mode{justify-content:center;gap:9px}
+.action-buttons #copy .mode-symbol{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px}
+.action-buttons #copy .copy-icon{width:20px;height:20px}
+
+/* Compact, opt-in help: keep the note editor full-height until the info button is opened. */
+.notes-status-row{display:flex;align-items:center;gap:9px;min-height:32px;margin-top:8px}
+.notes-content .notes-status-row #notesStatus{margin:0;flex:0 1 auto}
+.notes-info-button{width:32px;height:32px;min-height:32px;padding:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#090909;border-color:#383838;color:#999;flex-shrink:0}
+.notes-info-button[aria-expanded="true"]{color:#eee;border-color:#777;background:#151515}
+.notes-help{margin:5px 0 8px;padding:11px 13px;border:1px solid #303030;border-radius:12px;background:#0a0a0a;color:#999;font-size:11px;line-height:1.55}
+.notes-help:not([hidden]){animation:notes-help-enter .18s ease-out}
+@keyframes notes-help-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+/* The Reels/Stories boundary is a brighter, static single-row divider. */
+.notes-section-wall{color:transparent;font-weight:700;letter-spacing:.35px}
+.notes-section-wall::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#c5c5c5;transform:translateY(-50%)}
+@media(prefers-reduced-motion:reduce){.notes-help:not([hidden]){animation:none}}
+
+.notes-info-button,.notes-help{-webkit-user-select:none;user-select:none}
+
+/* Compact Link Notes header: status and help control sit beside the title. */
+.notes-content .bar.notes-topbar{gap:7px;margin-bottom:8px;justify-content:space-between}
+.notes-heading-group{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.notes-content .bar .notes-heading-group h2{flex:0 0 auto;white-space:nowrap}
+.notes-heading-tools{display:flex;align-items:center;gap:4px;min-width:0}
+.notes-heading-tools #notesStatus{margin:0;white-space:nowrap;font-size:9px;line-height:1.2;color:#888}
+.notes-content .notes-info-button{width:28px;height:28px;min-height:28px;padding:4px}
+.notes-content .bar #notesCount{flex:0 0 auto}
+.notes-content .bar #notesClose{flex:0 0 42px}
+@media(max-width:350px){
+ .notes-content .bar.notes-topbar{gap:5px}
+ .notes-heading-group{gap:6px}
+ .notes-heading-tools #notesStatus{font-size:8px}
+ .notes-heading-tools #notesStatus .status-tail{display:none}
+ .notes-content .bar #notesCount{font-size:10px;padding:4px 6px}
+ .notes-content .bar #notesClose{width:36px;height:36px;flex-basis:36px}
+}
+
+
+/* Separate Reel/Stories note tabs; the existing clear and paste controls stay in place. */
+html[lang="tr"] .notes-editor .notes-tabs{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;display:flex;align-items:stretch;width:148px;height:40px;padding:3px;gap:0;border:1px solid #333;border-radius:12px;background:#090909;overflow:hidden}
+html[lang="tr"] .notes-tabs::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:8px;background:#242424;transform:translateX(0);transition:transform .2s ease}
+html[lang="tr"] .notes-tabs[data-active="reels"]::before{transform:translateX(100%)}
+html[lang="tr"] .notes-tabs button{position:relative;z-index:1;flex:1;min-width:0;height:32px;min-height:32px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:#888;font-size:12px;font-weight:600;line-height:1}
+html[lang="tr"] .notes-tabs button[aria-selected="true"]{color:#f2f2f2}
+html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-size:12px;line-height:1.5;resize:vertical}
+@media(prefers-reduced-motion:reduce){html[lang="tr"] .notes-tabs::before{transition:none}}
+
+
+/* Compact engine selector visibility control. */
+.engine-visibility-toggle{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;min-height:30px;padding:5px;border-color:#303030;border-radius:9px;background:#090909;color:#999}
+.engine-visibility-toggle svg{display:block;width:18px;height:18px}
+.engine-visibility-toggle[aria-pressed="true"]{color:#eee;border-color:#555}
+.setup.engine-hidden .section-top:first-child{margin-bottom:0}
+.setup.engine-hidden .section-top.second{margin-top:16px}
+
+
+/* Short black cover conceals tag/divider redraw during Reel/Stories switches. */
+.notes-editor::after{content:'';position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity .095s ease-out}
+.notes-editor.notes-switching::after{opacity:1}
+.notes-editor textarea,.notes-editor .notes-separator-layer{transition:opacity .09s ease-out,filter .09s ease-out}
+.notes-editor.notes-switching textarea,.notes-editor.notes-switching .notes-separator-layer{opacity:0;filter:blur(2px)}
+@media(prefers-reduced-motion:reduce){.notes-editor::after,.notes-editor textarea,.notes-editor .notes-separator-layer{transition:none}}
+.setup.download-hidden .section-top.second{margin-bottom:0}
+.setup.download-hidden #modeHint{display:none}
