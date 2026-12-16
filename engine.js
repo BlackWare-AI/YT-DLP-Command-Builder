@@ -282,7 +282,14 @@
     for(const line of source.split(/\r?\n/)) {
       const lineEnd=offset+line.length;
       while(tagIndex<tags.length && tags[tagIndex].start<offset) tagIndex++;
-      const nextTag=noteFormatTag(line),nextCategory=noteCategory(line);
+      const urls=parseNoteUrls(line,true);
+      let nextCategory=null;
+      if(urls.length) {
+        const path=new URL(urls[0]).pathname.toLowerCase();
+        if(path.startsWith('/stories/')) nextCategory='stories';
+        else if(/^\\/(?:reel|p|tv)\\//.test(path)) nextCategory='reels';
+      }
+      const nextTag=noteFormatTag(line);
       const sectionBoundary=category==='reels' && nextCategory==='stories';
       const tagBoundary=nextTag!==null && active!==null && active.tag!==nextTag;
       if(sectionBoundary || tagBoundary) flush();
@@ -293,7 +300,7 @@
           tagIndex++;
         }
       }
-      if(active) for(const url of parseNoteUrls(line,true)) {
+      if(active) for(const url of urls) {
         if(!active.urlSet.has(url)) {active.urlSet.add(url);active.urls.push(url);}
       }
       if(nextCategory!==null) category=nextCategory;
