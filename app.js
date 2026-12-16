@@ -254,7 +254,11 @@ function renderLinks(urls) {
   });
   $('linkList').append(rows);
 }
+let renderedSelectionKey=null;
 function renderSelection(urls) {
+  const key=JSON.stringify([urls,state.settings.mode,state.selection]);
+  if(key===renderedSelectionKey)return;
+  renderedSelectionKey=key;
   $('cutSection').hidden = !urls.length || !['av','video'].includes(state.settings.mode);
   $('frameSection').hidden = !urls.length || !['frame','frame_sclip'].includes(state.settings.mode);
   const kinds=urls.map(Builder.collectionKind).filter(Boolean);
