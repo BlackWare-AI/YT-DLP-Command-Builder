@@ -586,7 +586,7 @@ test('large Link Notes tag groups are processed linearly without changing copy g
 
 test('large multi-link command input deduplicates canonically without quadratic array scans',()=>{
  const links=Array.from({length:2400},(_,index)=>'https://instagram.com/reel/clip'+String(index).padStart(4,'0')+'/?utm_source=fixture');
- const input=links.concat(links.slice(0,1200).reverse()).join('\\n');
+ const input=links.concat(links.slice(0,1200).reverse()).join('\n');
  const parsed=B.parseUrls(input);
  assert.equal(parsed.length,2400);
  assert.equal(parsed[0],'https://www.instagram.com/reel/clip0000');
