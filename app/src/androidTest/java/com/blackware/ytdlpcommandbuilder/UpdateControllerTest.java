@@ -73,6 +73,26 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
         for (String url:new String[]{"http://github.com/a","https://github.com.evil.example/a","https://evil@github.com/a","https://github.com:123/a"})
             assertFalse(UpdateController.allowedHost(new URL(url)));
     }
+    public void testReleaseListFallbackFindsNewestSupportedStableApk() throws Exception {
+        launch();
+        String digest=new String(new char[64]).replace('\\0','a');
+        byte[] unsuitable=metadata(VERSION,"bad-hash").toString().getBytes(StandardCharsets.UTF_8);
+        byte[] releases=new JSONArray()
+            .put(metadata("1.2.6",digest))
+            .put(metadata("1.2.7",digest))
+            .put(metadata("9.0.0",digest).put("prerelease",true))
+            .toString().getBytes(StandardCharsets.UTF_8);
+        java.util.concurrent.atomic.AtomicInteger fallbackRequests=new java.util.concurrent.atomic.AtomicInteger();
+        setup(address->{
+            if(UpdateController.RELEASES.equals(address)) return new ByteArrayInputStream(unsuitable);
+            if(UpdateController.RELEASES_FALLBACK.equals(address)) {fallbackRequests.incrementAndGet();return new ByteArrayInputStream(releases);}
+            throw new java.io.IOException("Unexpected URL");
+        },UiText.get(activity,"Güncelleme mevcut: 1.2.7","Update available: 1.2.7"));
+        main(()->controller.check());await();getInstrumentation().waitForIdleSync();
+        assertEquals(1,fallbackRequests.get());
+        assertNotNull(offer());
+        main(()->controller.close());
+    }
     public void testCurrentHashAndSameVersionReplacement() throws Exception {
         launch();
         byte[] current=metadata(UpdateController.sha256(installed())).toString().getBytes(StandardCharsets.UTF_8);
