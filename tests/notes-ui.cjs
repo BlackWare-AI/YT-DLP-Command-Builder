@@ -70,7 +70,7 @@ async function reloadWithState(page,state,key) {
      editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:char}));
     }
    });
-   await perfPage.clock.runFor(300);
+   await perfPage.clock.runFor(550);
    const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,status:document.getElementById('notesStatus').textContent}));
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));

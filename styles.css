@@ -173,3 +173,13 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 .engine-visibility-toggle[aria-pressed="true"]{color:#eee;border-color:#555}
 .setup.engine-hidden .section-top:first-child{margin-bottom:0}
 .setup.engine-hidden .section-top.second{margin-top:16px}
+
+
+/* Short black cover conceals tag/divider redraw during Reel/Stories switches. */
+.notes-editor::after{content:'';position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity .095s ease-out}
+.notes-editor.notes-switching::after{opacity:1}
+.notes-editor textarea,.notes-editor .notes-separator-layer{transition:opacity .09s ease-out,filter .09s ease-out}
+.notes-editor.notes-switching textarea,.notes-editor.notes-switching .notes-separator-layer{opacity:0;filter:blur(2px)}
+@media(prefers-reduced-motion:reduce){.notes-editor::after,.notes-editor textarea,.notes-editor .notes-separator-layer{transition:none}}
+.setup.download-hidden .section-top.second{margin-bottom:0}
+.setup.download-hidden #modeHint{display:none}

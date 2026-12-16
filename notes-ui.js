@@ -61,7 +61,7 @@ window.NotesUI={attach(editor) {
   }
   function render(){
     if(renderTimer)clearTimeout(renderTimer);
-    renderTimer=setTimeout(()=>{renderTimer=0;if(!frame)frame=requestAnimationFrame(measure);},120);
+    renderTimer=setTimeout(()=>{renderTimer=0;if(!frame)frame=requestAnimationFrame(measure);},320);
   }
   editor.addEventListener('scroll',scroll,{passive:true});
   if(typeof ResizeObserver==='function')new ResizeObserver(render).observe(editor);

@@ -319,6 +319,21 @@ async function reloadWithState(page,state,key) {
   await page.click('#engineVisibilityToggle');
   assert.equal(await page.locator('#engines').isVisible(),true);
   assert.equal(await page.getAttribute('#engineVisibilityToggle','aria-pressed'),'false');
+
+  const setupHeightWithModes=await page.locator('.setup').evaluate(el=>el.getBoundingClientRect().height);
+  await page.click('#downloadVisibilityToggle');
+  assert.equal(await page.locator('#modes').isVisible(),false);
+  assert.equal(await page.getAttribute('#downloadVisibilityToggle','aria-pressed'),'true');
+  assert.equal(await page.locator('.setup h2').nth(1).textContent(),'Ne indireceksin?');
+  const setupHeightWithoutModes=await page.locator('.setup').evaluate(el=>el.getBoundingClientRect().height);
+  assert.ok(setupHeightWithoutModes<setupHeightWithModes,'hiding download modes must collapse their layout space');
+  await page.reload();
+  assert.equal(await page.locator('#modes').isVisible(),false,'download card visibility preference must persist');
+  assert.equal(await page.getAttribute('#downloadVisibilityToggle','aria-pressed'),'true');
+  await page.click('#downloadVisibilityToggle');
+  assert.equal(await page.locator('#modes').isVisible(),true);
+  assert.equal(await page.getAttribute('#downloadVisibilityToggle','aria-pressed'),'false');
+
   const markers=await page.evaluate(()=>['#engines button.active','#modes button.active'].map(selector=>{
     const s=getComputedStyle(document.querySelector(selector),'::after');
     return {content:s.content,width:s.width,height:s.height,color:s.backgroundColor};
@@ -627,6 +642,7 @@ async function reloadWithState(page,state,key) {
   await fillField(page,'#notes','https://instagram.com/stories/melisay/1 V\nhttps://instagram.com/stories/angie/2 V1s\nhttps://instagram.com/stories/berrocks/3 V\nhttps://instagram.com/stories/dalymarithe/4 V1s');
   await page.click('#notesClose');
   assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\n\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s');
+  await page.waitForFunction(()=>document.getElementById('notesCount').textContent==='4 bağlantı');
   assert.equal(await page.textContent('#notesCount'),'4 bağlantı');
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),false);
