@@ -387,6 +387,8 @@ async function reloadWithState(page,state,key) {
   await page.click('#notesBtn');
   await page.locator('#notes').click(); // Wait for the slide-in animation to settle.
   assert.equal(await page.locator('.notes-field').evaluate(el=>getComputedStyle(el).borderTopStyle),'dashed');
+  assert.deepEqual(await page.locator('.notes-field').evaluate(el=>{const s=getComputedStyle(el);return {width:s.borderTopWidth,color:s.borderTopColor,radius:s.borderTopLeftRadius};}),
+    {width:'1px',color:'rgb(51, 51, 51)',radius:'12px'});
   for(const selector of ['#notesClear','#notesPaste']) {
     const style=await page.locator(selector).evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,border:s.borderTopColor};});
     assert.deepEqual(style,{background:'rgb(0, 0, 0)',border:'rgba(0, 0, 0, 0)'});
@@ -394,6 +396,8 @@ async function reloadWithState(page,state,key) {
   await page.screenshot({path:path.join(root,'test-results/notes-empty-116.png')});
   await fillField(page,'#notes','Önceki not V4S');
   assert.equal(await page.locator('.notes-field').evaluate(el=>getComputedStyle(el).borderTopStyle),'solid');
+  assert.deepEqual(await page.locator('.notes-field').evaluate(el=>{const s=getComputedStyle(el);return {width:s.borderTopWidth,color:s.borderTopColor,radius:s.borderTopLeftRadius};}),
+    {width:'1px',color:'rgb(51, 51, 51)',radius:'12px'});
   const point=await page.locator('#notes').evaluate(el=>{
     const r=el.getBoundingClientRect(),s=getComputedStyle(el),line=parseFloat(s.lineHeight);
     return {x:r.x+20,y:r.y+parseFloat(s.borderTopWidth)+parseFloat(s.paddingTop)+4.5*line};
