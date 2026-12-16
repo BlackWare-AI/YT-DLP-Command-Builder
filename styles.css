@@ -223,3 +223,15 @@ main>section.setup:first-child{padding-top:8px}
 .copy-action{margin-top:11.5px}
 .app-footer-header{gap:6px;margin-top:3px}
 .notes-tag-copy svg{width:12px;height:13px}
+
+/* One consistent, compact vertical rhythm across the four main home cards. */
+.setup,.links-section,.item-section,#cutSection,#frameSection,.command-section{
+  margin-bottom:0;
+  padding-top:6px;
+  padding-bottom:6px;
+}
+main>section.setup:first-child{padding-top:8px}
+main>section>.section-top{margin-bottom:11px}
+.setup>.section-top.second,.setup.engine-hidden .section-top.second{margin-top:12px}
+#modeHint{margin:6px 0}
+.copy-action{margin:6px 0 0}
