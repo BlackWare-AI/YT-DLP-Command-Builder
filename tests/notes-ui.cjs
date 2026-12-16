@@ -261,7 +261,10 @@ async function reloadWithState(page,state,key) {
     switchNotesTab('reels');
     const frame=document.querySelector('.notes-field');
     return {active:surface.classList.contains('notes-switching'),
-      innerFilter:getComputedStyle(editor).filter,frameFilter:getComputedStyle(frame).filter,
+      innerFilter:getComputedStyle(editor).filter,inlineFilter:editor.style.filter,
+      selectorMatch:editor.matches('.notes-editor.notes-switching textarea'),
+      parentClass:editor.parentElement.className,surfaceClass:surface.className,
+      frameFilter:getComputedStyle(frame).filter,
       frameBorder:getComputedStyle(frame).borderTopWidth,
       shade:getComputedStyle(frame,'::after').backgroundColor,
       shadeOpacity:getComputedStyle(frame,'::after').opacity,
@@ -269,7 +272,7 @@ async function reloadWithState(page,state,key) {
       copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
    assert.equal(transitionState.active,true);
-   assert.equal(transitionState.innerFilter,'blur(12px)');
+   assert.equal(transitionState.innerFilter,'blur(12px)',JSON.stringify(transitionState));
    assert.equal(transitionState.frameFilter,'none');
    assert.equal(transitionState.frameBorder,'2px');
    assert.equal(transitionState.shade,'rgba(0, 0, 0, 0.1)');
