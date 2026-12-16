@@ -1,11 +1,13 @@
 ### Türkçe
-- Link Notları outline'ı eski tasarımına döndürüldü: 1 px koyu gri kenarlık ve 12 px köşeler. Geçiş efekti çerçeveyi değil, bağlantı metni ile etiket/ayraç katmanını etkiler.
-- Stories/Reel geçişi senkronize edildi: önce mevcut bağlantılar blur ve iç karartma ile örtülür; eski içerik bu geçiş bitmeden değiştirilmez. Yeni bağlantılar ve ayraçlar örtü altındayken çizilir ve ardından görünür hâle gelir.
-- Ana kurulum, çoklu bağlantı ve komut kartları arasındaki boşluk 8 px'ten 4 px'e indirildi.
-- Sürüm 1.2.8 / versionCode 31.
+- Ana kartlar arasındaki dikey boşluklar eşit 10 px olarak ayarlandı; başlık/içerik aralığı da 10 px oldu.
+- Mod açıklamasının üst ve alt boşluğu eşit 4,5 px'e indirildi; yazı tipi ve boyutu korundu.
+- Link Notları'nda kopyalama simgesi kaldırıldı. Etiketin kendisine dokunmak ilgili bağlantı grubunu kopyalar.
+- Link Notları ayraçları, bağlantıların üzerindeki boşluğu azaltmak için 3 px daha yaklaştırıldı.
+- Sürüm 1.2.9 / versionCode 32.
 
 ### English
-- Restored the original Link Notes outline: 1px dark-gray border with 12px corners. The transition affects only link text and the tag/divider layer, not the frame.
-- Synchronized Stories/Reels switching: existing links are blurred and shaded first; content is not replaced until that cover transition completes. New links and dividers are rendered underneath the cover, then revealed.
-- Reduced spacing between the main setup, multi-link and command cards from 8px to 4px.
-- Version 1.2.8 / versionCode 31.
+- Unified vertical spacing between the main cards at 10px; heading-to-content spacing is also 10px.
+- Reduced the mode hint's top and bottom margins equally to 4.5px without changing its typography.
+- Removed the Link Notes copy icon. Tapping a format tag now copies its corresponding link group.
+- Moved Link Notes dividers 3px closer to the preceding links to reduce the remaining upper gap.
+- Version 1.2.9 / versionCode 32.
