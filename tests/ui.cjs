@@ -33,7 +33,7 @@ async function fillLinkField(page,value) {
 
   // Large command histories render in bounded pages without dropping records.
   await previewPage.evaluate(()=>{
-   const saved=JSON.parse(localStorage.getItem('builder.state'));
+   const saved=JSON.parse(localStorage.getItem('builder.state') || 'null') || {settings:{},links:'',cuts:[],history:[]};
    saved.history=Array.from({length:125},(_,i)=>({
     date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
     count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
