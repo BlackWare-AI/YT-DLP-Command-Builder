@@ -539,8 +539,8 @@ $('frameCustomTime').oninput=()=>{state.settings.frameCustomTime=$('frameCustomT
 function appendLinks(text, fromClipboard) {
   const urls=Builder.parseUrls(text,fromClipboard);
   if(!urls.length) throw Error(fromClipboard ? t('Panoda uygun Instagram bağlantısı yok.') : t('Eklemek için bir Instagram bağlantısı girin.'));
-  const existing=Builder.parseUrls(state.links,true);
-  const added=urls.filter(url=>!existing.includes(url));
+  const existing=new Set(Builder.parseUrls(state.links,true));
+  const added=urls.filter(url=>!existing.has(url));
   if(added.length) {
     // Preserve even an unfinished/manual draft; append only new canonical URLs.
     state.links=(state.links+'\n'+added.join('\n')).trim();
