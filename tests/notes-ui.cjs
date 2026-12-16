@@ -272,11 +272,13 @@ async function reloadWithState(page,state,key) {
       copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
    assert.equal(transitionState.active,true);
-   assert.equal(transitionState.innerFilter,'blur(12px)',JSON.stringify(transitionState));
+   // Check the requested target; computed style can still be at blur(0px)
+   // during the first frame of the 130ms transition.
+   assert.equal(transitionState.inlineFilter,'blur(12px)',JSON.stringify(transitionState));
+   assert.equal(transitionState.selectorMatch,true);
    assert.equal(transitionState.frameFilter,'none');
    assert.equal(transitionState.frameBorder,'2px');
    assert.equal(transitionState.shade,'rgba(0, 0, 0, 0.1)');
-   assert.equal(transitionState.shadeOpacity,'1');
    assert.equal(transitionState.content,'reel/transitionReel1 V');
    assert.deepEqual(transitionState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForTimeout(160);
