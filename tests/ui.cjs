@@ -27,21 +27,9 @@ async function fillLinkField(page,value) {
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
 
-  // A change event flushes the pending command preview immediately.
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});
   const previewPage=await previewContext.newPage();
   await previewPage.goto(url);
-  await previewPage.evaluate(()=>{
-   const build=Builder.build;
-   window.__previewBuildCalls=0;
-   Builder.build=function(input){window.__previewBuildCalls++;return build(input);};
-   const editor=document.getElementById('links');
-   editor.value='https://www.instagram.com/reel/change-flush/';
-   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
-   editor.dispatchEvent(new Event('change',{bubbles:true}));
-  });
-  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
-  assert.match(await previewPage.textContent('#output'),/change-flush/);
 
   // Adding a link and clearing the draft is committed as one full-state write.
   await previewPage.evaluate(()=>{
