@@ -49,7 +49,7 @@ window.NotesUI={attach(editor,options={}) {
       const top=item.rect.top-mirrorRect.top+borderTop-1+(item.rect.height-14)/2;
       const left=item.rect.left-mirrorRect.left+borderLeft-3;
       Object.assign(chip.style,{left:left+'px',top:'0px',width:(item.rect.width+4)+'px'});layer.append(chip);positions.push(top);
-      const group=copyGroups.find(candidate=>candidate.anchors.some(anchor=>anchor.start===item.start));
+      const group=copyGroups.find(candidate=>candidate.anchors[0]?.start===item.start);
       if(group) {
         const copy=document.createElement('button');copy.type='button';copy.className='notes-tag-copy';
         copy.setAttribute('aria-label',item.text+' grubundaki '+group.urls.length+' bağlantıyı kopyala');
