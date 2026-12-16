@@ -273,20 +273,31 @@
   }
   function noteTaggedLinkGroups(text, visualTags) {
     const source=String(text), tags=Array.isArray(visualTags) ? visualTags : noteVisualTags(source);
-    const groups=[];let active=null,category=null,offset=0;
-    const flush=()=>{if(active && active.urls.length && active.anchors.length) groups.push(active);active=null;};
+    const groups=[];let active=null,category=null,offset=0,tagIndex=0;
+    const flush=()=>{
+      if(active && active.urls.length && active.anchors.length)
+        groups.push({tag:active.tag,urls:active.urls,anchors:active.anchors});
+      active=null;
+    };
     for(const line of source.split(/\r?\n/)) {
+      const lineEnd=offset+line.length;
+      while(tagIndex<tags.length && tags[tagIndex].start<offset) tagIndex++;
       const nextTag=noteFormatTag(line),nextCategory=noteCategory(line);
       const sectionBoundary=category==='reels' && nextCategory==='stories';
       const tagBoundary=nextTag!==null && active!==null && active.tag!==nextTag;
       if(sectionBoundary || tagBoundary) flush();
       if(nextTag!==null) {
-        if(!active) active={tag:nextTag,urls:[],anchors:[]};
-        for(const anchor of tags) if(anchor.start>=offset && anchor.start<offset+line.length) active.anchors.push(anchor);
+        if(!active) active={tag:nextTag,urls:[],anchors:[],urlSet:new Set()};
+        while(tagIndex<tags.length && tags[tagIndex].start<lineEnd) {
+          if(tags[tagIndex].start>=offset) active.anchors.push(tags[tagIndex]);
+          tagIndex++;
+        }
       }
-      if(active) for(const url of parseNoteUrls(line,true)) if(!active.urls.includes(url)) active.urls.push(url);
+      if(active) for(const url of parseNoteUrls(line,true)) {
+        if(!active.urlSet.has(url)) {active.urlSet.add(url);active.urls.push(url);}
+      }
       if(nextCategory!==null) category=nextCategory;
-      offset+=line.length+1;
+      offset=lineEnd+1;
     }
     flush();
     return groups;
