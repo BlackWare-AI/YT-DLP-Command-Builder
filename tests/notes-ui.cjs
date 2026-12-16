@@ -62,7 +62,9 @@ async function reloadWithState(page,state,key) {
     secondHeadingTop:getComputedStyle(document.querySelector('.setup>.section-top.second')).marginTop,
     secondHeadingBottom:getComputedStyle(document.querySelector('.setup>.section-top.second')).marginBottom,
     linksHeadingBottom:getComputedStyle(document.querySelector('.links-section>.section-top')).marginBottom,
+    commandHeadingBottom:getComputedStyle(document.querySelector('.command-section>.section-top')).marginBottom,
     hintTop:getComputedStyle(document.getElementById('modeHint')).marginTop,
+    hintBottom:getComputedStyle(document.getElementById('modeHint')).marginBottom,
     actionTop:getComputedStyle(document.querySelector('.copy-action')).marginTop,
     footerGap:getComputedStyle(document.querySelector('.app-footer-header')).gap,
     footerMarginTop:getComputedStyle(document.querySelector('.app-footer-header')).marginTop
@@ -71,21 +73,23 @@ async function reloadWithState(page,state,key) {
    assert.equal(homeLayout.cardTop,'8px');
    assert.equal(homeLayout.brandSize,'20px');
    assert.equal(homeLayout.footerInfoWidth,28);
-   assert.equal(homeLayout.setupGap,'-3px');
-   assert.equal(homeLayout.linksGap,'-3px');
-   assert.equal(homeLayout.commandGap,'-3px');
+   assert.equal(homeLayout.setupGap,'0px');
+   assert.equal(homeLayout.linksGap,'0px');
+   assert.equal(homeLayout.commandGap,'0px');
    assert.equal(homeLayout.setupTopPadding,'8px');
-   assert.equal(homeLayout.setupBottomPadding,'17px');
-   assert.equal(homeLayout.linksTopPadding,'17px');
-   assert.equal(homeLayout.linksBottomPadding,'17px');
-   assert.equal(homeLayout.commandTopPadding,'17px');
-   assert.equal(homeLayout.commandBottomPadding,'17px');
+   assert.equal(homeLayout.setupBottomPadding,'6px');
+   assert.equal(homeLayout.linksTopPadding,'6px');
+   assert.equal(homeLayout.linksBottomPadding,'6px');
+   assert.equal(homeLayout.commandTopPadding,'6px');
+   assert.equal(homeLayout.commandBottomPadding,'6px');
    assert.equal(homeLayout.setupHeadingBottom,'11px');
-   assert.equal(homeLayout.secondHeadingTop,'19px');
+   assert.equal(homeLayout.secondHeadingTop,'12px');
    assert.equal(homeLayout.secondHeadingBottom,'11px');
    assert.equal(homeLayout.linksHeadingBottom,'11px');
-   assert.equal(homeLayout.hintTop,'10.5px');
-   assert.equal(homeLayout.actionTop,'11.5px');
+   assert.equal(homeLayout.commandHeadingBottom,'11px');
+   assert.equal(homeLayout.hintTop,'6px');
+   assert.equal(homeLayout.hintBottom,'6px');
+   assert.equal(homeLayout.actionTop,'6px');
    assert.equal(homeLayout.footerGap,'6px');
    assert.equal(homeLayout.footerMarginTop,'3px');
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
