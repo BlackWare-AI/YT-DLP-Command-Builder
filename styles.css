@@ -40,7 +40,7 @@ html.notes-open,html.notes-open body{overflow:hidden!important;overscroll-behavi
 .notes-inline-tag{position:absolute;display:block;box-sizing:border-box;height:14px;padding:0 2px;overflow:hidden;border:0;border-radius:6px;background:#fff;color:#000;font-family:system-ui,-apple-system,Arial,sans-serif;font-size:10px;font-weight:750;line-height:14px;text-align:center;white-space:pre;pointer-events:none;user-select:none;-webkit-user-select:none}
 
 /* Remove only the outer borders of the requested main cards. */
-.setup,.links-section,.item-section,.item-section.has-selection,#cutSection,#frameSection,.command-section{border-color:transparent;margin-bottom:8px}
+.setup,.links-section,.item-section,.item-section.has-selection,#cutSection,#frameSection,.command-section{border-color:transparent;margin-bottom:4px}
 .copy-action{margin-bottom:8px}
 .app-footer-header>div{flex:1;min-width:0;flex-shrink:1}
 #checkUpdate{flex:0 0 42px;max-width:42px;width:42px;height:42px;min-height:42px;padding:0}
@@ -177,15 +177,14 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 
 /* Short black cover conceals tag/divider redraw during Reel/Stories switches. */
 .notes-editor{display:flex;flex-direction:column}
-.notes-field{position:relative;flex:1;min-height:0;overflow:hidden;border:2px solid #c9c9c9;border-radius:18px;background:#000;box-shadow:inset 0 0 0 1px #303030}
-.notes-field textarea{position:relative;z-index:1;display:block;width:100%;height:100%;min-height:0;margin:0;padding:14px 8px 64px;border:0;border-radius:14px;background:#000;outline:0}
-.notes-field .notes-separator-layer{inset:0;z-index:2;border-radius:14px}
-.notes-editor::after{content:none!important}
-.notes-field::after{content:'';position:absolute;inset:3px;z-index:5;border-radius:14px;background:rgba(0,0,0,.10);opacity:0;pointer-events:none;transition:opacity .13s ease-out}
+.notes-field{position:relative;flex:1;min-height:0;overflow:hidden;border:1px solid #333;border-radius:12px;background:#000;box-shadow:none}
+.notes-field textarea{position:relative;z-index:1;display:block;width:100%;height:100%;min-height:0;margin:0;padding:14px 8px 64px;border:0;border-radius:11px;background:#000;outline:0}
+.notes-field .notes-separator-layer{inset:0;z-index:2;border-radius:11px}
+.notes-field::after{content:'';position:absolute;inset:1px;z-index:5;border-radius:11px;background:rgba(0,0,0,.10);opacity:0;pointer-events:none;transition:opacity .08s ease-out}
 .notes-editor.notes-switching .notes-field::after{opacity:1}
 .notes-editor>.notes-clear-button,.notes-editor>.paste-button,.notes-editor>.notes-tabs{z-index:7}
-.notes-field textarea,.notes-field .notes-separator-layer{transition:filter .13s ease-out}
-.notes-editor.notes-switching textarea,.notes-editor.notes-switching .notes-separator-layer{filter:blur(12px)}
+.notes-field textarea,.notes-field .notes-separator-layer{transition:filter .08s ease-out}
+.notes-editor.notes-switching .notes-field textarea,.notes-editor.notes-switching .notes-field .notes-separator-layer{filter:blur(12px)}
 .notes-tag-copy{position:absolute;display:grid;place-items:center;width:16px;height:16px;min-height:16px;padding:1px;border:0;border-radius:4px;background:transparent;color:#c9c9c9;pointer-events:auto;touch-action:manipulation;cursor:pointer;z-index:2}
 .notes-tag-copy svg{display:block;width:13px;height:13px}
 .notes-tag-copy:focus-visible{outline:1px solid #aaa;outline-offset:1px}
