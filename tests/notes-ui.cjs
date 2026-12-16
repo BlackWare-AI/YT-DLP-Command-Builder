@@ -75,7 +75,7 @@ async function reloadWithState(page,state,key) {
    const perfContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul'});
    const perfPage=await perfContext.newPage();
    await perfPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
-   await perfPage.goto(url);await perfPage.click('#notesBtn');await perfPage.clock.runFor(80);
+   await perfPage.goto(url);await perfPage.click('#notesBtn');
    await perfPage.evaluate(()=>{
     const originalSet=Storage.prototype.setItem;window.__perfWrites=0;window.__perfWriteStacks=[];
     Storage.prototype.setItem=function(key,value){
