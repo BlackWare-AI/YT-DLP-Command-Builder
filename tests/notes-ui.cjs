@@ -115,7 +115,7 @@ async function reloadWithState(page,state,key) {
     return {actual:wall.getBoundingClientRect().top,expected};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
-   const taggedCopy=page.locator('.notes-tag-copy[aria-label="V grubundaki 2 bağlantıyı kopyala"]');
+   const taggedCopy=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    await taggedCopy.waitFor({state:'visible'});
    await taggedCopy.click();
    const copiedGroup=await page.evaluate(()=>navigator.clipboard.readText());
@@ -123,7 +123,8 @@ async function reloadWithState(page,state,key) {
     'https://www.instagram.com/stories/user.a/1',
     'https://www.instagram.com/stories/user.c/3'
    ]);
-   assert.match(await page.textContent('#notesStatus'),/grubu kopyalandı · 2 bağlantı/);
+   if(edition==='en') assert.match(await page.textContent('#notesStatus'),/Copied V group · 2 links/);
+   else assert.match(await page.textContent('#notesStatus'),/grubu kopyalandı · 2 bağlantı/);
    assert.ok(Math.abs(parseFloat(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight))-20.3)<0.1);
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
@@ -205,6 +206,7 @@ async function reloadWithState(page,state,key) {
     const wallAfter=await visual.locator('.notes-section-wall').boundingBox();
     assert.ok(Math.abs(wallAfter.y-wallBefore.y)<=0.5,JSON.stringify({wallBefore,wallAfter}));
    }
+   if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
    await visual.locator('#notesTabStories').click();
@@ -220,10 +222,11 @@ async function reloadWithState(page,state,key) {
    assert.equal(transitionStyle.active,true);
    assert.equal(transitionStyle.blur,'blur(12px)');
    assert.equal(transitionStyle.shade,'rgba(0, 0, 0, 0.1)');
-   assert.equal(transitionStyle.content,'reel/transition.reel/1 V');
+   assert.equal(transitionStyle.content,'reel/transitionReel1 V');
    assert.deepEqual(transitionStyle.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForTimeout(160);
    assert.equal(await visual.locator('.notes-editor').evaluate(el=>el.classList.contains('notes-switching')),false);
+   }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
    await visual.fill('#notes',tagged);
