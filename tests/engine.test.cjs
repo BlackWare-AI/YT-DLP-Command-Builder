@@ -571,7 +571,7 @@ test('daily archive re-filters legacy records while preserving links and latest 
 test('large Link Notes tag groups are processed linearly without changing copy groups',()=>{
  const reels=Array.from({length:1200},(_,index)=>'reel/clip'+String(index).padStart(4,'0')+' V');
  const stories=Array.from({length:1200},(_,index)=>'stories/account/'+(index+1)+' S');
- const value=reels.concat(stories).join('\\n');
+ const value=reels.concat(stories).join('\n');
  const tags=B.noteVisualTags(value);
  const groups=B.noteTaggedLinkGroups(value,tags);
  assert.equal(tags.length,2400);
