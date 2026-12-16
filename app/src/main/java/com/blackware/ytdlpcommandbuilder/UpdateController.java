@@ -38,6 +38,7 @@ import javax.net.ssl.HttpsURLConnection;
 final class UpdateController {
     static final int INSTALL_PERMISSION = 42;
     static final String RELEASES = "https://api.github.com/repos/BlackWare-AI/YT-DLP-Command-Builder/releases/latest";
+    static final String RELEASES_FALLBACK = "https://api.github.com/repos/BlackWare-AI/YT-DLP-Command-Builder/releases?per_page=20";
     private static final String DOWNLOAD_PREFIX = "https://github.com/BlackWare-AI/YT-DLP-Command-Builder/releases/download/";
     private static final long MAX_APK = 100L * 1024 * 1024;
     interface Source { InputStream read(String address) throws IOException; }
@@ -84,22 +85,45 @@ final class UpdateController {
     }
     boolean hasUpdate() { return updateAvailable; }
     private void finish(String message) { ui(() -> { busy=false; updateAvailable=false; status.show(message,false); }); }
+    private String readJsonText(String address) throws IOException {
+        try (InputStream in=source.read(address)) {
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream(); byte[] buffer=new byte[8192]; int n;
+            while ((n=in.read(buffer))!=-1) {
+                if (bytes.size()+n>1024*1024) throw new IOException("GitHub release metadata is too large");
+                bytes.write(buffer,0,n);
+            }
+            return bytes.toString("UTF-8");
+        }
+    }
+    private Release latestRelease() throws Exception {
+        Exception latestFailure=null;
+        try {
+            Release latest=parse(new JSONObject(readJsonText(RELEASES)));
+            if (latest!=null) return latest;
+        } catch (Exception error) { latestFailure=error; }
+        try {
+            JSONArray releases=new JSONArray(readJsonText(RELEASES_FALLBACK));
+            Release newest=null;
+            for (int i=0;i<releases.length();i++) {
+                Release candidate=parse(releases.getJSONObject(i));
+                if (candidate!=null && (newest==null || compareVersions(candidate.version,newest.version)>0))
+                    newest=candidate;
+            }
+            if (newest!=null) return newest;
+        } catch (Exception fallbackFailure) {
+            if (latestFailure!=null) fallbackFailure.addSuppressed(latestFailure);
+            throw fallbackFailure;
+        }
+        if (latestFailure!=null) throw latestFailure;
+        return null;
+    }
     void check() {
         if (busy || closed || (offerDialog!=null && offerDialog.isShowing())) return;
         updateAvailable=false;
         busy=true; status.show(UiText.get(activity,"Güncelleme kontrol ediliyor…","Checking for updates…"),true);
         worker.execute(() -> {
             try {
-                JSONObject json;
-                try (InputStream in=source.read(RELEASES)) {
-                    ByteArrayOutputStream bytes=new ByteArrayOutputStream(); byte[] buffer=new byte[8192]; int n;
-                    while ((n=in.read(buffer))!=-1) {
-                        if (bytes.size()+n>1024*1024) throw new IOException();
-                        bytes.write(buffer,0,n);
-                    }
-                    json=new JSONObject(bytes.toString("UTF-8"));
-                }
-                Release release=parse(json);
+                Release release=latestRelease();
                 PackageInfo installed=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0);
                 if (release==null) { finish(UiText.get(activity,"Yayımlanmış uygun bir APK bulunamadı.","No suitable published APK was found.")); return; }
                 if (compareVersions(release.version,installed.versionName)<0 ||
@@ -197,9 +221,15 @@ final class UpdateController {
             if (closed || !allowedHost(url)) throw new IOException("Invalid download host");
             HttpsURLConnection connection=(HttpsURLConnection)url.openConnection(); active=connection;
             connection.setConnectTimeout(15000); connection.setReadTimeout(20000);
+            connection.setUseCaches(false);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("User-Agent","YT-DLP-Command-Builder");
             connection.setRequestProperty("Accept",url.getHost().equals("api.github.com") ? "application/vnd.github+json" : "application/octet-stream");
+            if (url.getHost().equals("api.github.com")) {
+                connection.setRequestProperty("Cache-Control","no-cache, no-store, max-age=0");
+                connection.setRequestProperty("Pragma","no-cache");
+                connection.setRequestProperty("X-GitHub-Api-Version","2022-11-28");
+            }
             int code;
             try { code=connection.getResponseCode(); }
             catch (IOException e) { connection.disconnect(); active=null; throw e; }

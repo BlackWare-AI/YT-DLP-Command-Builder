@@ -228,7 +228,7 @@ function renderNotesTabs() {
   }
 }
 function renderNotesCount(immediate=false) {
-  const editor=$('notes');editor.classList.toggle('notes-empty',!editor.value.trim());notesView.render();
+  const editor=$('notes'),empty=!editor.value.trim();editor.classList.toggle('notes-empty',empty);editor.parentElement.classList.toggle('notes-empty',empty);notesView.render();
   if(notesCountTimer) clearTimeout(notesCountTimer);
   const update=()=>{notesCountTimer=0;$('notesCount').textContent=Builder.countNoteLinks(editor.value)+' bağlantı';};
   if(immediate) update(); else notesCountTimer=setTimeout(update,500);
@@ -605,7 +605,7 @@ async function importBackupText(raw) {
 window.receiveBackupImport=importBackupText;
 $('importSettings').onclick=()=>{if(native && typeof native.importBackup==='function') native.importBackup();else $('importFile').click();};
 $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>20*1024*1024)throw Error('Dosya 20 MB sınırını aşıyor.');await importBackupText(await file.text());}catch(err){alert(err.message);}};
-$('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.6',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
+$('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.2.7',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
   state[activeNotesField()]=$('notes').value;
@@ -718,6 +718,11 @@ $('notes').addEventListener('pointerup',e=>{
     saveNotes();
   }
 });
+function setFooterHelp(open) {
+  const button=$('footerInfo'),panel=$('footerHelp'),expanded=Boolean(open);
+  panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
+}
+$('footerInfo').onclick=()=>setFooterHelp($('footerHelp').hidden);
 function setNotesHelp(open) {
   const button=$('notesInfo'),panel=$('notesHelp'),expanded=Boolean(open);
   panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
@@ -732,6 +737,9 @@ function switchNotesTab(tab) {
   const previous=state.activeNotesTab,editor=$('notes'),surface=editor.closest('.notes-editor');
   // Never discard a rapid second tap; keep the cover until the latest selection is ready.
   surface.classList.add('notes-switching');
+  const notesVisualLayer=editor.parentElement.querySelector('.notes-separator-layer');
+  editor.style.filter='blur(12px)';
+  if(notesVisualLayer) notesVisualLayer.style.filter='blur(12px)';
   state.activeNotesTab=tab;
   editor.value=state[activeNotesField()] || '';
   renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
@@ -742,7 +750,12 @@ function switchNotesTab(tab) {
     $('notesStatus').textContent=$('status').textContent;
   }
   clearTimeout(notesSwitchTimer);
-  notesSwitchTimer=setTimeout(()=>{surface.classList.remove('notes-switching');notesSwitchTimer=0;},140);
+  notesSwitchTimer=setTimeout(()=>{
+    surface.classList.remove('notes-switching');
+    editor.style.filter='';
+    if(notesVisualLayer) notesVisualLayer.style.filter='';
+    notesSwitchTimer=0;
+  },140);
 }
 $('notesTabs').onclick=e=>{
   const button=e.target.closest('button[data-note-tab]');

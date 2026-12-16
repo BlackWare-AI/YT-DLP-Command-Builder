@@ -44,10 +44,12 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
         },source,()->permission);
     }
     private void await() throws Exception { boolean completed=done.await(30,TimeUnit.SECONDS);assertTrue(status.get(),completed); }
-    private JSONObject metadata(String digest) throws Exception {
-        return new JSONObject().put("tag_name","v"+VERSION).put("assets",new JSONArray().put(new JSONObject()
-            .put("name",APK_NAME)
-            .put("browser_download_url",APK_URL)
+    private JSONObject metadata(String digest) throws Exception { return metadata(VERSION,digest); }
+    private JSONObject metadata(String version,String digest) throws Exception {
+        String name="YT-DLP-Command-Builder-v"+version+(BuildConfig.ENGLISH_EDITION ? "-EN.apk" : ".apk");
+        String url="https://github.com/BlackWare-AI/YT-DLP-Command-Builder/releases/download/v"+version+"/"+name;
+        return new JSONObject().put("tag_name","v"+version).put("assets",new JSONArray().put(new JSONObject()
+            .put("name",name).put("browser_download_url",url)
             .put("digest","sha256:"+digest).put("size",123)));
     }
     public void testMetadataAndHostsAreRestricted() throws Exception {
@@ -57,6 +59,12 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
         assertEquals(0,UpdateController.compareVersions("1.1.3","1.1.3"));
         assertTrue(UpdateController.compareVersions("1.10.0","1.9.99")>0);
         assertTrue(UpdateController.compareVersions("1.0.9","1.1.0")<0);
+        JSONObject upgrade=metadata("1.2.7",digest);
+        UpdateController.Release next=UpdateController.parse(upgrade);
+        assertNotNull("A published v1.2.7 asset must be accepted",next);
+        assertEquals("1.2.7",next.version);
+        assertTrue("An installed v1.2.5 APK must recognize v1.2.7 as newer",UpdateController.compareVersions(next.version,"1.2.5")>0);
+        assertTrue("An installed v1.2.6 APK must recognize v1.2.7 as newer",UpdateController.compareVersions(next.version,"1.2.6")>0);
         JSONObject asset=json.getJSONArray("assets").getJSONObject(0);
         asset.put("browser_download_url","https://evil.example/update.apk"); assertNull(UpdateController.parse(json));
         json=metadata(digest);json.put("prerelease",true);assertNull(UpdateController.parse(json));
@@ -64,6 +72,26 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
         assertTrue(UpdateController.allowedHost(new URL("https://release-assets.githubusercontent.com/test")));
         for (String url:new String[]{"http://github.com/a","https://github.com.evil.example/a","https://evil@github.com/a","https://github.com:123/a"})
             assertFalse(UpdateController.allowedHost(new URL(url)));
+    }
+    public void testReleaseListFallbackFindsNewestSupportedStableApk() throws Exception {
+        launch();
+        String digest=new String(new char[64]).replace('\0','a');
+        byte[] unsuitable=metadata(VERSION,"bad-hash").toString().getBytes(StandardCharsets.UTF_8);
+        byte[] releases=new JSONArray()
+            .put(metadata("1.2.6",digest))
+            .put(metadata("1.2.7",digest))
+            .put(metadata("9.0.0",digest).put("prerelease",true))
+            .toString().getBytes(StandardCharsets.UTF_8);
+        java.util.concurrent.atomic.AtomicInteger fallbackRequests=new java.util.concurrent.atomic.AtomicInteger();
+        setup(address->{
+            if(UpdateController.RELEASES.equals(address)) return new ByteArrayInputStream(unsuitable);
+            if(UpdateController.RELEASES_FALLBACK.equals(address)) {fallbackRequests.incrementAndGet();return new ByteArrayInputStream(releases);}
+            throw new java.io.IOException("Unexpected URL");
+        },UiText.get(activity,"Güncelleme mevcut: 1.2.7","Update available: 1.2.7"));
+        main(()->controller.check());await();getInstrumentation().waitForIdleSync();
+        assertEquals(1,fallbackRequests.get());
+        assertNotNull(offer());
+        main(()->controller.close());
     }
     public void testCurrentHashAndSameVersionReplacement() throws Exception {
         launch();

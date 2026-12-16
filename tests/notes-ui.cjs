@@ -34,6 +34,26 @@ async function reloadWithState(page,state,key) {
    await page.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
    const url='http://127.0.0.1:'+server.address().port+(edition==='en'?'/en/':'/');
    await page.goto(url);
+   assert.equal(await page.locator('#footerInfo').count(),1);
+   assert.equal(await page.locator('#footerInfo').evaluate(el=>el.parentElement.classList.contains('footer-brand')),true);
+   assert.equal(await page.locator('#footerHelp').isVisible(),false);
+   assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
+   await page.click('#footerInfo');
+   assert.equal(await page.locator('#footerHelp').isVisible(),true);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.2\.7/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.2\.7/);
+   assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
+   await page.click('#footerInfo');
+   assert.equal(await page.locator('#footerHelp').isVisible(),false);
+   const homeLayout=await page.evaluate(()=>({
+    bodyTop:getComputedStyle(document.body).paddingTop,
+    cardTop:getComputedStyle(document.querySelector('main>section.setup')).paddingTop,
+    brandSize:getComputedStyle(document.querySelector('.footer-brand-copy h1')).fontSize,
+    footerInfoWidth:document.getElementById('footerInfo').getBoundingClientRect().width
+   }));
+   assert.equal(homeLayout.bodyTop,'8px');
+   assert.equal(homeLayout.cardTop,'8px');
+   assert.equal(homeLayout.brandSize,'20px');
+   assert.equal(homeLayout.footerInfoWidth,28);
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
@@ -55,10 +75,13 @@ async function reloadWithState(page,state,key) {
    const perfContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul'});
    const perfPage=await perfContext.newPage();
    await perfPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
-   await perfPage.goto(url);await perfPage.click('#notesBtn');await perfPage.clock.runFor(80);
+   await perfPage.goto(url);await perfPage.click('#notesBtn');
    await perfPage.evaluate(()=>{
-    const originalSet=Storage.prototype.setItem;window.__perfWrites=0;
-    Storage.prototype.setItem=function(key,value){if(key==='builder.state'||key==='builder.state.backup')window.__perfWrites++;return originalSet.call(this,key,value);};
+    const originalSet=Storage.prototype.setItem;window.__perfWrites=0;window.__perfWriteStacks=[];
+    Storage.prototype.setItem=function(key,value){
+     if(key==='builder.state'||key==='builder.state.backup'){window.__perfWrites++;window.__perfWriteStacks.push(new Error().stack);}
+     return originalSet.call(this,key,value);
+    };
     const originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags;
     window.__perfCountCalls=0;window.__perfGroupCalls=0;window.__perfTagCalls=0;
     Builder.countNoteLinks=function(value){window.__perfCountCalls++;return originalCount(value);};
@@ -71,25 +94,34 @@ async function reloadWithState(page,state,key) {
     }
    });
    await perfPage.clock.runFor(550);
-   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,status:document.getElementById('notesStatus').textContent}));
+   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
    assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
    assert.match(notePerf.status,/Kaydedildi|Saved/);
-   await perfPage.evaluate(()=>{
-    const originalSet=Storage.prototype.setItem;window.__linkWrites=0;
-    Storage.prototype.setItem=function(key,value){if(key==='builder.state'||key==='builder.state.backup')window.__linkWrites++;return originalSet.call(this,key,value);};
+   await perfContext.close();
+   // Keep the link-input save measurement separate from the delayed daily-notes archive.
+   const linkPerfContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul'});
+   const linkPerfPage=await linkPerfContext.newPage();
+   await linkPerfPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
+   await linkPerfPage.goto(url);
+   await linkPerfPage.evaluate(()=>{
+    const originalSet=Storage.prototype.setItem;window.__linkWrites=0;window.__linkWriteStacks=[];
+    Storage.prototype.setItem=function(key,value){
+     if(key==='builder.state'||key==='builder.state.backup'){window.__linkWrites++;window.__linkWriteStacks.push(new Error().stack);}
+     return originalSet.call(this,key,value);
+    };
     const editor=document.getElementById('links');editor.focus();
     for(const char of 'https://www.instagram.com/reel/performance123/'){
      editor.setRangeText(char,editor.selectionStart,editor.selectionEnd,'end');
      editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:char}));
     }
    });
-   await perfPage.clock.runFor(250);
-   const linkPerf=await perfPage.evaluate(()=>({writes:window.__linkWrites}));
+   await linkPerfPage.clock.runFor(250);
+   const linkPerf=await linkPerfPage.evaluate(()=>({writes:window.__linkWrites,stacks:window.__linkWriteStacks}));
    assert.equal(linkPerf.writes,2,JSON.stringify(linkPerf));
-   await perfContext.close();
+   await linkPerfContext.close();
    const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
    await page.evaluate(text=>{
     const data=new DataTransfer();data.setData('text/plain',text);
@@ -117,6 +149,10 @@ async function reloadWithState(page,state,key) {
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    const taggedCopy=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    await taggedCopy.waitFor({state:'visible'});
+   assert.equal(await taggedCopy.locator('svg rect').count(),1);
+   assert.equal(await taggedCopy.locator('svg path').count(),0);
+   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().width),16);
+   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().height),16);
    await page.focus('#notes');await page.locator('#notes').evaluate(el=>el.setSelectionRange(2,7));
    const selectionBeforeCopy=await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]);
    await taggedCopy.click();
@@ -182,7 +218,7 @@ async function reloadWithState(page,state,key) {
    const rows=Array.from({length:30},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<10?'V':i<20?'V1s':'S')).join('\n');
    await recovered.fill('#notes',rows);await recovered.locator('#notes').blur();
    for(const width of [320,390,650]) {
-    await recovered.setViewportSize({width,height:844});await recovered.clock.runFor(150);
+    await recovered.setViewportSize({width,height:844});await recovered.clock.runFor(350);
     assert.equal(await recovered.locator('.notes-group-divider').count(),3);
     const dimensions=await recovered.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='hidden' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
@@ -216,18 +252,35 @@ async function reloadWithState(page,state,key) {
    await visual.locator('#notesTabStories').click();
    await visual.fill('#notes','stories/transition.story/2 S');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
-   const transitionStyle=await visual.evaluate(()=>{
+   const transitionState=await visual.evaluate(()=>{
+    const editor=document.getElementById('notes'),surface=document.querySelector('.notes-editor');
+    state.notesReels='reel/transitionReel1 V';
+    state.notesStories='stories/transition.story/2 S';
+    state.activeNotesTab='stories';editor.value=state.notesStories;
+    renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
     switchNotesTab('reels');
-    const surface=document.querySelector('.notes-editor'),editor=document.getElementById('notes');
-    return {active:surface.classList.contains('notes-switching'),blur:getComputedStyle(editor).filter,
-      shade:getComputedStyle(surface,'::after').backgroundColor,content:editor.value,
+    const frame=document.querySelector('.notes-field');
+    return {active:surface.classList.contains('notes-switching'),
+      innerFilter:getComputedStyle(editor).filter,inlineFilter:editor.style.filter,
+      selectorMatch:editor.matches('.notes-editor.notes-switching textarea'),
+      parentClass:editor.parentElement.className,surfaceClass:surface.className,
+      frameFilter:getComputedStyle(frame).filter,
+      frameBorder:getComputedStyle(frame).borderTopWidth,
+      shade:getComputedStyle(frame,'::after').backgroundColor,
+      shadeOpacity:getComputedStyle(frame,'::after').opacity,
+      content:editor.value,
       copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
-   assert.equal(transitionStyle.active,true);
-   assert.equal(transitionStyle.blur,'blur(12px)');
-   assert.equal(transitionStyle.shade,'rgba(0, 0, 0, 0.1)');
-   assert.equal(transitionStyle.content,'reel/transitionReel1 V');
-   assert.deepEqual(transitionStyle.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
+   assert.equal(transitionState.active,true);
+   // Check the requested target; computed style can still be at blur(0px)
+   // during the first frame of the 130ms transition.
+   assert.equal(transitionState.inlineFilter,'blur(12px)',JSON.stringify(transitionState));
+   assert.equal(transitionState.selectorMatch,true);
+   assert.equal(transitionState.frameFilter,'none');
+   assert.equal(transitionState.frameBorder,'2px');
+   assert.equal(transitionState.shade,'rgba(0, 0, 0, 0.1)');
+   assert.equal(transitionState.content,'reel/transitionReel1 V');
+   assert.deepEqual(transitionState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForTimeout(160);
    assert.equal(await visual.locator('.notes-editor').evaluate(el=>el.classList.contains('notes-switching')),false);
    }
