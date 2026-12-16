@@ -100,19 +100,28 @@ async function reloadWithState(page,state,key) {
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
    assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
    assert.match(notePerf.status,/Kaydedildi|Saved/);
-   await perfPage.evaluate(()=>{
-    const originalSet=Storage.prototype.setItem;window.__linkWrites=0;
-    Storage.prototype.setItem=function(key,value){if(key==='builder.state'||key==='builder.state.backup')window.__linkWrites++;return originalSet.call(this,key,value);};
+   await perfContext.close();
+   // Keep the link-input save measurement separate from the delayed daily-notes archive.
+   const linkPerfContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul'});
+   const linkPerfPage=await linkPerfContext.newPage();
+   await linkPerfPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
+   await linkPerfPage.goto(url);
+   await linkPerfPage.evaluate(()=>{
+    const originalSet=Storage.prototype.setItem;window.__linkWrites=0;window.__linkWriteStacks=[];
+    Storage.prototype.setItem=function(key,value){
+     if(key==='builder.state'||key==='builder.state.backup'){window.__linkWrites++;window.__linkWriteStacks.push(new Error().stack);}
+     return originalSet.call(this,key,value);
+    };
     const editor=document.getElementById('links');editor.focus();
     for(const char of 'https://www.instagram.com/reel/performance123/'){
      editor.setRangeText(char,editor.selectionStart,editor.selectionEnd,'end');
      editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:char}));
     }
    });
-   await perfPage.clock.runFor(250);
-   const linkPerf=await perfPage.evaluate(()=>({writes:window.__linkWrites}));
+   await linkPerfPage.clock.runFor(250);
+   const linkPerf=await linkPerfPage.evaluate(()=>({writes:window.__linkWrites,stacks:window.__linkWriteStacks}));
    assert.equal(linkPerf.writes,2,JSON.stringify(linkPerf));
-   await perfContext.close();
+   await linkPerfContext.close();
    const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
    await page.evaluate(text=>{
     const data=new DataTransfer();data.setData('text/plain',text);
