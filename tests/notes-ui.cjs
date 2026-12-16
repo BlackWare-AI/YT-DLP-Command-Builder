@@ -34,6 +34,26 @@ async function reloadWithState(page,state,key) {
    await page.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
    const url='http://127.0.0.1:'+server.address().port+(edition==='en'?'/en/':'/');
    await page.goto(url);
+   assert.equal(await page.locator('#footerInfo').count(),1);
+   assert.equal(await page.locator('#footerInfo').evaluate(el=>el.parentElement.classList.contains('footer-brand')),true);
+   assert.equal(await page.locator('#footerHelp').isVisible(),false);
+   assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
+   await page.click('#footerInfo');
+   assert.equal(await page.locator('#footerHelp').isVisible(),true);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.2\.7/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.2\.7/);
+   assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
+   await page.click('#footerInfo');
+   assert.equal(await page.locator('#footerHelp').isVisible(),false);
+   const homeLayout=await page.evaluate(()=>({
+    bodyTop:getComputedStyle(document.body).paddingTop,
+    cardTop:getComputedStyle(document.querySelector('main>section.setup')).paddingTop,
+    brandSize:getComputedStyle(document.querySelector('.footer-brand-copy h1')).fontSize,
+    footerInfoWidth:document.getElementById('footerInfo').getBoundingClientRect().width
+   }));
+   assert.equal(homeLayout.bodyTop,'8px');
+   assert.equal(homeLayout.cardTop,'8px');
+   assert.equal(homeLayout.brandSize,'20px');
+   assert.equal(homeLayout.footerInfoWidth,28);
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
@@ -57,8 +77,11 @@ async function reloadWithState(page,state,key) {
    await perfPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
    await perfPage.goto(url);await perfPage.click('#notesBtn');await perfPage.clock.runFor(80);
    await perfPage.evaluate(()=>{
-    const originalSet=Storage.prototype.setItem;window.__perfWrites=0;
-    Storage.prototype.setItem=function(key,value){if(key==='builder.state'||key==='builder.state.backup')window.__perfWrites++;return originalSet.call(this,key,value);};
+    const originalSet=Storage.prototype.setItem;window.__perfWrites=0;window.__perfWriteStacks=[];
+    Storage.prototype.setItem=function(key,value){
+     if(key==='builder.state'||key==='builder.state.backup'){window.__perfWrites++;window.__perfWriteStacks.push(new Error().stack);}
+     return originalSet.call(this,key,value);
+    };
     const originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags;
     window.__perfCountCalls=0;window.__perfGroupCalls=0;window.__perfTagCalls=0;
     Builder.countNoteLinks=function(value){window.__perfCountCalls++;return originalCount(value);};
@@ -71,7 +94,7 @@ async function reloadWithState(page,state,key) {
     }
    });
    await perfPage.clock.runFor(550);
-   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,status:document.getElementById('notesStatus').textContent}));
+   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
@@ -117,6 +140,10 @@ async function reloadWithState(page,state,key) {
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    const taggedCopy=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    await taggedCopy.waitFor({state:'visible'});
+   assert.equal(await taggedCopy.locator('svg rect').count(),1);
+   assert.equal(await taggedCopy.locator('svg path').count(),0);
+   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().width),16);
+   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().height),16);
    await page.focus('#notes');await page.locator('#notes').evaluate(el=>el.setSelectionRange(2,7));
    const selectionBeforeCopy=await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]);
    await taggedCopy.click();
@@ -230,6 +257,25 @@ async function reloadWithState(page,state,key) {
    assert.deepEqual(transitionStyle.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForTimeout(160);
    assert.equal(await visual.locator('.notes-editor').evaluate(el=>el.classList.contains('notes-switching')),false);
+   }
+   if(edition==='tr') {
+    const frameState=await visual.evaluate(()=>{
+     switchNotesTab('reels');
+     const frame=document.querySelector('.notes-field'),editor=document.getElementById('notes');
+     return {active:document.querySelector('.notes-editor').classList.contains('notes-switching'),
+      frameFilter:getComputedStyle(frame).filter,
+      frameBorder:getComputedStyle(frame).borderTopWidth,
+      innerFilter:getComputedStyle(editor).filter,
+      shade:getComputedStyle(frame,'::after').backgroundColor,
+      shadeOpacity:getComputedStyle(frame,'::after').opacity};
+    });
+    assert.equal(frameState.active,true);
+    assert.equal(frameState.frameFilter,'none');
+    assert.equal(frameState.frameBorder,'2px');
+    assert.equal(frameState.innerFilter,'blur(12px)');
+    assert.equal(frameState.shade,'rgba(0, 0, 0, 0.1)');
+    assert.equal(frameState.shadeOpacity,'1');
+    await visual.waitForTimeout(160);
    }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
