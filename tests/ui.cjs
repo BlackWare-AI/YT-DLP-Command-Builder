@@ -403,6 +403,7 @@ async function reloadWithState(page,state,key) {
   const splitContext=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
   const splitPage=await splitContext.newPage();
   await splitPage.addInitScript(()=>{
+    if(sessionStorage.getItem('fixture-legacy-notes-seeded')==='1') return;
     const legacy={
       schema:3,
       settings:{engine:'normal',mode:'av',extraCommands:''},
@@ -413,6 +414,7 @@ async function reloadWithState(page,state,key) {
     };
     localStorage.setItem('builder.state',JSON.stringify(legacy));
     localStorage.removeItem('builder.state.backup');
+    sessionStorage.setItem('fixture-legacy-notes-seeded','1');
   });
   await splitPage.goto(url);
   await splitPage.click('#notesBtn');
