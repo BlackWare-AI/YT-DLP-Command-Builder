@@ -64,7 +64,7 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
         assertNotNull("A published v1.2.7 asset must be accepted",next);
         assertEquals("1.2.7",next.version);
         assertTrue("An installed v1.2.5 APK must recognize v1.2.7 as newer",UpdateController.compareVersions(next.version,"1.2.5")>0);
-        assertTrue("The current 1.2.6 APK must recognize v1.2.7 as newer",UpdateController.compareVersions(next.version,VERSION)>0);
+        assertTrue("An installed v1.2.6 APK must recognize v1.2.7 as newer",UpdateController.compareVersions(next.version,"1.2.6")>0);
         JSONObject asset=json.getJSONArray("assets").getJSONObject(0);
         asset.put("browser_download_url","https://evil.example/update.apk"); assertNull(UpdateController.parse(json));
         json=metadata(digest);json.put("prerelease",true);assertNull(UpdateController.parse(json));
