@@ -36,7 +36,7 @@ function migrateStateSchema(value) {
 function splitLegacyLinkNotes(text) {
   const normalized=Builder.spaceNoteGroups(Builder.cleanManualNotes(String(text || '')));
   const grouped={reels:[],stories:[]};
-  let active='stories';
+  let active='stories',hasCategory=false;
   for(const line of normalized.split(/\r?\n/)) {
     let detected=null;
     const compactRoute=line.match(/^\\s*(?:https?:\\/\\/(?:www\\.)?instagram\\.com\\/)?(stories|reels?|p|tv)\\//i);
@@ -46,10 +46,16 @@ function splitLegacyLinkNotes(text) {
       if(path.startsWith('/stories/')) detected='stories';
       else if(path.startsWith('/reel/') || path.startsWith('/reels/') || path.startsWith('/p/') || path.startsWith('/tv/')) detected='reels';
     }
-    if(detected) active=detected;
+    if(detected) {
+      if(hasCategory && detected!==active) {
+        const previous=grouped[active];
+        if(previous.length && previous[previous.length-1]==='') previous.pop();
+      }
+      active=detected;hasCategory=true;
+    }
     grouped[active].push(line);
   }
-  return {reels:grouped.reels.join('\n').trim(),stories:grouped.stories.join('\n').trim()};
+  return {reels:grouped.reels.join('\n'),stories:grouped.stories.join('\n')};
 }
 function migrateLinkNotes(value) {
   const hadReels=typeof value.notesReels==='string',hadStories=typeof value.notesStories==='string';
@@ -65,7 +71,7 @@ function migrateLinkNotes(value) {
   if(typeof value.notesStories!=='string') value.notesStories='';
   if(!['stories','reels'].includes(value.activeNotesTab)) value.activeNotesTab='stories';
   if(typeof value.settings.extraCommands!=='string') {value.settings.extraCommands='';changed=true;}
-  const combined=[value.notesReels.trim(),value.notesStories.trim()].filter(Boolean).join('\n\n');
+  const combined=[value.notesReels,value.notesStories].filter(value=>value.length>0).join('\n\n');
   if(value.notes!==combined) changed=true;
   value.notes=combined;
   if(previousTab!==value.activeNotesTab) changed=true;
@@ -119,7 +125,7 @@ function persist() {
 let saveTimer=0,savePending=false,notesCountTimer=0,noteSavePending=false,previewTimer=0;
 function activeNotesField() {return state.activeNotesTab==='reels' ? 'notesReels' : 'notesStories';}
 function syncCombinedLinkNotes() {
-  state.notes=[String(state.notesReels || '').trim(),String(state.notesStories || '').trim()].filter(Boolean).join('\n\n');
+  state.notes=[String(state.notesReels || ''),String(state.notesStories || '')].filter(value=>value.length>0).join('\n\n');
 }
 function completePendingNoteSave() {
   if(!noteSavePending) return;
