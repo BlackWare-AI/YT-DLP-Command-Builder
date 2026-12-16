@@ -211,10 +211,15 @@ main>section.setup:first-child{padding-top:8px}
 @media(max-width:350px){.app-footer-header .footer-brand-copy h1{font-size:18px}.app-footer-header .footer-brand-copy h1 span{font-size:12px}.footer-brand{gap:5px}}
 @media(prefers-reduced-motion:reduce){.notes-field::after,.notes-field textarea,.notes-field .notes-separator-layer,.footer-help:not([hidden]){transition:none;animation:none}}
 
-/* Further tighten the main section rhythm without changing field or card styling. */
+/* Refine only the requested home-screen vertical spacing. */
 .setup,.links-section,.item-section,#cutSection,#frameSection,.command-section{
-  margin-bottom:2px;
-  padding-top:12px;
-  padding-bottom:10px;
+  margin-bottom:-3px;
+  padding-top:17px;
+  padding-bottom:17px;
 }
-.app-footer-header{gap:4px;margin-top:1px}
+.setup>.section-top,.links-section>.section-top{margin-bottom:11px}
+.setup>.section-top.second{margin-top:19px}
+#modeHint{margin-top:10.5px}
+.copy-action{margin-top:11.5px}
+.app-footer-header{gap:6px;margin-top:3px}
+.notes-tag-copy svg{width:12px;height:13px}
