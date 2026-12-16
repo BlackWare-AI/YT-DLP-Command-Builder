@@ -183,6 +183,7 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 .notes-editor::after{content:none!important}
 .notes-field::after{content:'';position:absolute;inset:3px;z-index:5;border-radius:14px;background:rgba(0,0,0,.10);opacity:0;pointer-events:none;transition:opacity .13s ease-out}
 .notes-editor.notes-switching .notes-field::after{opacity:1}
+.notes-editor>.notes-clear-button,.notes-editor>.paste-button,.notes-editor>.notes-tabs{z-index:7}
 .notes-field textarea,.notes-field .notes-separator-layer{transition:filter .13s ease-out}
 .notes-editor.notes-switching .notes-field textarea,.notes-editor.notes-switching .notes-field .notes-separator-layer{filter:blur(12px)}
 .notes-tag-copy{position:absolute;display:grid;place-items:center;width:16px;height:16px;min-height:16px;padding:1px;border:0;border-radius:4px;background:transparent;color:#c9c9c9;pointer-events:auto;touch-action:manipulation;cursor:pointer;z-index:2}
@@ -206,7 +207,7 @@ main>section.setup:first-child{padding-top:8px}
 .app-footer-header .footer-brand-copy h1{font-size:20px;line-height:1.05;letter-spacing:-.6px;margin:3px 0 0}
 .app-footer-header .footer-brand-copy h1 span{font-size:13px;margin-top:3px}
 .footer-info-button{flex:0 0 28px;width:28px;height:28px;min-height:28px;padding:4px}
-.footer-help{position:absolute;left:0;top:calc(100% + 6px);z-index:12;width:min(320px,calc(100vw - 32px));margin:0;padding:10px 12px;border:1px solid #303030;border-radius:12px;background:#0a0a0a;color:#999;font-size:10px;line-height:1.5;text-align:left;box-shadow:0 6px 18px #000b}
+.footer-help{position:absolute;left:0;top:auto;bottom:calc(100% + 6px);z-index:12;width:min(320px,calc(100vw - 32px));margin:0;padding:10px 12px;border:1px solid #303030;border-radius:12px;background:#0a0a0a;color:#999;font-size:10px;line-height:1.5;text-align:left;box-shadow:0 6px 18px #000b}
 .footer-help:not([hidden]){animation:notes-help-enter .18s ease-out}
 @media(max-width:350px){.app-footer-header .footer-brand-copy h1{font-size:18px}.app-footer-header .footer-brand-copy h1 span{font-size:12px}.footer-brand{gap:5px}}
 @media(prefers-reduced-motion:reduce){.notes-field::after,.notes-field textarea,.notes-field .notes-separator-layer,.footer-help:not([hidden]){transition:none;animation:none}}
