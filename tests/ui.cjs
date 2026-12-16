@@ -39,9 +39,10 @@ async function reloadWithState(page,state,key) {
  try{
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
-  // A real settings interaction creates the complete persisted state.
-  await page.click('#modes [data-value=av]');
+  // Real input changes trigger the app's debounced persistence path.
+  await fillLinkField(page,'reel/persistence.fixture');
   await page.waitForFunction(()=>Boolean(localStorage.getItem('builder.state')));
+  await fillLinkField(page,'');
   const fixtureBaseState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
 
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});
