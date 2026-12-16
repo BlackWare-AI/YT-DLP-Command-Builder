@@ -59,7 +59,7 @@ window.NotesUI={attach(editor,options={}) {
         Object.assign(copy.style,{left:(item.rect.right-mirrorRect.left+borderLeft+2)+'px',top:'0px'});
         copy.addEventListener('click',event=>{
           event.preventDefault();event.stopPropagation();
-          const value=group.urls.join('\\n');
+          const value=group.urls.join('\n');
           if(onCopy) Promise.resolve(onCopy(value,item.text,group.urls.length)).catch(()=>{});
           else if(navigator.clipboard?.writeText) navigator.clipboard.writeText(value).catch(()=>{});
         });
