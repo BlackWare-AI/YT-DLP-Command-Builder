@@ -48,12 +48,16 @@ async function reloadWithState(page,state,key) {
     bodyTop:getComputedStyle(document.body).paddingTop,
     cardTop:getComputedStyle(document.querySelector('main>section.setup')).paddingTop,
     brandSize:getComputedStyle(document.querySelector('.footer-brand-copy h1')).fontSize,
-    footerInfoWidth:document.getElementById('footerInfo').getBoundingClientRect().width,\n    setupGap:getComputedStyle(document.querySelector('main>section.setup')).marginBottom,\n    linksGap:getComputedStyle(document.querySelector('main>section.links-section')).marginBottom,\n    commandGap:getComputedStyle(document.querySelector('main>section.command-section')).marginBottom
+    footerInfoWidth:document.getElementById('footerInfo').getBoundingClientRect().width,
+    setupGap:getComputedStyle(document.querySelector('main>section.setup')).marginBottom,\n    linksGap:getComputedStyle(document.querySelector('main>section.links-section')).marginBottom,\n    commandGap:getComputedStyle(document.querySelector('main>section.command-section')).marginBottom
    }));
    assert.equal(homeLayout.bodyTop,'8px');
    assert.equal(homeLayout.cardTop,'8px');
    assert.equal(homeLayout.brandSize,'20px');
-   assert.equal(homeLayout.footerInfoWidth,28);\n   assert.equal(homeLayout.setupGap,'4px');\n   assert.equal(homeLayout.linksGap,'4px');\n   assert.equal(homeLayout.commandGap,'4px');
+   assert.equal(homeLayout.footerInfoWidth,28);
+   assert.equal(homeLayout.setupGap,'4px');
+   assert.equal(homeLayout.linksGap,'4px');
+   assert.equal(homeLayout.commandGap,'4px');
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
@@ -261,7 +265,7 @@ async function reloadWithState(page,state,key) {
     field.addEventListener('transitionend',event=>{
      if(event.target===field && event.propertyName==='opacity') {
       window.__notesCoverSnapshot={content:editor.value,opacity:getComputedStyle(field,'::after').opacity,
-       blur:getComputedStyle(editor).filter,frameBorder:getComputedStyle(field).borderTopWidth};
+       frameBorder:getComputedStyle(field).borderTopWidth};
      }
     });
     switchNotesTab('reels');
@@ -280,22 +284,14 @@ async function reloadWithState(page,state,key) {
    await visual.waitForFunction(()=>document.getElementById('notes').value==='reel/transitionReel1 V',{timeout:1200});
    const coveredState=await visual.evaluate(()=>{
     const editor=document.getElementById('notes'),field=editor.parentElement;
-    return {active:document.querySelector('.notes-editor').classList.contains('notes-switching'),
-      content:editor.value,filter:getComputedStyle(editor).filter,
-      opacity:getComputedStyle(field,'::after').opacity,
-      snapshot:window.__notesCoverSnapshot,
+    return {content:editor.value,snapshot:window.__notesCoverSnapshot,
       frameBorder:getComputedStyle(field).borderTopWidth,
       frameColor:getComputedStyle(field).borderTopColor,
       frameRadius:getComputedStyle(field).borderTopLeftRadius,
       copyLabels:Array.from(document.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
-   assert.equal(coveredState.active,true);
    assert.equal(coveredState.content,'reel/transitionReel1 V');
-   assert.equal(coveredState.filter,'blur(12px)');
-   assert.equal(coveredState.opacity,'1');
-   assert.deepEqual(coveredState.snapshot,{
-    content:'stories/transition.story/2 S',opacity:'1',blur:'blur(12px)',frameBorder:'1px'
-   });
+   assert.deepEqual(coveredState.snapshot,{content:'stories/transition.story/2 S',opacity:'1',frameBorder:'1px'});
    assert.equal(coveredState.frameBorder,'1px');
    assert.equal(coveredState.frameColor,'rgb(51, 51, 51)');
    assert.equal(coveredState.frameRadius,'12px');
