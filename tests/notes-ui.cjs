@@ -252,40 +252,32 @@ async function reloadWithState(page,state,key) {
    await visual.locator('#notesTabStories').click();
    await visual.fill('#notes','stories/transition.story/2 S');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
-   const transitionStyle=await visual.evaluate(()=>{
+   const transitionState=await visual.evaluate(()=>{
+    const editor=document.getElementById('notes'),surface=document.querySelector('.notes-editor');
+    state.notesReels='reel/transitionReel1 V';
+    state.notesStories='stories/transition.story/2 S';
+    state.activeNotesTab='stories';editor.value=state.notesStories;
+    renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
     switchNotesTab('reels');
-    const surface=document.querySelector('.notes-editor'),editor=document.getElementById('notes');
-    return {active:surface.classList.contains('notes-switching'),blur:getComputedStyle(editor).filter,
-      shade:getComputedStyle(surface,'::after').backgroundColor,content:editor.value,
+    const frame=document.querySelector('.notes-field');
+    return {active:surface.classList.contains('notes-switching'),
+      innerFilter:getComputedStyle(editor).filter,frameFilter:getComputedStyle(frame).filter,
+      frameBorder:getComputedStyle(frame).borderTopWidth,
+      shade:getComputedStyle(frame,'::after').backgroundColor,
+      shadeOpacity:getComputedStyle(frame,'::after').opacity,
+      content:editor.value,
       copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
-   assert.equal(transitionStyle.active,true);
-   assert.equal(transitionStyle.blur,'blur(12px)');
-   assert.equal(transitionStyle.shade,'rgba(0, 0, 0, 0.1)');
-   assert.equal(transitionStyle.content,'reel/transitionReel1 V');
-   assert.deepEqual(transitionStyle.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
+   assert.equal(transitionState.active,true);
+   assert.equal(transitionState.innerFilter,'blur(12px)');
+   assert.equal(transitionState.frameFilter,'none');
+   assert.equal(transitionState.frameBorder,'2px');
+   assert.equal(transitionState.shade,'rgba(0, 0, 0, 0.1)');
+   assert.equal(transitionState.shadeOpacity,'1');
+   assert.equal(transitionState.content,'reel/transitionReel1 V');
+   assert.deepEqual(transitionState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForTimeout(160);
    assert.equal(await visual.locator('.notes-editor').evaluate(el=>el.classList.contains('notes-switching')),false);
-   }
-   if(edition==='tr') {
-    const frameState=await visual.evaluate(()=>{
-     switchNotesTab('reels');
-     const frame=document.querySelector('.notes-field'),editor=document.getElementById('notes');
-     return {active:document.querySelector('.notes-editor').classList.contains('notes-switching'),
-      frameFilter:getComputedStyle(frame).filter,
-      frameBorder:getComputedStyle(frame).borderTopWidth,
-      innerFilter:getComputedStyle(editor).filter,
-      shade:getComputedStyle(frame,'::after').backgroundColor,
-      shadeOpacity:getComputedStyle(frame,'::after').opacity};
-    });
-    assert.equal(frameState.active,true);
-    assert.equal(frameState.frameFilter,'none');
-    assert.equal(frameState.frameBorder,'2px');
-    assert.equal(frameState.innerFilter,'blur(12px)');
-    assert.equal(frameState.shade,'rgba(0, 0, 0, 0.1)');
-    assert.equal(frameState.shadeOpacity,'1');
-    await visual.waitForTimeout(160);
-   }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
    await visual.fill('#notes',tagged);
