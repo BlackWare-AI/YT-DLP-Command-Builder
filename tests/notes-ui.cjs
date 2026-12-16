@@ -278,6 +278,7 @@ async function reloadWithState(page,state,key) {
    assert.deepEqual(transitionState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForTimeout(160);
    assert.equal(await visual.locator('.notes-editor').evaluate(el=>el.classList.contains('notes-switching')),false);
+   }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
    await visual.fill('#notes',tagged);
