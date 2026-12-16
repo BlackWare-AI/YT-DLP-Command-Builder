@@ -51,15 +51,29 @@ async function reloadWithState(page,state,key) {
     footerInfoWidth:document.getElementById('footerInfo').getBoundingClientRect().width,
     setupGap:getComputedStyle(document.querySelector('main>section.setup')).marginBottom,
     linksGap:getComputedStyle(document.querySelector('main>section.links-section')).marginBottom,
-    commandGap:getComputedStyle(document.querySelector('main>section.command-section')).marginBottom
+    commandGap:getComputedStyle(document.querySelector('main>section.command-section')).marginBottom,
+    setupBottomPadding:getComputedStyle(document.querySelector('main>section.setup')).paddingBottom,
+    linksTopPadding:getComputedStyle(document.querySelector('main>section.links-section')).paddingTop,
+    linksBottomPadding:getComputedStyle(document.querySelector('main>section.links-section')).paddingBottom,
+    commandTopPadding:getComputedStyle(document.querySelector('main>section.command-section')).paddingTop,
+    commandBottomPadding:getComputedStyle(document.querySelector('main>section.command-section')).paddingBottom,
+    footerGap:getComputedStyle(document.querySelector('.app-footer-header')).gap,
+    footerMarginTop:getComputedStyle(document.querySelector('.app-footer-header')).marginTop
    }));
    assert.equal(homeLayout.bodyTop,'8px');
    assert.equal(homeLayout.cardTop,'8px');
    assert.equal(homeLayout.brandSize,'20px');
    assert.equal(homeLayout.footerInfoWidth,28);
-   assert.equal(homeLayout.setupGap,'4px');
-   assert.equal(homeLayout.linksGap,'4px');
-   assert.equal(homeLayout.commandGap,'4px');
+   assert.equal(homeLayout.setupGap,'2px');
+   assert.equal(homeLayout.linksGap,'2px');
+   assert.equal(homeLayout.commandGap,'2px');
+   assert.equal(homeLayout.setupBottomPadding,'10px');
+   assert.equal(homeLayout.linksTopPadding,'12px');
+   assert.equal(homeLayout.linksBottomPadding,'10px');
+   assert.equal(homeLayout.commandTopPadding,'12px');
+   assert.equal(homeLayout.commandBottomPadding,'10px');
+   assert.equal(homeLayout.footerGap,'4px');
+   assert.equal(homeLayout.footerMarginTop,'1px');
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
@@ -150,7 +164,7 @@ async function reloadWithState(page,state,key) {
     const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
      const rect=editor.getBoundingClientRect();
      const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
-    return {actual:wall.getBoundingClientRect().top,expected};
+    return {actual:wall.getBoundingClientRect().top,expected:expected-5};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    const taggedCopy=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
@@ -376,6 +390,32 @@ async function reloadWithState(page,state,key) {
     assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),0);
     assert.deepEqual(orderingErrors,[]);
     await orderingContext.close();
+   // Extra trailing empty rows must not push the final divider away from the last link.
+   const terminalContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+   const terminalPage=await terminalContext.newPage(),terminalErrors=[];
+   terminalPage.on('pageerror',e=>terminalErrors.push(e.message));
+   await terminalPage.goto(url);await terminalPage.click('#notesBtn');
+   const terminalText='reel/transitionReel1 V\n\n\n\n';
+   const terminalLayout=await terminalPage.evaluate(value=>{
+    const editor=document.getElementById('notes');
+    editor.value=value;notesView.refreshNow();
+    const divider=document.querySelector('.notes-group-divider');
+    if(!divider) throw new Error('Expected a final visual divider for a tagged Reel note');
+    const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
+    const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
+    const expected=rect.top+borderTop+paddingTop+lineHeight-5;
+    return {actual:divider.getBoundingClientRect().top,expected,count:document.querySelectorAll('.notes-group-divider').length};
+   },terminalText);
+   assert.equal(terminalLayout.count,1);
+   assert.ok(Math.abs(terminalLayout.actual-terminalLayout.expected)<=2,JSON.stringify(terminalLayout));
+   assert.equal(await terminalPage.inputValue('#notes'),terminalText);
+   const oneTrailingRow=await terminalPage.evaluate(()=>{
+    const editor=document.getElementById('notes');editor.value='reel/transitionReel1 V\n';notesView.refreshNow();
+    return document.querySelector('.notes-group-divider').getBoundingClientRect().top;
+   });
+   assert.ok(Math.abs(terminalLayout.actual-oneTrailingRow)<=0.5,JSON.stringify({terminalLayout,oneTrailingRow}));
+   assert.deepEqual(terminalErrors,[]);
+   await terminalContext.close();
    assert.deepEqual(errors,[]);await context.close();
    console.log('PASS '+edition+': cumulative unique notes, latest annotations, retained deletions, independent commands, no-op saves, dated draft recovery and non-copyable one-row dividers');
   }

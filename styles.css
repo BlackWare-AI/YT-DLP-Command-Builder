@@ -210,3 +210,11 @@ main>section.setup:first-child{padding-top:8px}
 .footer-help:not([hidden]){animation:notes-help-enter .18s ease-out}
 @media(max-width:350px){.app-footer-header .footer-brand-copy h1{font-size:18px}.app-footer-header .footer-brand-copy h1 span{font-size:12px}.footer-brand{gap:5px}}
 @media(prefers-reduced-motion:reduce){.notes-field::after,.notes-field textarea,.notes-field .notes-separator-layer,.footer-help:not([hidden]){transition:none;animation:none}}
+
+/* Further tighten the main section rhythm without changing field or card styling. */
+.setup,.links-section,.item-section,#cutSection,#frameSection,.command-section{
+  margin-bottom:2px;
+  padding-top:12px;
+  padding-bottom:10px;
+}
+.app-footer-header{gap:4px;margin-top:1px}
