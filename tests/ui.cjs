@@ -488,11 +488,10 @@ async function reloadWithState(page,state,key) {
   await fillField(splitPage,'#extraCommands',extraCommands);
   await splitPage.waitForFunction(()=>document.getElementById('output').textContent.includes('rclone sync'));
   const composedCommand=await splitPage.textContent('#output');
-  console.log('SPLIT_COMMAND_DEBUG',JSON.stringify({command:composedCommand,links:await splitPage.inputValue('#links'),settings:await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).settings)}));
   assert.ok(composedCommand.endsWith(' && '+extraCommands),'custom shell commands must follow the generated yt-dlp command');
   assert.match(composedCommand,/yt-dlp/);
   assert.ok(composedCommand.includes('pkg update && pkg upgrade -y &&\nrclone copy'));
-  assert.ok(composedCommand.includes('InstaGD" '+lineContinuation+' -P --transfers 4'));
+  assert.ok(composedCommand.includes('INSDrive" '+lineContinuation+' -P --transfers 4'));
   await splitPage.reload();
   assert.equal(await splitPage.inputValue('#extraCommands'),extraCommands);
   assert.ok((await splitPage.textContent('#output')).endsWith(' && '+extraCommands));
