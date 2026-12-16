@@ -256,6 +256,7 @@ async function reloadWithState(page,state,key) {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
    await visual.locator('#notesTabStories').click();
+   await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories');
    await visual.fill('#notes','stories/transition.story/2 S');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
    const transitionStart=await visual.evaluate(()=>{
