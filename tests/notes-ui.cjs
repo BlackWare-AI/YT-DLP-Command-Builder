@@ -189,7 +189,9 @@ async function reloadWithState(page,state,key) {
     return {actual:wall.getBoundingClientRect().top,expected:expected-8};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
-   const taggedCopy=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
+   const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
+   assert.equal(await taggedCopies.count(),2);
+   const taggedCopy=taggedCopies.first();
    await taggedCopy.waitFor({state:'visible'});
    assert.equal(await taggedCopy.evaluate(el=>el.tagName),'BUTTON');
    assert.equal((await taggedCopy.textContent()).trim(),'V');
