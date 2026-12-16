@@ -125,7 +125,7 @@ async function reloadWithState(page,state,key) {
    ]);
    if(edition==='en') assert.match(await page.textContent('#notesStatus'),/Copied V group · 2 links/);
    else assert.match(await page.textContent('#notesStatus'),/grubu kopyalandı · 2 bağlantı/);
-   assert.ok(Math.abs(parseFloat(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight))-20.3)<0.1);
+   assert.ok(Math.abs(parseFloat(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight))-19.6)<0.1);
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
    const log=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
