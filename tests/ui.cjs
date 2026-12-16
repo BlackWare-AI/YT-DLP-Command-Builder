@@ -12,6 +12,19 @@ async function fillField(page,selector,value) {
 async function fillLinkField(page,value) {
  await fillField(page,'#links',value);
 }
+async function seedStateOnNextNavigation(page,state,key) {
+ const raw=JSON.stringify(state);
+ await page.addInitScript(({raw,key})=>{
+  if(sessionStorage.getItem(key)==='1')return;
+  localStorage.setItem('builder.state',raw);
+  localStorage.setItem('builder.state.backup',raw);
+  sessionStorage.setItem(key,'1');
+ },{raw,key});
+}
+async function reloadWithState(page,state,key) {
+ await seedStateOnNextNavigation(page,state,key);
+ await page.reload();
+}
 (async()=>{
  const server=http.createServer((req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
@@ -29,17 +42,18 @@ async function fillLinkField(page,value) {
 
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});
   const previewPage=await previewContext.newPage();
-  await previewPage.goto(url);
-
   // Large command histories render in bounded pages without dropping records.
-  await previewPage.evaluate(()=>{
-   state.history=Array.from({length:125},(_,i)=>({
+  const largeHistoryState={
+   schema:3,settings:{engine:'normal',mode:'av',extraCommands:''},links:'',cuts:[],
+   history:Array.from({length:125},(_,i)=>({
     date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
     count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
-   }));
-   persist();
-  });
-  await previewPage.reload();
+   })),
+   notes:'',notesReels:'',notesStories:'',activeNotesTab:'stories',notesDailyHistory:[],
+   selection:{only:'',after:'',before:''},newLink:''
+  };
+  await seedStateOnNextNavigation(previewPage,largeHistoryState,'fixture-large-history');
+  await previewPage.goto(url);
   await previewPage.click('#historyBtn');
   assert.equal(await previewPage.locator('.history-item').count(),50);
   assert.equal(await previewPage.locator('#historyMore').count(),1);
@@ -61,6 +75,12 @@ async function fillLinkField(page,value) {
 
   const removalContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const removal=await removalContext.newPage();
+  await seedStateOnNextNavigation(removal,{
+   schema:3,settings:{engine:'normal',mode:'av',extraCommands:''},links:'',cuts:[],history:[],
+   notes:'stories/saved.notes/999 V',notesReels:'',notesStories:'stories/saved.notes/999 V',
+   activeNotesTab:'stories',notesDailyHistory:[{date:'2026-10-28',notes:'stories/archive/998 S'}],
+   selection:{only:'',after:'',before:''},newLink:''
+  },'fixture-removal-state');
   await removal.goto(url);
   for(const width of [320,390,650]) {
     await removal.setViewportSize({width,height:844});
@@ -68,15 +88,6 @@ async function fillLinkField(page,value) {
     assert.deepEqual(preview,{top:0,fits:true,overflow:'hidden'});
   }
   await removal.setViewportSize({width:390,height:844});
-  await removal.evaluate(()=>{
-    state.notesReels='';
-    state.notesStories='stories/saved.notes/999 V';
-    state.notes='stories/saved.notes/999 V';
-    state.activeNotesTab='stories';
-    state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];
-    persist();
-  });
-  await removal.reload();
   await fillLinkField(removal,'stories/example/123/\nreel/ABC/\np/POST/\nhttps://instagram.com/stories/example/123?utm_source=x');
   assert.equal(await removal.locator('#linkList .link-row').count(),3);
   await removal.locator('#linkList .link-row button').first().tap();
@@ -186,30 +197,25 @@ async function fillLinkField(page,value) {
   assert.equal(await page.evaluate(()=>window.handleBack()),true);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'false');
-  const stateBeforeExportFixture=await page.evaluate(()=>localStorage.getItem('builder.state'));
-  await page.evaluate(()=>{
-    state.history=[];
-    state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
-    state.notesReels='';
-    state.notesStories='stories/current.export/888 S';
-    state.notes='stories/current.export/888 S';
-    persist();
-  });
-  await page.reload();
+  const stateBeforeExportFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const exportFixture=JSON.parse(JSON.stringify(stateBeforeExportFixture));
+  exportFixture.history=[];
+  exportFixture.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
+  exportFixture.notesReels='';
+  exportFixture.notesStories='stories/current.export/888 S';
+  exportFixture.notes='stories/current.export/888 S';
+  await reloadWithState(page,exportFixture,'fixture-history-export');
   const exportedFixture=await page.evaluate(()=>allHistoryText());
   assert.match(exportedFixture,/stories\/archived.export\/777 V1s/);
   assert.match(exportedFixture,/stories\/current.export\/888 S/);
   assert.match(exportedFixture,/İŞLEM GEÇMİŞİ/);
   assert.equal(await page.textContent('#export'),'');
-  await page.evaluate(raw=>{Object.assign(state,JSON.parse(raw));persist();},stateBeforeExportFixture);
-  await page.reload();
-  const stateBeforeHistoryFixture=await page.evaluate(()=>localStorage.getItem('builder.state'));
-  await page.evaluate(()=>{
-    const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
-    state.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
-    persist();
-  });
-  await page.reload();
+  await reloadWithState(page,stateBeforeExportFixture,'fixture-history-export-restore');
+  const stateBeforeHistoryFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
+  const historyFixture=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
+  historyFixture.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
+  await reloadWithState(page,historyFixture,'fixture-history-groups');
   await page.click('#historyBtn');
   assert.equal(await page.locator('.history-day').count(),2);
   assert.equal(await page.locator('#close').count(),0);
@@ -267,8 +273,7 @@ async function fillLinkField(page,value) {
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.locator('#historyPanel').screenshot({path:path.join(root,'test-results/history-card-116-tr.png')});
   await page.click('#historyBtn');
-  await page.evaluate(raw=>{Object.assign(state,JSON.parse(raw));persist();},stateBeforeHistoryFixture);
-  await page.reload();
+  await reloadWithState(page,stateBeforeHistoryFixture,'fixture-history-groups-restore');
 
   const cardSizes=await page.evaluate(()=>({engine:document.querySelector('#engines button').getBoundingClientRect().height,modes:Array.from(document.querySelectorAll('#modes button')).map(b=>b.getBoundingClientRect().height)}));
   assert.ok(cardSizes.modes.every(h=>Math.abs(h-cardSizes.engine)<1));
