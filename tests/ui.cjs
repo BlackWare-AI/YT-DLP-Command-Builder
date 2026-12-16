@@ -431,7 +431,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V');
   await fillField(splitPage,'#notes','reel/legacy.reel V\nreel/new.clip V4S');
   await splitPage.click('#notesTabStories');
-  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
+  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
   await splitPage.click('#notesClose');
@@ -441,7 +441,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
   let splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
   assert.equal(splitState.notesReels,'reel/legacy.reel V\nreel/new.clip V4S');
-  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
+  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   assert.equal(splitState.activeNotesTab,'reels');
   assert.ok(splitState.notes.includes('reel/legacy.reel'));
   assert.ok(splitState.notes.includes('stories/legacy.story'));
