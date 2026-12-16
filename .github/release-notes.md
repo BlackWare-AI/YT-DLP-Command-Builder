@@ -1,19 +1,10 @@
 ### Türkçe
-- Link Notları yazarken otomatik kayıt işlemi artık kısa bir aralıkta birleştirilir; metin anında güncellenmeye devam ederken her karakterde tam kayıt yapılmaz. Sayaç ve görsel bağlantı katmanı hesaplamaları da toplu çalıştırılarak yazma akıcılığı iyileştirildi.
-- “Kaydediliyor / Kaydedildi” durumu ve bilgi düğmesi, Link Notları başlığının sağına taşındı; düzenleme alanına daha fazla dikey yer bırakıldı.
-- Bağlantı grubu ayraçlarında “bağlantı” metni kaldırıldı; varsa yalnızca sayısal adet gösterilir. Reels–Stories ayracı ise bağlantı adedi olmadan tek ve düz çizgi olarak kalır.
-- Link Notları tüm `reel/` bağlantılarını, notun neresine eklenirse eklensin, Stories bağlantılarının üstünde tutar. Format/kategori etiketleri bağlantı satırında korunur.
-- Reels bağlantısı yazılırken satır tamamlandığında otomatik olarak üst bölüme taşınır; yapıştırma ve pencereyi kapatma sırasında da sıralama uygulanır.
-- Elle yazılan kullanıcı adlarına otomatik `stories/` öneki eklenmez; panodan profil bağlantısı yapıştırma kısayolu korunur.
-- Otomatik kayıt, bağlantı sayacı, görsel etiketler, günlük kayıtlar ve mevcut yedek biçimi korunur.
-- Sürüm 1.2.4 / versionCode 27.
+- Link Notları artık iki bağımsız bölüme ayrıldı: Stories ve Reel. Alt araç çubuğundaki seçici, kısa ve animasyonlu bir geçişle bölümler arasında geçiş yapar; mevcut silme ve yapıştırma simgeleri yerinde ve tasarımları korunur.
+- Eski tek parça Link Notları kaydı ilk açılışta bağlantı türüne göre otomatik olarak Stories ve Reel alanlarına taşınır. Mevcut URL'ler, biçim etiketleri ve metin notları korunur; her bölüm ayrı kaydedilir ve son seçili bölüm hatırlanır.
+- Silme ve pano yapıştırma yalnızca seçili bölümü etkiler. Not Günlüğü iki bölümün bağlantılarını birlikte arşivlemeye devam eder.
+- Gelişmiş ayarlara, mevcut dosyaları atla seçeneğinin altına kalıcı Ek komutlar alanı eklendi. Girilen komut, oluşturulan yt-dlp komutunun sonuna ` && ` ile bağlanır; birden çok Termux komutu ve satır sonları korunur.
+- Türkçe uygulama sürümü 1.2.5 / versionCode 28.
 
 ### English
-- Link Notes autosave now coalesces writes over a short interval. Text still updates immediately, while full persistence is no longer performed for every keystroke. Counter and visual-link overlay calculations are also batched to improve typing responsiveness.
-- The “Saving / Saved” status and information button now sit beside the Link Notes heading, leaving more vertical room for the editor.
-- Link-group dividers no longer append the word “links”; when a count is shown, it is numeric only. The Reels/Stories boundary remains a single solid line with no count.
-- Link Notes keeps every `reel/` link above Stories links, regardless of where it is entered. Format/category annotations remain attached to their link rows.
-- A completed Reels URL moves to the upper section while typing; sorting also runs after paste and when the notes panel closes.
-- Manually typed usernames no longer receive an automatic `stories/` prefix; the clipboard profile shortcut remains available.
-- Preserved autosave, link count, visual tags, daily archive and the existing backup format.
-- Version 1.2.4 / versionCode 27.
+- No English-edition UI or command behavior changes in this release. The English APK is rebuilt only to keep both distributable APKs on the same version number.
+- Version 1.2.5 / versionCode 28.
