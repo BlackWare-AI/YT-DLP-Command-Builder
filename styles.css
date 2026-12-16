@@ -185,7 +185,7 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 .notes-editor.notes-switching .notes-field::after{opacity:1}
 .notes-editor>.notes-clear-button,.notes-editor>.paste-button,.notes-editor>.notes-tabs{z-index:7}
 .notes-field textarea,.notes-field .notes-separator-layer{transition:filter .13s ease-out}
-.notes-editor.notes-switching .notes-field textarea,.notes-editor.notes-switching .notes-field .notes-separator-layer{filter:blur(12px)}
+.notes-editor.notes-switching textarea,.notes-editor.notes-switching .notes-separator-layer{filter:blur(12px)}
 .notes-tag-copy{position:absolute;display:grid;place-items:center;width:16px;height:16px;min-height:16px;padding:1px;border:0;border-radius:4px;background:transparent;color:#c9c9c9;pointer-events:auto;touch-action:manipulation;cursor:pointer;z-index:2}
 .notes-tag-copy svg{display:block;width:13px;height:13px}
 .notes-tag-copy:focus-visible{outline:1px solid #aaa;outline-offset:1px}
