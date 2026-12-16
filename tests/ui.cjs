@@ -642,6 +642,7 @@ async function reloadWithState(page,state,key) {
   await fillField(page,'#notes','https://instagram.com/stories/melisay/1 V\nhttps://instagram.com/stories/angie/2 V1s\nhttps://instagram.com/stories/berrocks/3 V\nhttps://instagram.com/stories/dalymarithe/4 V1s');
   await page.click('#notesClose');
   assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\n\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s');
+  await page.waitForFunction(()=>document.getElementById('notesCount').textContent==='4 bağlantı');
   assert.equal(await page.textContent('#notesCount'),'4 bağlantı');
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),false);
