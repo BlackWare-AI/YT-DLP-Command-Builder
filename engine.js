@@ -310,7 +310,7 @@
     return groups;
   }
   function parseInstagramUrls(text, skipInvalid, normalizeBare) {
-    const urls = [];
+    const urls = [], seen = new Set();
     const source = expandInstagramUrls(normalizeBare ? normalizeBareUsernames(String(text)) : String(text));
     // Stop at the next scheme, including when share links have no separator.
     const parts = source.match(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"“”])+/gi) || [];
@@ -324,7 +324,7 @@
         u.pathname = u.pathname.replace(/\/+$/, '');
         if (!/^\/(?:stories\/[\w.]+(?:\/\d+)?|(?:reel|p|tv)\/[\w-]+)$/.test(u.pathname) && collectionKind(u.href) !== 'profile')
           throw Error('Instagram içerik bağlantısı girin (Story, Reels, gönderi veya TV).');
-        if (!urls.includes(u.href)) urls.push(u.href);
+        if (!seen.has(u.href)) { seen.add(u.href); urls.push(u.href); }
       } catch (e) {
         if (!skipInvalid) throw Error(e.message || 'Geçersiz bağlantı.');
       }
