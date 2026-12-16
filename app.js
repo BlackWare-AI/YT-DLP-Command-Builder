@@ -39,10 +39,12 @@ function splitLegacyLinkNotes(text) {
   let active='stories';
   for(const line of normalized.split(/\r?\n/)) {
     let detected=null;
-    for(const url of Builder.parseNoteUrls(line,true)) {
+    const compactRoute=line.match(/^\\s*(?:https?:\\/\\/(?:www\\.)?instagram\\.com\\/)?(stories|reels?|p|tv)\\//i);
+    if(compactRoute) detected=compactRoute[1].toLowerCase()==='stories' ? 'stories' : 'reels';
+    else for(const url of Builder.parseNoteUrls(line,true)) {
       const path=new URL(url).pathname.toLowerCase();
       if(path.startsWith('/stories/')) detected='stories';
-      else if(path.startsWith('/reel/') || path.startsWith('/p/') || path.startsWith('/tv/')) detected='reels';
+      else if(path.startsWith('/reel/') || path.startsWith('/reels/') || path.startsWith('/p/') || path.startsWith('/tv/')) detected='reels';
     }
     if(detected) active=detected;
     grouped[active].push(line);
