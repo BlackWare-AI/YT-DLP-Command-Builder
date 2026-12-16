@@ -46,20 +46,20 @@ jobs:
       - name: Build APK, instrumentation APK and lint
         run: gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --no-daemon
       - name: Name APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk YT-DLP-Command-Builder-1.2.4-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk YT-DLP-Command-Builder-1.2.5-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: YT-DLP-Command-Builder-1.2.4-debug
-          path: YT-DLP-Command-Builder-1.2.4-debug.apk
+          name: YT-DLP-Command-Builder-1.2.5-debug
+          path: YT-DLP-Command-Builder-1.2.5-debug.apk
           if-no-files-found: error
       - name: Build and lint the separate English APK
         run: |
           gradle :app:assembleDebug :app:lintDebug -PappLanguage=en --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk YT-DLP-Command-Builder-1.2.4-EN-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk YT-DLP-Command-Builder-1.2.5-EN-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: YT-DLP-Command-Builder-1.2.4-EN-debug
-          path: YT-DLP-Command-Builder-1.2.4-EN-debug.apk
+          name: YT-DLP-Command-Builder-1.2.5-EN-debug
+          path: YT-DLP-Command-Builder-1.2.5-EN-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
@@ -67,9 +67,11 @@ jobs:
           name: android-check-reports
           path: app/build/reports/
   device-smoke:
+    needs: build
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         api: [29, 35]
     steps:
@@ -135,6 +137,7 @@ jobs:
           python-version: '3.12'
       - name: Install test tools
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           npm install --no-save --ignore-scripts playwright@1.58.2
           npx playwright install --with-deps chromium
           python -m pip install yt-dlp==2026.10.21
