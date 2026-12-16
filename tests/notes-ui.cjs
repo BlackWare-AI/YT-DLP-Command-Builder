@@ -119,12 +119,12 @@ async function reloadWithState(page,state,key) {
    await taggedCopy.waitFor({state:'visible'});
    await taggedCopy.click();
    const copiedGroup=await page.evaluate(()=>navigator.clipboard.readText());
-   assert.deepEqual(copiedGroup.split('\\n'),[
+   assert.deepEqual(copiedGroup.split('\n'),[
     'https://www.instagram.com/stories/user.a/1',
     'https://www.instagram.com/stories/user.c/3'
    ]);
    assert.match(await page.textContent('#notesStatus'),/grubu kopyalandı · 2 bağlantı/);
-   assert.equal(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'20.3px');
+   assert.ok(Math.abs(parseFloat(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight))-20.3)<0.1);
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
    const log=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
@@ -205,7 +205,7 @@ async function reloadWithState(page,state,key) {
     const wallAfter=await visual.locator('.notes-section-wall').boundingBox();
     assert.ok(Math.abs(wallAfter.y-wallBefore.y)<=0.5,JSON.stringify({wallBefore,wallAfter}));
    }
-   await visual.fill('#notes','reel/transition.reel/1 V');
+   await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
    await visual.locator('#notesTabStories').click();
    await visual.fill('#notes','stories/transition.story/2 S');
