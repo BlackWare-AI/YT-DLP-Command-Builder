@@ -165,3 +165,11 @@ html[lang="tr"] .notes-tabs button{position:relative;z-index:1;flex:1;min-width:
 html[lang="tr"] .notes-tabs button[aria-selected="true"]{color:#f2f2f2}
 html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-size:12px;line-height:1.5;resize:vertical}
 @media(prefers-reduced-motion:reduce){html[lang="tr"] .notes-tabs::before{transition:none}}
+
+
+/* Compact engine selector visibility control. */
+.engine-visibility-toggle{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;min-height:30px;padding:5px;border-color:#303030;border-radius:9px;background:#090909;color:#999}
+.engine-visibility-toggle svg{display:block;width:18px;height:18px}
+.engine-visibility-toggle[aria-pressed="true"]{color:#eee;border-color:#555}
+.setup.engine-hidden .section-top:first-child{margin-bottom:0}
+.setup.engine-hidden .section-top.second{margin-top:16px}

@@ -13,6 +13,7 @@ function validState(v) {
     (v.notesStories===undefined || typeof v.notesStories==='string') &&
     (v.activeNotesTab===undefined || ['stories','reels'].includes(v.activeNotesTab)) &&
     (v.settings.extraCommands===undefined || typeof v.settings.extraCommands==='string') &&
+    (v.settings.engineCardHidden===undefined || typeof v.settings.engineCardHidden==='boolean') &&
     (v.newLink===undefined || typeof v.newLink==='string');
 }
 function migrateStateSchema(value) {
@@ -151,6 +152,18 @@ function flushPreview() {
   if(!previewTimer) return;
   clearTimeout(previewTimer);previewTimer=0;preview();
 }
+function renderEngineCardVisibility() {
+  const hidden=Boolean(state.settings.engineCardHidden);
+  $('engines').hidden=hidden;
+  $('engines').closest('.setup').classList.toggle('engine-hidden',hidden);
+  const button=$('engineVisibilityToggle');
+  button.setAttribute('aria-pressed',String(hidden));
+  button.setAttribute('aria-label',hidden ? 'Motor kartını göster' : 'Motor kartını gizle');
+  button.title=hidden ? 'Motor kartını göster' : 'Motor kartını gizle';
+  button.innerHTML=hidden
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11.7 11.7 0 0 1 12 5c5.2 0 8.8 4.8 9.5 6-.3.5-1.2 1.8-2.8 3.1M6.2 6.2C3.9 7.7 2.7 10 2.5 11c.7 1.2 4.3 6 9.5 6 1 0 1.9-.2 2.7-.5"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="2.5"/></svg>';
+}
 function renderButtons() {
   for (const [id,key] of [['engines','engine'],['modes','mode']]) {
     for (const b of $(id).querySelectorAll('button[data-value]')) {
@@ -262,7 +275,7 @@ function hydrate() {
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
-  renderButtons(); renderCuts(); renderNotesCount(true); preview();
+  renderButtons(); renderEngineCardVisibility(); renderCuts(); renderNotesCount(true); preview();
 }
 async function copyText(text) {
   if (native) { if (!native.copy(text)) throw Error('Pano işlemi başarısız.'); }
@@ -398,6 +411,7 @@ function showHistoryPanel(panel) {
 for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands']) {
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); schedulePreview(); };
 }
+$('engineVisibilityToggle').onclick=()=>{ state.settings.engineCardHidden=!state.settings.engineCardHidden; if(!save()) state.settings.engineCardHidden=!state.settings.engineCardHidden; renderEngineCardVisibility(); };
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
   const b=e.target.closest('button[data-value]'); if (!b) return;
   state.settings[key]=b.dataset.value; save(); renderButtons(); preview();
@@ -689,7 +703,7 @@ $('notesInfo').onclick=()=>setNotesHelp($('notesHelp').hidden);
 function switchNotesTab(tab) {
   if(!['stories','reels'].includes(tab) || tab===state.activeNotesTab) return;
   cleanNoteUrls();
-  if(!flushNotesDailyLog()) return;
+  if(!flushScheduledSave()) return;
   const previous=state.activeNotesTab;
   state.activeNotesTab=tab;
   $('notes').value=state[activeNotesField()] || '';

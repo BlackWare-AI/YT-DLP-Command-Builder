@@ -306,6 +306,19 @@ async function reloadWithState(page,state,key) {
 
   const cardSizes=await page.evaluate(()=>({engine:document.querySelector('#engines button').getBoundingClientRect().height,modes:Array.from(document.querySelectorAll('#modes button')).map(b=>b.getBoundingClientRect().height)}));
   assert.ok(cardSizes.modes.every(h=>Math.abs(h-cardSizes.engine)<1));
+  const setupHeightBefore=await page.locator('.setup').evaluate(el=>el.getBoundingClientRect().height);
+  await page.click('#engineVisibilityToggle');
+  assert.equal(await page.locator('#engines').isVisible(),false);
+  assert.equal(await page.locator('.setup h2').first().textContent(),'Motor seç');
+  assert.equal(await page.locator('.setup .tag').first().textContent(),'Çevrimdışı');
+  assert.equal(await page.getAttribute('#engineVisibilityToggle','aria-pressed'),'true');
+  const setupHeightHidden=await page.locator('.setup').evaluate(el=>el.getBoundingClientRect().height);
+  assert.ok(setupHeightHidden<setupHeightBefore,'hiding the engine card must collapse its layout space');
+  await page.reload();
+  assert.equal(await page.locator('#engines').isVisible(),false,'engine card visibility preference must persist');
+  await page.click('#engineVisibilityToggle');
+  assert.equal(await page.locator('#engines').isVisible(),true);
+  assert.equal(await page.getAttribute('#engineVisibilityToggle','aria-pressed'),'false');
   const markers=await page.evaluate(()=>['#engines button.active','#modes button.active'].map(selector=>{
     const s=getComputedStyle(document.querySelector(selector),'::after');
     return {content:s.content,width:s.width,height:s.height,color:s.backgroundColor};
