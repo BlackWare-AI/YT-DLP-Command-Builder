@@ -738,7 +738,7 @@ function switchNotesTab(tab) {
   if(!save()) {
     state.activeNotesTab=previous;
     editor.value=state[activeNotesField()] || '';
-    renderNotesTabs();renderNotesCount(true);
+    renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
     $('notesStatus').textContent=$('status').textContent;
   }
   clearTimeout(notesSwitchTimer);
