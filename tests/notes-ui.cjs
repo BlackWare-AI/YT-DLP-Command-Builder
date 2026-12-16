@@ -151,16 +151,14 @@ async function reloadWithState(page,state,key) {
    // Simulate durable drafts left by a killed process before the debounce fired.
    await page.evaluate(()=>{
     const saved=JSON.parse(localStorage.getItem('builder.state'));
-    saved.notes='stories/late.user/9 S';saved.notesDraftDate='2026-10-28';
+    saved.notes='stories/late.user/9 S';saved.notesStories='stories/late.user/9 S';saved.notesReels='';saved.activeNotesTab='stories';saved.notesDraftDate='2026-10-28';
     const raw=JSON.stringify(saved);
     localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
    });
    // A new document reads the persisted draft; the old document cannot run a pagehide flush.
    const recovered=await context.newPage();await recovered.clock.install({time:new Date('2026-10-29T12:10:00+03:00')});
    await recovered.goto(url);
-   const recoveredSnapshot=await recovered.evaluate(()=>({state:JSON.parse(localStorage.getItem('builder.state')),errors:document.getElementById('notesStatus')?.textContent,settings:JSON.parse(localStorage.getItem('builder.state')).settings}));
-   console.log('NOTES_RECOVERY_DEBUG',JSON.stringify({edition,state:recoveredSnapshot}));
-   const recoveredLogs=recoveredSnapshot.state.notesDailyHistory;
+   const recoveredLogs=await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory);
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-28').notes,/late.user\/9 S/);
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-29').notes,/late.user\/9 S/);
    assert.equal(recoveredLogs.filter(r=>r.date==='2026-10-29').length,1);
