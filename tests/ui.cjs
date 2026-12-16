@@ -461,12 +461,15 @@ async function reloadWithState(page,state,key) {
   assert.ok(tabLayout.clear.right<tabLayout.tabs.left&&tabLayout.tabs.right<tabLayout.paste.left,'Stories/Reel selector must sit between the original trash and paste controls');
   await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacy.reel V');
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V');
   await fillField(splitPage,'#notes','reel/legacy.reel V\nreel/new.clip V4S');
   await splitPage.click('#notesTabStories');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacy.reel V\nreel/new.clip V4S');
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
   await splitPage.click('#notesClose');
   await splitPage.reload();
@@ -487,10 +490,12 @@ async function reloadWithState(page,state,key) {
   assert.equal(splitState.notesReels,'');
   assert.ok(splitState.notesStories.includes('stories/new.story'));
   await splitPage.click('#notesTabStories');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories');
   await splitPage.evaluate(()=>navigator.clipboard.writeText('https://instagram.com/stories/pasted.only/789'));
   await splitPage.click('#notesPaste');
   await splitPage.waitForFunction(()=>document.getElementById('notes').value.includes('stories/pasted.only/789'));
   await splitPage.click('#notesTabReels');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='');
   assert.equal(await splitPage.inputValue('#notes'),'');
   await splitPage.click('#notesClose');
   // The advanced setting is appended after the generated command without flattening shell continuations.
