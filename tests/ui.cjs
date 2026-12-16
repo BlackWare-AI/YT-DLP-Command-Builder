@@ -78,7 +78,7 @@ async function fillLinkField(page,value) {
     saved.notes='stories/saved.notes/999 V';
     saved.activeNotesTab='stories';
     saved.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];
-    localStorage.setItem('builder.state',JSON.stringify(saved));
+    const raw=JSON.stringify(saved);localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
   });
   await removal.reload();
   await fillLinkField(removal,'stories/example/123/\nreel/ABC/\np/POST/\nhttps://instagram.com/stories/example/123?utm_source=x');
@@ -198,7 +198,7 @@ async function fillLinkField(page,value) {
     saved.notesReels='';
     saved.notesStories='stories/current.export/888 S';
     saved.notes='stories/current.export/888 S';
-    localStorage.setItem('builder.state',JSON.stringify(saved));
+    const raw=JSON.stringify(saved);localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
   });
   await page.reload();
   const exportedFixture=await page.evaluate(()=>allHistoryText());
@@ -206,14 +206,14 @@ async function fillLinkField(page,value) {
   assert.match(exportedFixture,/stories\/current.export\/888 S/);
   assert.match(exportedFixture,/İŞLEM GEÇMİŞİ/);
   assert.equal(await page.textContent('#export'),'');
-  await page.evaluate(raw=>localStorage.setItem('builder.state',raw),stateBeforeExportFixture);
+  await page.evaluate(raw=>{localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);},stateBeforeExportFixture);
   await page.reload();
   const stateBeforeHistoryFixture=await page.evaluate(()=>localStorage.getItem('builder.state'));
   await page.evaluate(()=>{
     const saved=JSON.parse(localStorage.getItem('builder.state'));
     const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
     saved.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
-    localStorage.setItem('builder.state',JSON.stringify(saved));
+    const raw=JSON.stringify(saved);localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
   });
   await page.reload();
   await page.click('#historyBtn');
@@ -273,7 +273,7 @@ async function fillLinkField(page,value) {
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.locator('#historyPanel').screenshot({path:path.join(root,'test-results/history-card-116-tr.png')});
   await page.click('#historyBtn');
-  await page.evaluate(raw=>localStorage.setItem('builder.state',raw),stateBeforeHistoryFixture);
+  await page.evaluate(raw=>{localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);},stateBeforeHistoryFixture);
   await page.reload();
 
   const cardSizes=await page.evaluate(()=>({engine:document.querySelector('#engines button').getBoundingClientRect().height,modes:Array.from(document.querySelectorAll('#modes button')).map(b=>b.getBoundingClientRect().height)}));
