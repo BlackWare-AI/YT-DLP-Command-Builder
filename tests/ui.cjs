@@ -39,29 +39,30 @@ async function reloadWithState(page,state,key) {
  try{
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
+  await page.waitForFunction(()=>Boolean(localStorage.getItem('builder.state')));
+  const fixtureBaseState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
 
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});
   const previewPage=await previewContext.newPage();
+  const previewErrors=[];previewPage.on('pageerror',e=>previewErrors.push(e.message));
   // Large command histories render in bounded pages without dropping records.
-  const largeHistoryState={
-   schema:3,settings:{engine:'normal',mode:'av',extraCommands:''},links:'',cuts:[],
-   history:Array.from({length:125},(_,i)=>({
-    date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
-    count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
-   })),
-   notes:'',notesReels:'',notesStories:'',activeNotesTab:'stories',notesDailyHistory:[],
-   selection:{only:'',after:'',before:''},newLink:''
-  };
+  const largeHistoryState=JSON.parse(JSON.stringify(fixtureBaseState));
+  largeHistoryState.history=Array.from({length:125},(_,i)=>({
+   date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
+   count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
+  }));
   await seedStateOnNextNavigation(previewPage,largeHistoryState,'fixture-large-history');
   await previewPage.goto(url);
   await previewPage.click('#historyBtn');
   const historyDebug=await previewPage.evaluate(()=>{
    const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
+   const button=document.getElementById('historyBtn');
    return {url:location.href,primary:read('builder.state')?.history?.length,backup:read('builder.state.backup')?.history?.length,
-    primarySchema:read('builder.state')?.schema,backupSchema:read('builder.state.backup')?.schema,
-    panelHidden:document.getElementById('historyPanel').hidden,historyText:document.getElementById('history').textContent.slice(0,120)};
+    panelHidden:document.getElementById('historyPanel').hidden,historyButtonHandler:typeof button.onclick,
+    historyExpanded:button.getAttribute('aria-expanded'),status:document.getElementById('status').textContent,
+    historyText:document.getElementById('history').textContent.slice(0,120)};
   });
-  console.log('HISTORY_FIXTURE_DEBUG',JSON.stringify(historyDebug));
+  console.log('HISTORY_FIXTURE_DEBUG',JSON.stringify({...historyDebug,pageErrors:previewErrors}));
   assert.equal(await previewPage.locator('.history-item').count(),50);
   assert.equal(await previewPage.locator('#historyMore').count(),1);
   await previewPage.click('#historyMore');
