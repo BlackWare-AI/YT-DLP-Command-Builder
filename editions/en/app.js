@@ -355,6 +355,7 @@ function renderLinks(urls) {
   const key=language+JSON.stringify(urls);if(key===renderedLinksKey)return;renderedLinksKey=key;
   $('count').textContent=linkCount(urls.length);
   $('linkList').textContent='';
+  const rows=document.createDocumentFragment();
   urls.forEach((url,i)=>{
     const u=new URL(url), parts=u.pathname.split('/').filter(Boolean);
     const row=document.createElement('div'); row.className='link-row';
@@ -366,8 +367,9 @@ function renderLinks(urls) {
     meta.append(title,link);
     const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',language==='en' ? 'Delete link '+(i+1) : 'Bağlantı '+(i+1)+' sil');
     remove.onclick=()=>{state.links=Builder.removeUrl(state.links,url);$('links').value=state.links;save();preview();};
-    row.append(index,meta,remove);$('linkList').append(row);
+    row.append(index,meta,remove);rows.append(row);
   });
+  $('linkList').append(rows);
 }
 function renderSelection(urls) {
   $('cutSection').hidden = !urls.length || !['av','video'].includes(state.settings.mode);
