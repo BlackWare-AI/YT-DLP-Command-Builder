@@ -726,19 +726,19 @@ function switchNotesTab(tab) {
   if(!flushScheduledSave()) return;
   const previous=state.activeNotesTab,editor=$('notes'),surface=editor.closest('.notes-editor');
   notesTabSwitching=true;surface.classList.add('notes-switching');
-  setTimeout(()=>{
-    state.activeNotesTab=tab;
+  state.activeNotesTab=tab;
+  editor.value=state[activeNotesField()] || '';
+  renderNotesTabs();renderNotesCount(true);
+  if(!save()) {
+    state.activeNotesTab=previous;
     editor.value=state[activeNotesField()] || '';
     renderNotesTabs();renderNotesCount(true);
-    if(!save()) {
-      state.activeNotesTab=previous;
-      editor.value=state[activeNotesField()] || '';
-      renderNotesTabs();renderNotesCount(true);
-      $('notesStatus').textContent=$('status').textContent;
-    }
+    $('notesStatus').textContent=$('status').textContent;
+  }
+  setTimeout(()=>{
     surface.classList.remove('notes-switching');
-    setTimeout(()=>{notesTabSwitching=false;},105);
-  },85);
+    setTimeout(()=>{notesTabSwitching=false;},100);
+  },55);
 }
 $('notesTabs').onclick=e=>{
   const button=e.target.closest('button[data-note-tab]');
