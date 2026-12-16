@@ -229,11 +229,11 @@ async function reloadWithState(page,state,key) {
    visualState.notesDailyHistory=[{date:'2026-10-20',notes:'Başlık burada\nstories/legacy.user/7 VS2s (açıklama)\nSerbest metin'}];
    await reloadWithState(visual,visualState,'fixture-legacy-daily-notes-'+edition);
    await visual.click('#historyBtn');await visual.click('#notesLogTab');
-   await visual.locator('.daily-note-item>summary').click();
+   await visual.locator('.daily-note-item>summary').last().click();
    assert.equal(await visual.locator('.daily-note-item pre').textContent(),'stories/legacy.user/7 VS2s');
    assert.equal(await visual.locator('.daily-note-item>summary').evaluate(el=>getComputedStyle(el,'::after').content),'none');
    const savedVisualState=await visual.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
-   assert.match(savedVisualState.notesDailyHistory[0].notes,/Serbest metin/);
+   assert.match(savedVisualState.notesDailyHistory.find(record=>record.date==='2026-10-20').notes,/Serbest metin/);
    const historyExportPromise=visual.waitForEvent('download');
    await visual.click('#historyTab');
    await visual.click('#export');
