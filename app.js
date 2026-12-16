@@ -718,6 +718,11 @@ $('notes').addEventListener('pointerup',e=>{
     saveNotes();
   }
 });
+function setFooterHelp(open) {
+  const button=$('footerInfo'),panel=$('footerHelp'),expanded=Boolean(open);
+  panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
+}
+$('footerInfo').onclick=()=>setFooterHelp($('footerHelp').hidden);
 function setNotesHelp(open) {
   const button=$('notesInfo'),panel=$('notesHelp'),expanded=Boolean(open);
   panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
