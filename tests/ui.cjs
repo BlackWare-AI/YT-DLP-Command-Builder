@@ -39,6 +39,8 @@ async function reloadWithState(page,state,key) {
  try{
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
+  // A real settings interaction creates the complete persisted state.
+  await page.click('#modes [data-value=av]');
   await page.waitForFunction(()=>Boolean(localStorage.getItem('builder.state')));
   const fixtureBaseState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
 
@@ -63,6 +65,7 @@ async function reloadWithState(page,state,key) {
     historyText:document.getElementById('history').textContent.slice(0,120)};
   });
   console.log('HISTORY_FIXTURE_DEBUG',JSON.stringify({...historyDebug,pageErrors:previewErrors}));
+  assert.deepEqual(previewErrors,[]);
   assert.equal(await previewPage.locator('.history-item').count(),50);
   assert.equal(await previewPage.locator('#historyMore').count(),1);
   await previewPage.click('#historyMore');
@@ -213,11 +216,14 @@ async function reloadWithState(page,state,key) {
   exportFixture.notesStories='stories/current.export/888 S';
   exportFixture.notes='stories/current.export/888 S';
   await reloadWithState(page,exportFixture,'fixture-history-export');
-  const exportedFixture=await page.evaluate(()=>allHistoryText());
+  await page.click('#historyBtn');
+  const exportDownloadPromise=page.waitForEvent('download');
+  await page.click('#export');
+  const exportDownload=await exportDownloadPromise;
+  const exportedFixture=fs.readFileSync(await exportDownload.path(),'utf8');
   assert.match(exportedFixture,/stories\/archived.export\/777 V1s/);
   assert.match(exportedFixture,/stories\/current.export\/888 S/);
   assert.match(exportedFixture,/İŞLEM GEÇMİŞİ/);
-  assert.equal(await page.textContent('#export'),'');
   await reloadWithState(page,stateBeforeExportFixture,'fixture-history-export-restore');
   const stateBeforeHistoryFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
   const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
