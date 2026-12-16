@@ -143,6 +143,8 @@ final class DurableStateStore {
         } catch (Exception failure) { return false; }
     } }
 
+    void flushDrafts() { drafts.flush(); }
+
     boolean saveDraft(String payload) { synchronized (LOCK) {
         if(readFailure) return false;
         Snapshot base=cached==null ? latest() : cached;

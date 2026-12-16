@@ -6,12 +6,34 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Iterator;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
-/** Small, synchronous and redundant edits tied to one complete archive generation. */
+/** Coalesced background draft writes with an atomic primary and recovery copy. */
 final class DraftStateStore {
     private final AtomicFile primary, secondary;
-    private long revision;
+    private final Object lock = new Object();
+    private final Object ioLock = new Object();
+    private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "draft-state-writer");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private Pending pending;
+    private boolean scheduled;
+    private volatile boolean writeFailed;
+    private long revision, generation;
+
+    private static final class Pending {
+        final long base, revision, generation;
+        final String envelope;
+        Pending(long base, long revision, long generation, String envelope) {
+            this.base=base; this.revision=revision; this.generation=generation; this.envelope=envelope;
+        }
+    }
+
     DraftStateStore(File directory) {
         primary=new AtomicFile(new File(directory,"builder-draft.json"));
         secondary=new AtomicFile(new File(directory,"builder-draft-backup.json"));
@@ -39,19 +61,22 @@ final class DraftStateStore {
         } catch(Exception invalid) { return null; }
     }
     String merge(long base, String full) throws Exception {
-        JSONObject a=readFile(primary), b=readFile(secondary), best=null;
-        if(a!=null) revision=Math.max(revision,a.getLong("revision"));
-        if(b!=null) revision=Math.max(revision,b.getLong("revision"));
-        if(a!=null && a.getLong("base")==base) best=a;
-        if(b!=null && b.getLong("base")==base && (best==null || b.getLong("revision")>best.getLong("revision"))) best=b;
-        if(best==null) {
-            if(a==null && b==null && (exists(primary)||exists(secondary))) throw new IllegalStateException("Unreadable draft");
-            return full;
+        flush();
+        synchronized(ioLock) {
+            JSONObject a=readFile(primary), b=readFile(secondary), best=null;
+            if(a!=null) revision=Math.max(revision,a.getLong("revision"));
+            if(b!=null) revision=Math.max(revision,b.getLong("revision"));
+            if(a!=null && a.getLong("base")==base) best=a;
+            if(b!=null && b.getLong("base")==base && (best==null || b.getLong("revision")>best.getLong("revision"))) best=b;
+            if(best==null) {
+                if(a==null && b==null && (exists(primary)||exists(secondary))) throw new IllegalStateException("Unreadable draft");
+                return full;
+            }
+            JSONObject merged=new JSONObject(full), draft=validate(best.getString("payload"));
+            Iterator<String> keys=draft.keys();
+            while(keys.hasNext()) { String key=keys.next();merged.put(key,draft.get(key)); }
+            return merged.toString();
         }
-        JSONObject merged=new JSONObject(full), draft=validate(best.getString("payload"));
-        Iterator<String> keys=draft.keys();
-        while(keys.hasNext()) { String key=keys.next();merged.put(key,draft.get(key)); }
-        return merged.toString();
     }
     private boolean exists(AtomicFile file) {
         String path=file.getBaseFile().getPath();
@@ -70,11 +95,47 @@ final class DraftStateStore {
     }
     boolean save(long base,String payload) {
         try {
-            validate(payload); long next=Math.max(System.currentTimeMillis(),revision+1);
-            String envelope=new JSONObject().put("base",base).put("revision",next).put("payload",payload).put("sha256",digest(payload)).toString();
-            if(!write(primary,envelope,next)) return false;
-            revision=next;write(secondary,envelope,next);return true;
+            validate(payload);
+            synchronized(lock) {
+                if(writeFailed) return false;
+                long next=Math.max(System.currentTimeMillis(),revision+1);
+                revision=next;
+                String envelope=new JSONObject().put("base",base).put("revision",next)
+                    .put("payload",payload).put("sha256",digest(payload)).toString();
+                pending=new Pending(base,next,generation,envelope);
+                if(!scheduled) { scheduled=true; writer.execute(this::drain); }
+                return true;
+            }
         } catch(Exception failure) { return false; }
     }
-    void clear() {primary.delete();secondary.delete();}
+    private void drain() {
+        while(true) {
+            Pending task;
+            synchronized(lock) {
+                task=pending; pending=null;
+                if(task==null) { scheduled=false; return; }
+            }
+            synchronized(ioLock) {
+                synchronized(lock) { if(task.generation!=generation) continue; }
+                if(!write(primary,task.envelope,task.revision)) {
+                    writeFailed=true;
+                    synchronized(lock) {
+                        if(task.generation==generation && pending==null) pending=task;
+                        scheduled=false;
+                    }
+                    return;
+                }
+                // The primary is the acknowledged durable snapshot; the second copy is best-effort.
+                write(secondary,task.envelope,task.revision);
+            }
+        }
+    }
+    void flush() {
+        try { writer.submit(() -> { }).get(5,TimeUnit.SECONDS); }
+        catch(Exception ignored) { /* The primary AtomicFile remains the recovery boundary. */ }
+    }
+    void clear() {
+        synchronized(lock) { generation++; pending=null; writeFailed=false; }
+        synchronized(ioLock) { primary.delete(); secondary.delete(); }
+    }
 }

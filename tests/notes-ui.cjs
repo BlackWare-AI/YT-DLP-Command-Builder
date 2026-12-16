@@ -151,7 +151,7 @@ async function reloadWithState(page,state,key) {
    // Simulate durable drafts left by a killed process before the debounce fired.
    await page.evaluate(()=>{
     const saved=JSON.parse(localStorage.getItem('builder.state'));
-    saved.notes='stories/late.user/9 S';saved.notesDraftDate='2026-10-28';
+    saved.notes='stories/late.user/9 S';saved.notesStories='stories/late.user/9 S';saved.notesReels='';saved.activeNotesTab='stories';saved.notesDraftDate='2026-10-28';
     const raw=JSON.stringify(saved);
     localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
    });
@@ -229,11 +229,11 @@ async function reloadWithState(page,state,key) {
    visualState.notesDailyHistory=[{date:'2026-10-20',notes:'Başlık burada\nstories/legacy.user/7 VS2s (açıklama)\nSerbest metin'}];
    await reloadWithState(visual,visualState,'fixture-legacy-daily-notes-'+edition);
    await visual.click('#historyBtn');await visual.click('#notesLogTab');
-   await visual.locator('.daily-note-item>summary').click();
+   await visual.locator('.daily-note-item>summary').last().click();
    assert.equal(await visual.locator('.daily-note-item pre').textContent(),'stories/legacy.user/7 VS2s');
-   assert.equal(await visual.locator('.daily-note-item>summary').evaluate(el=>getComputedStyle(el,'::after').content),'none');
+   assert.equal(await visual.locator('.daily-note-item>summary').last().evaluate(el=>getComputedStyle(el,'::after').content),'none');
    const savedVisualState=await visual.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
-   assert.match(savedVisualState.notesDailyHistory[0].notes,/Serbest metin/);
+   assert.match(savedVisualState.notesDailyHistory.find(record=>record.date==='2026-10-20').notes,/Serbest metin/);
    const historyExportPromise=visual.waitForEvent('download');
    await visual.click('#historyTab');
    await visual.click('#export');

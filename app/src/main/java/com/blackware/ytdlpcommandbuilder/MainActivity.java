@@ -261,8 +261,9 @@ public final class MainActivity extends Activity {
             } else { lastBackAt = now; toast(UiText.get(MainActivity.this,"Çıkmak için tekrar geri basın.","Press Back again to exit.")); }
         });
     }
-    @Override protected void onPause() { lastBackAt = 0; web.evaluateJavascript("window.prepareExit && window.prepareExit()", null); super.onPause(); }
+    @Override protected void onPause() { lastBackAt = 0; web.evaluateJavascript("window.prepareExit && window.prepareExit()", result -> stateStore.flushDrafts()); super.onPause(); }
     @Override protected void onDestroy() {
+        stateStore.flushDrafts();
         updater.close();
         web.removeJavascriptInterface("Android"); web.destroy(); super.onDestroy();
     }
