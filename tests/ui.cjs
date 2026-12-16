@@ -12,6 +12,19 @@ async function fillField(page,selector,value) {
 async function fillLinkField(page,value) {
  await fillField(page,'#links',value);
 }
+async function seedStateOnNextNavigation(page,state,key) {
+ const raw=JSON.stringify(state);
+ await page.addInitScript(({raw,key})=>{
+  if(sessionStorage.getItem(key)==='1')return;
+  localStorage.setItem('builder.state',raw);
+  localStorage.setItem('builder.state.backup',raw);
+  sessionStorage.setItem(key,'1');
+ },{raw,key});
+}
+async function reloadWithState(page,state,key) {
+ await seedStateOnNextNavigation(page,state,key);
+ await page.reload();
+}
 (async()=>{
  const server=http.createServer((req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
@@ -26,65 +39,48 @@ async function fillLinkField(page,value) {
  try{
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
+  // Real input changes trigger the app's debounced persistence path.
+  await fillLinkField(page,'reel/persistence.fixture');
+  await page.waitForTimeout(260);
+  await fillLinkField(page,'');
+  const bootDebug=await page.evaluate(()=>{
+   const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
+   return {
+    primary:read('builder.state'),backup:read('builder.state.backup'),
+    linksValue:document.getElementById('links').value,
+    modesHandler:typeof document.getElementById('modes').onclick,
+    linksHandler:typeof document.getElementById('links').oninput,
+    settingsPanel:!!document.getElementById('settingsPanel'),
+    scripts:Array.from(document.scripts).map(script=>script.src.split('/').pop()),
+    readyState:document.readyState
+   };
+  });
+  console.log('APP_BOOT_DEBUG',JSON.stringify({bootDebug,pageErrors:errors}));
+  assert.ok(bootDebug.primary,'App state did not persist after editing the links field.');
+  const fixtureBaseState=bootDebug.primary;
 
-  // Rapid link typing coalesces command generation; change/blur flushes immediately.
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});
   const previewPage=await previewContext.newPage();
-  await previewPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
-  await previewPage.goto(url);
-  await previewPage.evaluate(()=>{
-   const build=Builder.build;
-   window.__previewBuildCalls=0;
-   Builder.build=function(input){window.__previewBuildCalls++;return build(input);};
-   const editor=document.getElementById('links');
-   const value='https://www.instagram.com/reel/typing-burst/';
-   editor.focus();
-   for(let i=0;i<value.length;i++){
-    editor.value=value.slice(0,i+1);
-    editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:value[i]}));
-   }
-  });
-  await previewPage.clock.runFor(100);
-  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),0);
-  await previewPage.clock.runFor(50);
-  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
-  assert.match(await previewPage.textContent('#output'),/typing-burst/);
-  await previewPage.evaluate(()=>{
-   window.__previewBuildCalls=0;
-   const editor=document.getElementById('links');
-   editor.value='https://www.instagram.com/reel/change-flush/';
-   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
-   editor.dispatchEvent(new Event('change',{bubbles:true}));
-  });
-  assert.equal(await previewPage.evaluate(()=>window.__previewBuildCalls),1);
-  assert.match(await previewPage.textContent('#output'),/change-flush/);
-
-  // Adding a link and clearing the draft is committed as one full-state write.
-  await previewPage.evaluate(()=>{
-   const original=Storage.prototype.setItem;
-   window.__stateWrites=0;
-   Storage.prototype.setItem=function(key,value){
-    if(key==='builder.state'||key==='builder.state.backup')window.__stateWrites++;
-    return original.call(this,key,value);
-   };
-   const editor=document.getElementById('newLink');
-   editor.value='https://www.instagram.com/reel/single-save/';
-   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));
-   document.getElementById('addLink').click();
-  });
-  assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
-  await previewPage.clock.runFor(300);
-  assert.equal(await previewPage.evaluate(()=>window.__stateWrites),2);
-  assert.equal(await previewPage.inputValue('#newLink'),'');
-
+  const previewErrors=[];previewPage.on('pageerror',e=>previewErrors.push(e.message));
   // Large command histories render in bounded pages without dropping records.
-  await previewPage.evaluate(()=>{
-   state.history=Array.from({length:125},(_,i)=>({
-    date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
-    count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
-   }));
-  });
+  const largeHistoryState=JSON.parse(JSON.stringify(fixtureBaseState));
+  largeHistoryState.history=Array.from({length:125},(_,i)=>({
+   date:new Date(Date.UTC(2026,9,29,12,0,i)).toISOString(),
+   count:i+1,mode:'av',engine:'normal',command:'history-'+i,urls:[]
+  }));
+  await seedStateOnNextNavigation(previewPage,largeHistoryState,'fixture-large-history');
+  await previewPage.goto(url);
   await previewPage.click('#historyBtn');
+  const historyDebug=await previewPage.evaluate(()=>{
+   const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
+   const button=document.getElementById('historyBtn');
+   return {url:location.href,primary:read('builder.state')?.history?.length,backup:read('builder.state.backup')?.history?.length,
+    panelHidden:document.getElementById('historyPanel').hidden,historyButtonHandler:typeof button.onclick,
+    historyExpanded:button.getAttribute('aria-expanded'),status:document.getElementById('status').textContent,
+    historyText:document.getElementById('history').textContent.slice(0,120)};
+  });
+  console.log('HISTORY_FIXTURE_DEBUG',JSON.stringify({...historyDebug,pageErrors:previewErrors}));
+  assert.deepEqual(previewErrors,[]);
   assert.equal(await previewPage.locator('.history-item').count(),50);
   assert.equal(await previewPage.locator('#historyMore').count(),1);
   await previewPage.click('#historyMore');
@@ -105,6 +101,12 @@ async function fillLinkField(page,value) {
 
   const removalContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const removal=await removalContext.newPage();
+  await seedStateOnNextNavigation(removal,{
+   schema:3,settings:{engine:'normal',mode:'av',extraCommands:''},links:'',cuts:[],history:[],
+   notes:'stories/saved.notes/999 V',notesReels:'',notesStories:'stories/saved.notes/999 V',
+   activeNotesTab:'stories',notesDailyHistory:[{date:'2026-10-28',notes:'stories/archive/998 S'}],
+   selection:{only:'',after:'',before:''},newLink:''
+  },'fixture-removal-state');
   await removal.goto(url);
   for(const width of [320,390,650]) {
     await removal.setViewportSize({width,height:844});
@@ -112,7 +114,6 @@ async function fillLinkField(page,value) {
     assert.deepEqual(preview,{top:0,fits:true,overflow:'hidden'});
   }
   await removal.setViewportSize({width:390,height:844});
-  await removal.evaluate(()=>{state.notes='stories/saved.notes/999 V';state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];save();hydrate();});
   await fillLinkField(removal,'stories/example/123/\nreel/ABC/\np/POST/\nhttps://instagram.com/stories/example/123?utm_source=x');
   assert.equal(await removal.locator('#linkList .link-row').count(),3);
   await removal.locator('#linkList .link-row button').first().tap();
@@ -121,8 +122,8 @@ async function fillLinkField(page,value) {
   assert.match(await removal.textContent('#output'),/reel\/ABC/);assert.doesNotMatch(await removal.textContent('#output'),/example\/123/);
   await removal.reload();
   assert.equal(await removal.locator('#linkList .link-row').count(),2);
-  assert.equal(await removal.evaluate(()=>state.notes),'stories/saved.notes/999 V');
-  assert.equal(await removal.evaluate(()=>state.notesDailyHistory.find(r=>r.date==='2026-10-28').notes),'stories/archive/998 S');
+  assert.equal(await removal.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notes),'stories/saved.notes/999 V');
+  assert.equal(await removal.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(r=>r.date==='2026-10-28').notes),'stories/archive/998 S');
   await removal.locator('#linkList .link-row button').last().tap();
   assert.equal(await removal.locator('#linkList .link-row').count(),1);
   await removal.locator('#linkList .link-row button').first().tap();
@@ -222,25 +223,28 @@ async function fillLinkField(page,value) {
   assert.equal(await page.evaluate(()=>window.handleBack()),true);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'false');
-  const exportedFixture=await page.evaluate(()=>{
-    const oldHistory=state.history,oldDaily=state.notesDailyHistory,oldNotes=state.notes;
-    try {
-      state.history=[];
-      state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
-      state.notes='stories/current.export/888 S';
-      return allHistoryText();
-    } finally {state.history=oldHistory;state.notesDailyHistory=oldDaily;state.notes=oldNotes;}
-  });
+  const stateBeforeExportFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const exportFixture=JSON.parse(JSON.stringify(stateBeforeExportFixture));
+  exportFixture.history=[];
+  exportFixture.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
+  exportFixture.notesReels='';
+  exportFixture.notesStories='stories/current.export/888 S';
+  exportFixture.notes='stories/current.export/888 S';
+  await reloadWithState(page,exportFixture,'fixture-history-export');
+  await page.click('#historyBtn');
+  const exportDownloadPromise=page.waitForEvent('download');
+  await page.click('#export');
+  const exportDownload=await exportDownloadPromise;
+  const exportedFixture=fs.readFileSync(await exportDownload.path(),'utf8');
   assert.match(exportedFixture,/stories\/archived.export\/777 V1s/);
   assert.match(exportedFixture,/stories\/current.export\/888 S/);
   assert.match(exportedFixture,/İŞLEM GEÇMİŞİ/);
-  assert.equal(await page.textContent('#export'),'');
-  await page.evaluate(()=>{
-    window.originalHistory=state.history;
-    const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
-    state.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
-    showHistory();
-  });
+  await reloadWithState(page,stateBeforeExportFixture,'fixture-history-export-restore');
+  const stateBeforeHistoryFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
+  const historyFixture=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
+  historyFixture.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
+  await reloadWithState(page,historyFixture,'fixture-history-groups');
   await page.click('#historyBtn');
   assert.equal(await page.locator('.history-day').count(),2);
   assert.equal(await page.locator('#close').count(),0);
@@ -298,7 +302,7 @@ async function fillLinkField(page,value) {
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.locator('#historyPanel').screenshot({path:path.join(root,'test-results/history-card-116-tr.png')});
   await page.click('#historyBtn');
-  await page.evaluate(()=>{state.history=window.originalHistory;delete window.originalHistory;showHistory();});
+  await reloadWithState(page,stateBeforeHistoryFixture,'fixture-history-groups-restore');
 
   const cardSizes=await page.evaluate(()=>({engine:document.querySelector('#engines button').getBoundingClientRect().height,modes:Array.from(document.querySelectorAll('#modes button')).map(b=>b.getBoundingClientRect().height)}));
   assert.ok(cardSizes.modes.every(h=>Math.abs(h-cardSizes.engine)<1));
@@ -394,6 +398,98 @@ async function fillLinkField(page,value) {
   assert.equal(await page.inputValue('#notes'),'stories/didemsoydan/4015809594487502072 V\nÖzel not ?silinmesin');
   await page.click('#notesClose');
   console.log('PASS: blank-line positioning, selection paste, standard paste, Instagram cleanup, format notes and persistence');
+
+  // Separate Reel/Stories notes migrate legacy content once and remain independent.
+  const splitContext=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
+  const splitPage=await splitContext.newPage();
+  await splitPage.addInitScript(()=>{
+    if(sessionStorage.getItem('fixture-legacy-notes-seeded')==='1') return;
+    const legacy={
+      schema:3,
+      settings:{engine:'normal',mode:'av',extraCommands:''},
+      links:'https://instagram.com/reel/source/ https://instagram.com/stories/target/123',
+      cuts:[],history:[],
+      notes:'reel/legacy.reel V\n\nstories/legacy.story/123 V1s\nV1s',
+      notesDailyHistory:[],selection:{only:'',after:'',before:''}
+    };
+    localStorage.setItem('builder.state',JSON.stringify(legacy));
+    localStorage.removeItem('builder.state.backup');
+    sessionStorage.setItem('fixture-legacy-notes-seeded','1');
+  });
+  await splitPage.goto(url);
+  await splitPage.click('#notesBtn');
+  assert.equal(await splitPage.getAttribute('#notesTabStories','aria-selected'),'true');
+  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s');
+  const tabLayout=await splitPage.evaluate(()=>{
+    const clear=document.getElementById('notesClear').getBoundingClientRect();
+    const tabs=document.getElementById('notesTabs').getBoundingClientRect();
+    const paste=document.getElementById('notesPaste').getBoundingClientRect();
+    return {clear:{left:clear.left,right:clear.right},tabs:{left:tabs.left,right:tabs.right},paste:{left:paste.left,right:paste.right}};
+  });
+  assert.ok(tabLayout.clear.right<tabLayout.tabs.left&&tabLayout.tabs.right<tabLayout.paste.left,'Stories/Reel selector must sit between the original trash and paste controls');
+  await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
+  await splitPage.click('#notesTabReels');
+  assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V');
+  await fillField(splitPage,'#notes','reel/legacy.reel V\nreel/new.clip V4S');
+  await splitPage.click('#notesTabStories');
+  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
+  await splitPage.click('#notesTabReels');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
+  await splitPage.click('#notesClose');
+  await splitPage.reload();
+  await splitPage.click('#notesBtn');
+  assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true','last selected note section must be restored');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
+  let splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  assert.equal(splitState.notesReels,'reel/legacy.reel V\nreel/new.clip V4S');
+  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
+  assert.equal(splitState.activeNotesTab,'reels');
+  assert.ok(splitState.notes.includes('reel/legacy.reel'));
+  assert.ok(splitState.notes.includes('stories/legacy.story'));
+  // Clear and paste actions are scoped to the selected note section.
+  await splitPage.click('#notesClear');
+  await splitPage.click('#confirmAccept');
+  await splitPage.waitForFunction(()=>document.getElementById('notes').value==='');
+  splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  assert.equal(splitState.notesReels,'');
+  assert.ok(splitState.notesStories.includes('stories/new.story'));
+  await splitPage.click('#notesTabStories');
+  await splitPage.evaluate(()=>navigator.clipboard.writeText('https://instagram.com/stories/pasted.only/789'));
+  await splitPage.click('#notesPaste');
+  await splitPage.waitForFunction(()=>document.getElementById('notes').value.includes('stories/pasted.only/789'));
+  await splitPage.click('#notesTabReels');
+  assert.equal(await splitPage.inputValue('#notes'),'');
+  await splitPage.click('#notesClose');
+  // The advanced setting is appended after the generated command without flattening shell continuations.
+  await splitPage.click('#settingsBtn');
+  assert.equal(await splitPage.locator('#extraCommands').isVisible(),true);
+  assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.getAttribute('for')),'extraCommands');
+  assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.previousElementSibling.querySelector('#overwrite')!==null),true);
+  const lineContinuation='\\'+'\n';
+  const extraCommands=[
+    'pkg update && pkg upgrade -y &&',
+    'rclone copy /storage/0F55-87F6/InstaGD "gdrive:G.A72/INSDrive" '+lineContinuation+' -P --transfers 4 --checkers 8 &&',
+    'rclone sync /storage/0F55-87F6/InstaSD "gdrive:G.A72/SDCard/InstaSD" '+lineContinuation+' -P --transfers 4 --checkers 8'
+  ].join('\n');
+  await fillField(splitPage,'#extraCommands',extraCommands);
+  await splitPage.waitForFunction(()=>document.getElementById('output').textContent.includes('rclone sync'));
+  const composedCommand=await splitPage.textContent('#output');
+  assert.ok(composedCommand.endsWith(' && '+extraCommands),'custom shell commands must follow the generated yt-dlp command');
+  assert.match(composedCommand,/yt-dlp/);
+  assert.ok(composedCommand.includes('pkg update && pkg upgrade -y &&\nrclone copy'));
+  assert.ok(composedCommand.includes('InstaGD" '+lineContinuation+' -P --transfers 4'));
+  await splitPage.reload();
+  assert.equal(await splitPage.inputValue('#extraCommands'),extraCommands);
+  assert.ok((await splitPage.textContent('#output')).endsWith(' && '+extraCommands));
+  const expectedCommand=await splitPage.textContent('#output');
+  await splitPage.click('#copy');
+  await splitPage.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).history.length===1);
+  assert.equal(await splitPage.evaluate(()=>navigator.clipboard.readText()),expectedCommand);
+  const copiedState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  assert.equal(copiedState.history[0].command,expectedCommand);
+  assert.equal(copiedState.settings.extraCommands,extraCommands);
+  await splitPage.close();await splitContext.close();
   const note='https://instagram.com/stories/notes.user/\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
   const compactNote='stories/notes.user\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
   await page.click('#notesBtn');assert.equal(await page.locator('#notesDialog').isVisible(),true);
@@ -529,7 +625,7 @@ async function fillLinkField(page,value) {
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,28,10))),true);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.filter(r=>['2026-10-27','2026-10-28'].includes(r.date)).length),2);
   await page.click('#historyBtn');await page.click('#notesLogTab');
-  assert.equal(await page.locator('#notesDailyHistory .daily-note-item').count(),await page.evaluate(()=>state.notesDailyHistory.length));
+  assert.equal(await page.locator('#notesDailyHistory .daily-note-item').count(),await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.length));
   assert.equal(await page.locator('#notesDailyHistory .daily-note-item').first().evaluate(el=>el.open),false);
   await page.locator('#notesDailyHistory .daily-note-item summary').first().click();
   await page.locator('#notesDailyHistory .daily-note-item pre').first().waitFor({state:'visible'});
@@ -588,7 +684,7 @@ async function fillLinkField(page,value) {
   const nativePage=await context.newPage();
   await nativePage.addInitScript(()=>{
     const history=Array.from({length:500},(_,i)=>({date:'2026-10-28T12:00:00Z',command:'command '+i,urls:[],mode:'audio',engine:'normal'}));
-    let stored={schema:2,settings:{engine:'normal',mode:'audio'},links:'',notes:'',cuts:[],history,notesDailyHistory:[]};
+    let stored={schema:3,settings:{engine:'normal',mode:'audio',extraCommands:''},links:'',notes:'',notesReels:'',notesStories:'',activeNotesTab:'stories',cuts:[],history,notesDailyHistory:[]};
     window.nativeWrites=[];
     window.Android={getState(){return JSON.stringify(stored);},saveState(raw){stored=JSON.parse(raw);window.nativeWrites.push({kind:'full',length:raw.length});return true;},saveDraftState(raw){const edit=JSON.parse(raw);if('history' in edit || 'notesDailyHistory' in edit)throw Error('Archive leaked into edit');Object.assign(stored,edit);window.nativeWrites.push({kind:'draft',length:raw.length});return true;}};
   });

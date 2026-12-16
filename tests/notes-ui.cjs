@@ -4,6 +4,19 @@ const http=require('node:http');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
+async function seedStateOnNextNavigation(page,state,key) {
+ const raw=JSON.stringify(state);
+ await page.addInitScript(({raw,key})=>{
+  if(sessionStorage.getItem(key)==='1')return;
+  localStorage.setItem('builder.state',raw);
+  localStorage.setItem('builder.state.backup',raw);
+  sessionStorage.setItem(key,'1');
+ },{raw,key});
+}
+async function reloadWithState(page,state,key) {
+ await seedStateOnNextNavigation(page,state,key);
+ await page.reload();
+}
 (async()=>{
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),english=url.pathname.startsWith('/en/');
@@ -104,13 +117,13 @@ const root=path.resolve(__dirname,'..');
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
-   const log=()=>page.evaluate(()=>state.notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
+   const log=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
    assert.equal((await log()).split('\n').length,4);assert.doesNotMatch(await log(),/utm_source|- -/);
    await page.fill('#notes','stories/user.a/1 V7 (özel etiket)\nreel/New S');
    await page.clock.runFor(800);await page.click('#notesClose');
    let merged=await log();assert.match(merged,/user.a\/1 V7/);assert.doesNotMatch(merged,/özel etiket/);assert.match(merged,/reel\/B S/);assert.match(merged,/reel\/New S/);
    assert.equal((merged.match(/stories\/user.a\/1/g)||[]).length,1);
-   assert.equal(await page.evaluate(()=>state.notesDailyHistory.length),1);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.length),1);
    await page.click('#notesBtn');
    await page.fill('#notes','stories/user.a/1 V\nwww.instagram.com/stories/domain.user/42?utm_source=x S\nstories/query.user/43?igsh=x V1s');
    await page.clock.runFor(800);
@@ -128,8 +141,8 @@ const root=path.resolve(__dirname,'..');
    assert.match(await page.inputValue('#notes'),/retry.user/);
    await page.evaluate(()=>{Storage.prototype.setItem=window.restoreNotesStorage;saveNotes();window.prepareExit();});
    merged=await log();assert.match(merged,/retry.user/);
-   const revision=await page.evaluate(()=>state.storageRevision);
-   await page.clock.runFor(600001);assert.equal(await page.evaluate(()=>state.storageRevision),revision);
+   const revision=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).storageRevision);
+   await page.clock.runFor(600001);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).storageRevision),revision);
    await page.fill('#links','https://instagram.com/reel/commandOnly');await page.click('#copy');
    assert.equal(await log(),merged);assert.doesNotMatch(await log(),/commandOnly/);
    await page.click('#notesBtn');await page.click('#notesClear');await page.click('#confirmAccept');
@@ -137,18 +150,19 @@ const root=path.resolve(__dirname,'..');
    await page.click('#notesClose');await page.reload();assert.equal(await log(),merged);
    // Simulate durable drafts left by a killed process before the debounce fired.
    await page.evaluate(()=>{
-    clearTimeout(notesArchiveTimer);
-    const saved={...state,notes:'stories/late.user/9 S',notesDraftDate:'2026-10-28'};
-    localStorage.setItem('builder.state',JSON.stringify(saved));localStorage.setItem('builder.state.backup',JSON.stringify(saved));
+    const saved=JSON.parse(localStorage.getItem('builder.state'));
+    saved.notes='stories/late.user/9 S';saved.notesDraftDate='2026-10-28';
+    const raw=JSON.stringify(saved);
+    localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
    });
    // A new document reads the persisted draft; the old document cannot run a pagehide flush.
    const recovered=await context.newPage();await recovered.clock.install({time:new Date('2026-10-29T12:10:00+03:00')});
    await recovered.goto(url);
-   const recoveredLogs=await recovered.evaluate(()=>state.notesDailyHistory);
+   const recoveredLogs=await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory);
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-28').notes,/late.user\/9 S/);
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-29').notes,/late.user\/9 S/);
    assert.equal(recoveredLogs.filter(r=>r.date==='2026-10-29').length,1);
-   assert.equal(await recovered.evaluate(()=>state.history.length),1);
+   assert.equal(await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),1);
    await recovered.click('#notesBtn');
    const rows=Array.from({length:30},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<10?'V':i<20?'V1s':'S')).join('\n');
    await recovered.fill('#notes',rows);await recovered.locator('#notes').blur();
@@ -210,13 +224,22 @@ const root=path.resolve(__dirname,'..');
    const draft='reel/AB V\nKullanıcının serbest açıklaması korunur.';
    await visual.fill('#notes',draft);await visual.locator('#notes').blur();
    assert.equal(await visual.inputValue('#notes'),draft);
-   await visual.click('#notesClose');await visual.click('#historyBtn');await visual.click('#notesLogTab');
-   await visual.evaluate(()=>{state.notesDailyHistory=[{date:'2026-10-20',notes:'Başlık burada\nstories/legacy.user/7 VS2s (açıklama)\nSerbest metin'}];showNotesDailyHistory();});
+   await visual.click('#notesClose');
+   const visualState=JSON.parse(await visual.evaluate(()=>localStorage.getItem('builder.state')));
+   visualState.notesDailyHistory=[{date:'2026-10-20',notes:'Başlık burada\nstories/legacy.user/7 VS2s (açıklama)\nSerbest metin'}];
+   await reloadWithState(visual,visualState,'fixture-legacy-daily-notes-'+edition);
+   await visual.click('#historyBtn');await visual.click('#notesLogTab');
    await visual.locator('.daily-note-item>summary').click();
    assert.equal(await visual.locator('.daily-note-item pre').textContent(),'stories/legacy.user/7 VS2s');
    assert.equal(await visual.locator('.daily-note-item>summary').evaluate(el=>getComputedStyle(el,'::after').content),'none');
-   assert.match(await visual.evaluate(()=>state.notesDailyHistory[0].notes),/Serbest metin/);
-   assert.doesNotMatch(await visual.evaluate(()=>allHistoryText()),/Başlık burada|Serbest metin/);
+   const savedVisualState=await visual.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+   assert.match(savedVisualState.notesDailyHistory[0].notes,/Serbest metin/);
+   const historyExportPromise=visual.waitForEvent('download');
+   await visual.click('#historyTab');
+   await visual.click('#export');
+   const historyExport=await historyExportPromise;
+   const historyExportText=fs.readFileSync(await historyExport.path(),'utf8');
+   assert.doesNotMatch(historyExportText,/Başlık burada|Serbest metin/);
    // Appending a cleaned clipboard URL after an existing raw URL must start a new note row.
    const boundaryContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul'});
    const boundaryPage=await boundaryContext.newPage(),boundaryErrors=[];

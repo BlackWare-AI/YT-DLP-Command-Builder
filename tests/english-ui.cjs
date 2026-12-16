@@ -4,6 +4,19 @@ const http=require('node:http');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
+async function seedStateOnNextNavigation(page,state,key) {
+ const raw=JSON.stringify(state);
+ await page.addInitScript(({raw,key})=>{
+  if(sessionStorage.getItem(key)==='1')return;
+  localStorage.setItem('builder.state',raw);
+  localStorage.setItem('builder.state.backup',raw);
+  sessionStorage.setItem(key,'1');
+ },{raw,key});
+}
+async function reloadWithState(page,state,key) {
+ await seedStateOnNextNavigation(page,state,key);
+ await page.reload();
+}
 (async()=>{
  const server=http.createServer((req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
@@ -17,17 +30,27 @@ const root=path.resolve(__dirname,'..');
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try {
-  await page.goto('http://127.0.0.1:'+server.address().port);
+  const url='http://127.0.0.1:'+server.address().port;
+  await page.goto(url);
+  await page.fill('#links','reel/persistence.fixture');
+  await page.waitForTimeout(220);
+  await page.fill('#links','');
+  await page.waitForTimeout(220);
+  await page.waitForFunction(()=>Boolean(localStorage.getItem('builder.state')));
+  const baseState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
   const removalContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const removal=await removalContext.newPage();
-  await removal.goto('http://127.0.0.1:'+server.address().port);
+  const removalState=JSON.parse(JSON.stringify(baseState));
+  removalState.notes='stories/saved.notes/999 V';
+  removalState.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];
+  await seedStateOnNextNavigation(removal,removalState,'fixture-en-removal');
+  await removal.goto(url);
   for(const width of [320,390,650]) {
     await removal.setViewportSize({width,height:844});
     const preview=await removal.locator('#links').evaluate(el=>{el.scrollTop=1000;return {top:el.scrollTop,fits:el.scrollHeight<=el.clientHeight,overflow:getComputedStyle(el).overflowY};});
     assert.deepEqual(preview,{top:0,fits:true,overflow:'hidden'});
   }
   await removal.setViewportSize({width:390,height:844});
-  await removal.evaluate(()=>{state.notes='stories/saved.notes/999 V';state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];save();hydrate();});
   await removal.fill('#links','stories/example/123/\nreel/ABC/\np/POST/\nhttps://instagram.com/stories/example/123?utm_source=x');
   assert.equal(await removal.locator('#linkList .link-row').count(),3);
   await removal.locator('#linkList .link-row button').first().tap();
@@ -36,8 +59,8 @@ const root=path.resolve(__dirname,'..');
   assert.match(await removal.textContent('#output'),/reel\/ABC/);assert.doesNotMatch(await removal.textContent('#output'),/example\/123/);
   await removal.reload();
   assert.equal(await removal.locator('#linkList .link-row').count(),2);
-  assert.equal(await removal.evaluate(()=>state.notes),'stories/saved.notes/999 V');
-  assert.equal(await removal.evaluate(()=>state.notesDailyHistory.find(r=>r.date==='2026-10-28').notes),'stories/archive/998 S');
+  assert.equal(await removal.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notes),'stories/saved.notes/999 V');
+  assert.equal(await removal.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(r=>r.date==='2026-10-28').notes),'stories/archive/998 S');
   await removal.locator('#linkList .link-row button').last().tap();
   assert.equal(await removal.locator('#linkList .link-row').count(),1);
   await removal.locator('#linkList .link-row button').first().tap();
@@ -77,25 +100,24 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.evaluate(()=>window.handleBack()),true);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'false');
-  const exportedFixture=await page.evaluate(()=>{
-    const oldHistory=state.history,oldDaily=state.notesDailyHistory,oldNotes=state.notes;
-    try {
-      state.history=[];
-      state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
-      state.notes='stories/current.export/888 S';
-      return allHistoryText();
-    } finally {state.history=oldHistory;state.notesDailyHistory=oldDaily;state.notes=oldNotes;}
-  });
+  const stateBeforeHistoryFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const exportFixture=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
+  exportFixture.history=[];
+  exportFixture.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
+  exportFixture.notes='stories/current.export/888 S';
+  await reloadWithState(page,exportFixture,'fixture-en-export');
+  await page.click('#historyBtn');
+  const exportDownloadPromise=page.waitForEvent('download');
+  await page.click('#export');
+  const exportDownload=await exportDownloadPromise;
+  const exportedFixture=fs.readFileSync(await exportDownload.path(),'utf8');
   assert.match(exportedFixture,/stories\/archived.export\/777 V1s/);
   assert.match(exportedFixture,/stories\/current.export\/888 S/);
   assert.match(exportedFixture,/COMMAND HISTORY/);
-  assert.equal(await page.textContent('#export'),'');
-  await page.evaluate(()=>{
-    window.originalHistory=state.history;
-    const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
-    state.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
-    showHistory();
-  });
+  const historyFixture=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
+  const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
+  historyFixture.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
+  await reloadWithState(page,historyFixture,'fixture-en-history-groups');
   await page.click('#historyBtn');
   assert.equal(await page.locator('.history-day').count(),2);
   assert.equal(await page.locator('#close').count(),0);
@@ -153,7 +175,7 @@ const root=path.resolve(__dirname,'..');
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.locator('#historyPanel').screenshot({path:path.join(root,'test-results/history-card-116-en.png')});
   await page.click('#historyBtn');
-  await page.evaluate(()=>{state.history=window.originalHistory;delete window.originalHistory;showHistory();});
+  await reloadWithState(page,stateBeforeHistoryFixture,'fixture-en-history-restore');
 
   // Time controls follow parsed links, and hiding never discards selections.
   for(const mode of ['av','video','frame','frame_sclip','audio','still']) {
@@ -199,11 +221,10 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.match(await page.textContent('#error'),/Enter at least one Instagram/);
   assert.doesNotMatch(await page.locator('body').innerText(),/[çğıöşüÇĞİÖŞÜ]/);
   assert.doesNotMatch(await page.locator('[placeholder]').evaluateAll(nodes=>nodes.map(n=>n.placeholder).join('\n')),/[çğıöşüÇĞİÖŞÜ]/);
-  await page.evaluate(()=>{
-   state.notes='Türkçe notum\nstories/example.user/123 V';
-   state.notesDailyHistory=[{date:'2026-10-27',notes:'stories/archive.user/42 V\nDeğişmeyen günlük notu'}];
-   save();hydrate();
-  });
+  const notesFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  notesFixture.notes='Türkçe notum\nstories/example.user/123 V';
+  notesFixture.notesDailyHistory=[{date:'2026-10-27',notes:'stories/archive.user/42 V\nDeğişmeyen günlük notu'}];
+  await reloadWithState(page,notesFixture,'fixture-en-notes-log');
   await page.fill('#links','https://instagram.com/stories/example.user');
   assert.match(await page.textContent('#itemScope'),/video items only; photos are skipped.*enter 1 and 2/);
   assert.equal(await page.textContent('#count'),'1 link');
@@ -220,9 +241,9 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.match(await page.textContent('#error'),/between 0 and 1 second/);
   await page.click('#frameTimes [data-frame-time="0.5"]');
   await page.click('#copy');
-  await page.waitForFunction(()=>state.links==='');
+  await page.waitForFunction(()=>document.getElementById('links').value==='');
   assert.match(await page.textContent('#status'),/Command copied/);
-  assert.equal(await page.evaluate(()=>state.notes),'Türkçe notum\nstories/example.user/123 V');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notes),'Türkçe notum\nstories/example.user/123 V');
   await page.click('#historyBtn');await page.locator('.history-day > summary').first().click();await page.locator('.history-item summary').first().click();
   await page.waitForSelector('.history-item button');
   assert.match(await page.locator('.history-item').innerText(),/Experimental/);
@@ -244,7 +265,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.equal(await page.evaluate(()=>window.preCheckStatus),'Checking for updates…');
   await page.reload();assert.equal(await page.getAttribute('html','lang'),'en');
   assert.equal(await page.locator('#languageBtn').count(),0);
-  assert.equal(await page.evaluate(()=>state.history.length),1);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),1);
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   for(const width of [320,390,650]) {
    await page.setViewportSize({width,height:844});

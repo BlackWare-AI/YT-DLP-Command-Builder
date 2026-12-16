@@ -155,3 +155,13 @@ main>section{padding-inline:0;border-inline-width:0}
  .notes-content .bar #notesCount{font-size:10px;padding:4px 6px}
  .notes-content .bar #notesClose{width:36px;height:36px;flex-basis:36px}
 }
+
+
+/* Separate Reel/Stories note tabs; the existing clear and paste controls stay in place. */
+html[lang="tr"] .notes-editor .notes-tabs{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;display:flex;align-items:stretch;width:148px;height:40px;padding:3px;gap:0;border:1px solid #333;border-radius:12px;background:#090909;overflow:hidden}
+html[lang="tr"] .notes-tabs::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:8px;background:#242424;transform:translateX(0);transition:transform .2s ease}
+html[lang="tr"] .notes-tabs[data-active="reels"]::before{transform:translateX(100%)}
+html[lang="tr"] .notes-tabs button{position:relative;z-index:1;flex:1;min-width:0;height:32px;min-height:32px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:#888;font-size:12px;font-weight:600;line-height:1}
+html[lang="tr"] .notes-tabs button[aria-selected="true"]{color:#f2f2f2}
+html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-size:12px;line-height:1.5;resize:vertical}
+@media(prefers-reduced-motion:reduce){html[lang="tr"] .notes-tabs::before{transition:none}}
