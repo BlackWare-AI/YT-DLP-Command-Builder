@@ -300,6 +300,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(coveredState.frameRadius,'12px');
    assert.deepEqual(coveredState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForFunction(()=>!document.querySelector('.notes-editor').classList.contains('notes-switching'),{timeout:1200});
+   await visual.waitForFunction(()=>getComputedStyle(document.getElementById('notes')).filter==='none',{timeout:1200});
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).filter),'none');
    }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
