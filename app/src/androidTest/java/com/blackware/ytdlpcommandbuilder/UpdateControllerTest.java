@@ -75,7 +75,7 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
     }
     public void testReleaseListFallbackFindsNewestSupportedStableApk() throws Exception {
         launch();
-        String digest=new String(new char[64]).replace('\\0','a');
+        String digest=new String(new char[64]).replace('\0','a');
         byte[] unsuitable=metadata(VERSION,"bad-hash").toString().getBytes(StandardCharsets.UTF_8);
         byte[] releases=new JSONArray()
             .put(metadata("1.2.6",digest))
