@@ -395,11 +395,12 @@ async function reloadWithState(page,state,key) {
    const terminalPage=await terminalContext.newPage(),terminalErrors=[];
    terminalPage.on('pageerror',e=>terminalErrors.push(e.message));
    await terminalPage.goto(url);await terminalPage.click('#notesBtn');
-   const terminalText='reel/terminal123 V\\n\\n\\n\\n';
+   const terminalText='reel/transitionReel1 V\n\n\n\n';
    const terminalLayout=await terminalPage.evaluate(value=>{
     const editor=document.getElementById('notes');
     editor.value=value;notesView.refreshNow();
     const divider=document.querySelector('.notes-group-divider');
+    if(!divider) throw new Error('Expected a final visual divider for a tagged Reel note');
     const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
     const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
     const expected=rect.top+borderTop+paddingTop+lineHeight-5;
@@ -409,7 +410,7 @@ async function reloadWithState(page,state,key) {
    assert.ok(Math.abs(terminalLayout.actual-terminalLayout.expected)<=2,JSON.stringify(terminalLayout));
    assert.equal(await terminalPage.inputValue('#notes'),terminalText);
    const oneTrailingRow=await terminalPage.evaluate(()=>{
-    const editor=document.getElementById('notes');editor.value='reel/terminal123 V\\n';notesView.refreshNow();
+    const editor=document.getElementById('notes');editor.value='reel/transitionReel1 V\n';notesView.refreshNow();
     return document.querySelector('.notes-group-divider').getBoundingClientRect().top;
    });
    assert.ok(Math.abs(terminalLayout.actual-oneTrailingRow)<=0.5,JSON.stringify({terminalLayout,oneTrailingRow}));
