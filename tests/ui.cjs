@@ -112,7 +112,7 @@ async function fillLinkField(page,value) {
     assert.deepEqual(preview,{top:0,fits:true,overflow:'hidden'});
   }
   await removal.setViewportSize({width:390,height:844});
-  await removal.evaluate(()=>{state.notes='stories/saved.notes/999 V';state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];save();hydrate();});
+  await removal.evaluate(()=>{state.notesReels='';state.notesStories='stories/saved.notes/999 V';syncCombinedLinkNotes();state.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archive/998 S'}];save();hydrate();});
   await fillLinkField(removal,'stories/example/123/\nreel/ABC/\np/POST/\nhttps://instagram.com/stories/example/123?utm_source=x');
   assert.equal(await removal.locator('#linkList .link-row').count(),3);
   await removal.locator('#linkList .link-row button').first().tap();
