@@ -57,7 +57,7 @@ window.NotesUI={attach(editor,options={}) {
         chip.addEventListener('pointerdown',event=>event.preventDefault());
         chip.addEventListener('click',event=>{
           event.preventDefault();event.stopPropagation();
-          const copied=group.urls.join('\\n');
+          const copied=group.urls.join('\n');
           if(onCopy) Promise.resolve(onCopy(copied,item.text,group.urls.length)).catch(()=>{});
           else if(navigator.clipboard?.writeText) navigator.clipboard.writeText(copied).catch(()=>{});
         });
