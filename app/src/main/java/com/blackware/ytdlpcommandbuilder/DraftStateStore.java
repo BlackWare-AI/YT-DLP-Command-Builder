@@ -61,6 +61,7 @@ final class DraftStateStore {
         } catch(Exception invalid) { return null; }
     }
     String merge(long base, String full) throws Exception {
+        flush();
         synchronized(ioLock) {
             JSONObject a=readFile(primary), b=readFile(secondary), best=null;
             if(a!=null) revision=Math.max(revision,a.getLong("revision"));
