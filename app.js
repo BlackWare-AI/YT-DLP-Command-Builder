@@ -14,6 +14,7 @@ function validState(v) {
     (v.activeNotesTab===undefined || ['stories','reels'].includes(v.activeNotesTab)) &&
     (v.settings.extraCommands===undefined || typeof v.settings.extraCommands==='string') &&
     (v.settings.engineCardHidden===undefined || typeof v.settings.engineCardHidden==='boolean') &&
+    (v.settings.downloadCardHidden===undefined || typeof v.settings.downloadCardHidden==='boolean') &&
     (v.newLink===undefined || typeof v.newLink==='string');
 }
 function migrateStateSchema(value) {
@@ -164,6 +165,18 @@ function renderEngineCardVisibility() {
     ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11.7 11.7 0 0 1 12 5c5.2 0 8.8 4.8 9.5 6-.3.5-1.2 1.8-2.8 3.1M6.2 6.2C3.9 7.7 2.7 10 2.5 11c.7 1.2 4.3 6 9.5 6 1 0 1.9-.2 2.7-.5"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="2.5"/></svg>';
 }
+function renderDownloadCardVisibility() {
+  const hidden=Boolean(state.settings.downloadCardHidden);
+  $('modes').hidden=hidden;
+  $('modes').closest('.setup').classList.toggle('download-hidden',hidden);
+  const button=$('downloadVisibilityToggle');
+  button.setAttribute('aria-pressed',String(hidden));
+  button.setAttribute('aria-label',hidden ? 'İndirme kartını göster' : 'İndirme kartını gizle');
+  button.title=hidden ? 'İndirme kartını göster' : 'İndirme kartını gizle';
+  button.innerHTML=hidden
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11.7 11.7 0 0 1 12 5c5.2 0 8.8 4.8 9.5 6-.3.5-1.2 1.8-2.8 3.1M6.2 6.2C3.9 7.7 2.7 10 2.5 11c.7 1.2 4.3 6 9.5 6 1 0 1.9-.2 2.7-.5"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="2.5"/></svg>';
+}
 function renderButtons() {
   for (const [id,key] of [['engines','engine'],['modes','mode']]) {
     for (const b of $(id).querySelectorAll('button[data-value]')) {
@@ -275,7 +288,7 @@ function hydrate() {
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
-  renderButtons(); renderEngineCardVisibility(); renderCuts(); renderNotesCount(true); preview();
+  renderButtons(); renderEngineCardVisibility(); renderDownloadCardVisibility(); renderCuts(); renderNotesCount(true); preview();
 }
 async function copyText(text) {
   if (native) { if (!native.copy(text)) throw Error('Pano işlemi başarısız.'); }
@@ -412,6 +425,7 @@ for (const key of ['folder','cookies','requests','min','max','thumb','overwrite'
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); schedulePreview(); };
 }
 $('engineVisibilityToggle').onclick=()=>{ state.settings.engineCardHidden=!state.settings.engineCardHidden; if(!save()) state.settings.engineCardHidden=!state.settings.engineCardHidden; renderEngineCardVisibility(); };
+$('downloadVisibilityToggle').onclick=()=>{ state.settings.downloadCardHidden=!state.settings.downloadCardHidden; if(!save()) state.settings.downloadCardHidden=!state.settings.downloadCardHidden; renderDownloadCardVisibility(); };
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
   const b=e.target.closest('button[data-value]'); if (!b) return;
   state.settings[key]=b.dataset.value; save(); renderButtons(); preview();
@@ -700,20 +714,26 @@ function setNotesHelp(open) {
   panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
 }
 $('notesInfo').onclick=()=>setNotesHelp($('notesHelp').hidden);
+let notesTabSwitching=false;
 function switchNotesTab(tab) {
-  if(!['stories','reels'].includes(tab) || tab===state.activeNotesTab) return;
+  if(notesTabSwitching || !['stories','reels'].includes(tab) || tab===state.activeNotesTab) return;
   cleanNoteUrls();
   if(!flushScheduledSave()) return;
-  const previous=state.activeNotesTab;
-  state.activeNotesTab=tab;
-  $('notes').value=state[activeNotesField()] || '';
-  renderNotesTabs();renderNotesCount(true);
-  if(!save()) {
-    state.activeNotesTab=previous;
-    $('notes').value=state[activeNotesField()] || '';
+  const previous=state.activeNotesTab,editor=$('notes'),surface=editor.closest('.notes-editor');
+  notesTabSwitching=true;surface.classList.add('notes-switching');
+  setTimeout(()=>{
+    state.activeNotesTab=tab;
+    editor.value=state[activeNotesField()] || '';
     renderNotesTabs();renderNotesCount(true);
-    $('notesStatus').textContent=$('status').textContent;
-  }
+    if(!save()) {
+      state.activeNotesTab=previous;
+      editor.value=state[activeNotesField()] || '';
+      renderNotesTabs();renderNotesCount(true);
+      $('notesStatus').textContent=$('status').textContent;
+    }
+    surface.classList.remove('notes-switching');
+    setTimeout(()=>{notesTabSwitching=false;},105);
+  },85);
 }
 $('notesTabs').onclick=e=>{
   const button=e.target.closest('button[data-note-tab]');
