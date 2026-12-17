@@ -366,14 +366,14 @@ async function reloadWithState(page,state,key) {
      const before=getComputedStyle(bar,'::before');
      return {border:getComputedStyle(bar).borderTopWidth,background:getComputedStyle(bar).backgroundColor,
       before:before.content,lines:buttons.map(button=>{const line=getComputedStyle(button,'::after');return {
-       width:line.width,height:line.height,radius:line.borderRadius,color:line.backgroundColor
+       width:line.width,height:line.height,bottom:line.bottom,radius:line.borderRadius,color:line.backgroundColor
       };})};
     });
     assert.equal(tabDesign.border,'0px');
     assert.equal(tabDesign.background,'rgba(0, 0, 0, 0)');
     assert.equal(tabDesign.before,'none');
     assert.deepEqual(tabDesign.lines.map(line=>[line.width,line.height,line.radius]),[
-     ['44px','3px','999px'],['44px','3px','999px']
+     ['31px','3px','11px','999px'],['31px','3px','11px','999px']
     ]);
     assert.equal(tabDesign.lines[0].color,'rgb(242, 242, 242)');
     assert.equal(tabDesign.lines[1].color,'rgb(72, 72, 72)');
