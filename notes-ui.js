@@ -83,7 +83,7 @@ window.NotesUI={attach(editor,options={}) {
     }
     for(const item of measuredDividers){
       const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'');
-      divider.textContent=item.wall?'':'- '.repeat(256);
+      divider.textContent='';
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:(item.top-8)+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.append(count);}
