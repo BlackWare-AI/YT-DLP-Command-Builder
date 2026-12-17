@@ -207,13 +207,12 @@
       if(before<0 || after>=lines.length || !noteLink(lines[before]) || !noteLink(lines[after])) return true;
       return noteCategory(lines[before])!==noteCategory(lines[after]);
     });
+    // Different format-tag groups are adjacent; do not inject an empty editor row.
+    // The Reels/Stories section boundary above remains the only reserved blank row.
     const result=[];let tag=null;
     for(const line of rows) {
       const next=noteFormatTag(line);
-      if(next!==null) {
-        if(tag!==null && tag!==next && result.length && result[result.length-1].trim()) result.push('');
-        tag=next;
-      }
+      if(next!==null) tag=next;
       result.push(line);
     }
     return result.join('\n');
@@ -226,8 +225,8 @@
       const sectionBoundary=category==='reels' && nextCategory==='stories';
       const tagBoundary=next!==null && tag!==null && next!==tag;
       if(sectionBoundary || tagBoundary) {
-        if(blank!==null) {
-          const group={offset:blank,count};
+        if(blank!==null || tagBoundary) {
+          const group={offset:blank!==null ? blank : position,count};
           if(sectionBoundary) group.wall=true;
           groups.push(group);
         }
