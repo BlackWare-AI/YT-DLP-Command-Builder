@@ -238,6 +238,7 @@ function renderLinks(urls) {
   const key=JSON.stringify(urls);if(key===renderedLinksKey)return;renderedLinksKey=key;
   $('count').textContent=urls.length+' bağlantı';
   $('linkList').textContent='';
+  const rows=document.createDocumentFragment();
   urls.forEach((url,i)=>{
     const u=new URL(url), parts=u.pathname.split('/').filter(Boolean);
     const row=document.createElement('div'); row.className='link-row';
@@ -249,10 +250,15 @@ function renderLinks(urls) {
     meta.append(title,link);
     const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label','Bağlantı '+(i+1)+' sil');
     remove.onclick=()=>{state.links=Builder.removeUrl(state.links,url);$('links').value=state.links;save();preview();};
-    row.append(index,meta,remove);$('linkList').append(row);
+    row.append(index,meta,remove);rows.append(row);
   });
+  $('linkList').append(rows);
 }
+let renderedSelectionKey=null;
 function renderSelection(urls) {
+  const key=JSON.stringify([urls,state.settings.mode,state.selection]);
+  if(key===renderedSelectionKey)return;
+  renderedSelectionKey=key;
   $('cutSection').hidden = !urls.length || !['av','video'].includes(state.settings.mode);
   $('frameSection').hidden = !urls.length || !['frame','frame_sclip'].includes(state.settings.mode);
   const kinds=urls.map(Builder.collectionKind).filter(Boolean);
@@ -448,8 +454,8 @@ $('frameCustomTime').oninput=()=>{state.settings.frameCustomTime=$('frameCustomT
 function appendLinks(text, fromClipboard) {
   const urls=Builder.parseUrls(text,fromClipboard);
   if(!urls.length) throw Error(fromClipboard ? 'Panoda uygun Instagram bağlantısı yok.' : 'Eklemek için bir Instagram bağlantısı girin.');
-  const existing=Builder.parseUrls(state.links,true);
-  const added=urls.filter(url=>!existing.includes(url));
+  const existing=new Set(Builder.parseUrls(state.links,true));
+  const added=urls.filter(url=>!existing.has(url));
   if(added.length) {
     // Preserve even an unfinished/manual draft; append only new canonical URLs.
     state.links=(state.links+'\n'+added.join('\n')).trim();
