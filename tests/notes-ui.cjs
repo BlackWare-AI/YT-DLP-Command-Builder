@@ -363,6 +363,8 @@ async function reloadWithState(page,state,key) {
    });
    assert.equal(tagAlignment.length,3);
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
+    const topSpacing=await visual.locator('#notes').evaluate(el=>{const style=getComputedStyle(el);return {padding:parseFloat(style.paddingTop),line:parseFloat(style.lineHeight)};});
+    assert.ok(Math.abs(topSpacing.padding-topSpacing.line-14)<=1,JSON.stringify(topSpacing));
    // Tags can be separated by intentional format-group spacing; each chip is
    // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});
