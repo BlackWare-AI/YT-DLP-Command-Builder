@@ -177,7 +177,7 @@ async function reloadWithState(page,state,key) {
     assert.equal(await page.locator('.notes-section-wall').count(),1);
     assert.equal(await page.locator('.notes-section-wall .notes-group-count').count(),0);
     assert.equal(await page.locator('.notes-section-wall svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
-   assert.equal(await page.locator('.notes-section-wall svg line').evaluate(el=>getComputedStyle(el).strokeDasharray),'none');
+   assert.equal(await page.locator('.notes-section-wall svg line').getAttribute('stroke-dasharray'),'3 4');
    const taggedDivider=page.locator('.notes-group-divider:not(.notes-section-wall)').first();
    assert.equal(await taggedDivider.locator('svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
    assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'3 4');
