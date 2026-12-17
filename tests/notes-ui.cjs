@@ -260,17 +260,25 @@ async function reloadWithState(page,state,key) {
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-29').notes,/late.user\/9 S/);
    assert.equal(recoveredLogs.filter(r=>r.date==='2026-10-29').length,1);
    assert.equal(await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),1);
-   await recovered.click('#notesBtn');
+   await recovered.close();
+   // Keep responsive layout checks off the fake-clock page used for midnight recovery.
+   // This avoids racing ResizeObserver's 320ms debounced overlay redraw in CI.
+   const layoutContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',timezoneId:'Europe/Istanbul'});
+   const layoutPage=await layoutContext.newPage();await layoutPage.goto(url);await layoutPage.click('#notesBtn');
    const rows=Array.from({length:30},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<10?'V':i<20?'V1s':'S')).join('\n');
-   await recovered.fill('#notes',rows);await recovered.locator('#notes').blur();
+   await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
+   await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
    for(const width of [320,390,650]) {
-    await recovered.setViewportSize({width,height:844});await recovered.clock.runFor(350);
-    assert.equal(await recovered.locator('.notes-group-divider').count(),3);
-    const dimensions=await recovered.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
+    await layoutPage.locator('.notes-group-divider').first().evaluate(el=>{el.dataset.layoutTestMarker='stale';});
+    await layoutPage.setViewportSize({width,height:844});
+    await layoutPage.waitForFunction(()=>{const divider=document.querySelector('.notes-group-divider');return !!divider&&divider.dataset.layoutTestMarker!=='stale';},undefined,{timeout:5000});
+    assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
+    const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='hidden' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
-    await recovered.locator('#notes').evaluate(el=>{el.scrollTop=100;el.dispatchEvent(new Event('scroll'));});
-    assert.equal(await recovered.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await layoutPage.locator('#notes').evaluate(el=>{el.scrollTop=100;el.dispatchEvent(new Event('scroll'));});
+    assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
+   await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
    const visual=await context.newPage();await visual.goto(url);await visual.click('#notesBtn');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
