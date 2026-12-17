@@ -723,5 +723,5 @@
     return {command:args.join(' \\\n  '), urls, settings:s,
       cuts:['av','video'].includes(s.mode) ? cuts : [], selection:input.selection || {}, commandCount:1};
   }
-  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
+  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteFormatTag, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
 });
