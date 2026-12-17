@@ -94,7 +94,7 @@ window.NotesUI={attach(editor,options={}) {
       dashSvg.append(dashLine);divider.append(dashSvg);
       const halfLine=parseFloat(style.lineHeight)/2;
       // Tag dividers sit on the boundary between adjacent link rows, not over either URL.
-      const dividerTop=item.top-(item.wall?8:halfLine+8);
+      const dividerTop=item.top-(item.wall?8:halfLine+3);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:dividerTop+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.append(count);}
