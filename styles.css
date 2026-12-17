@@ -178,7 +178,7 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 /* Short black cover conceals tag/divider redraw during Reel/Stories switches. */
 .notes-editor{display:flex;flex-direction:column}
 .notes-field{position:relative;flex:1;min-height:0;overflow:hidden;border:1px solid #333;border-radius:12px;background:#000;box-shadow:none}
-.notes-field textarea{position:relative;z-index:1;display:block;width:100%;height:100%;min-height:0;margin:0;padding:calc(14px + 1lh) 8px 64px;border:0;border-radius:11px;background:#000;outline:0}
+.notes-field textarea{position:relative;z-index:1;display:block;width:100%;height:100%;min-height:0;margin:0;padding:8px 8px 64px;border:0;border-radius:11px;background:#000;outline:0}
 .notes-field .notes-separator-layer{inset:0;z-index:2;border-radius:11px}
 .notes-field::after{content:'';position:absolute;inset:1px;z-index:5;border-radius:11px;background:rgba(0,0,0,.10);opacity:0;pointer-events:none;transition:opacity .08s ease-out}
 .notes-editor.notes-switching .notes-field::after{opacity:1}

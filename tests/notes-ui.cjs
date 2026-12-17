@@ -40,7 +40,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.0/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.0/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.1/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.1/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
@@ -372,7 +372,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(tagAlignment.length,3);
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
     const topSpacing=await visual.locator('#notes').evaluate(el=>{const style=getComputedStyle(el);return {padding:parseFloat(style.paddingTop),line:parseFloat(style.lineHeight)};});
-    assert.ok(Math.abs(topSpacing.padding-topSpacing.line-14)<=1,JSON.stringify(topSpacing));
+    assert.ok(Math.abs(topSpacing.padding-8)<=1,JSON.stringify(topSpacing));
    // Tags can be separated by intentional format-group spacing; each chip is
    // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});
