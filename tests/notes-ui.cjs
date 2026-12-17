@@ -372,7 +372,7 @@ async function reloadWithState(page,state,key) {
     assert.equal(tabDesign.border,'0px');
     assert.equal(tabDesign.background,'rgba(0, 0, 0, 0)');
     assert.equal(tabDesign.before,'none');
-    assert.deepEqual(tabDesign.lines.map(line=>[line.width,line.height,line.radius]),[
+    assert.deepEqual(tabDesign.lines.map(line=>[line.width,line.height,line.bottom,line.radius]),[
      ['31px','3px','11px','999px'],['31px','3px','11px','999px']
     ]);
     assert.equal(tabDesign.lines[0].color,'rgb(242, 242, 242)');
