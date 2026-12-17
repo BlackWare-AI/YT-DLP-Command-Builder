@@ -451,10 +451,10 @@ test('daily notes accumulate unique cleaned links, retain deletions and update a
  assert.equal(B.parseUrls(B.mergeDailyNotes('stories/User.A/1 V','stories/user.a/1 S')).length,1);
  assert.equal(B.mergeDailyNotes('','reel/Ab V7 (kesit özel)\nAçıklama ?kalsın'),'reel/Ab V7');
 });
-test('visual group gaps are single rows, stable, and contain no separator characters',()=>{
+test('tagged groups have no injected blank rows while the Reels/Stories boundary stays separated',()=>{
  const text='stories/a/1 V\nstories/c/3 V\nreel/B V1s\nreel/C S';
  const spaced=B.spaceNoteGroups(text);
- assert.equal(spaced,'stories/a/1 V\nstories/c/3 V\n\nreel/B V1s\n\nreel/C S');
+ assert.equal(spaced,'stories/a/1 V\nstories/c/3 V\n\nreel/B V1s\nreel/C S');
  assert.equal(B.spaceNoteGroups(spaced),spaced);
  assert.equal(B.noteSeparatorOffsets(spaced).length,3);
  assert.deepEqual(B.noteSeparatorGroups(spaced).map(group=>group.count),[2,1,1]);
