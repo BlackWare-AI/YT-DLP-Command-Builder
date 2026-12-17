@@ -1,4 +1,18 @@
 ### Türkçe
+- Farklı etiketli Link Notları grupları arasına otomatik eklenen boş satır kaldırıldı.
+- Grup içindeki bağlantı aralıkları ve Reels/Stories arasındaki bölüm boşluğu korundu.
+- Grup ayraçlarının uçları ovalleştirildi.
+- Sürüm 1.3.2 / versionCode 36.
+
+### English
+- Removed the automatically inserted blank row between differently tagged Link Notes groups.
+- Preserved spacing within each group and the section gap between Reels and Stories.
+- Rounded the ends of tag-group divider lines.
+- Version 1.3.2 / versionCode 36.
+
+---
+
+### Türkçe
 - Link Notları ilk bağlantısının üst boşluğu 8 px'e düşürüldü; gereksiz üst alan kaldırıldı ve boşluk bağlantı-ayraç aralığıyla dengelendi.
 - Overlay kaydırması artık her etiket/ayraç için ayrı transform güncellemek yerine tek katman üzerinden yapılıyor.
 - Etiket ve ayraç DOM düğümleri DocumentFragment ile tek seferde ekleniyor.
