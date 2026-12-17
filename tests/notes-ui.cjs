@@ -373,16 +373,16 @@ async function reloadWithState(page,state,key) {
     ]);
     assert.equal(tabDesign.lines[0].color,'rgb(242, 242, 242)');
     assert.equal(tabDesign.lines[1].color,'rgb(72, 72, 72)');
-    await visual.fill('#notes','stories/first.story/1 V+S\\n\\nstories/second.story/2 SClip\\n\\nstories/third.story/3 A');
+    await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
     assert.equal(await visual.inputValue('#notes'),
-     'stories/first.story/1 V+S\\nstories/second.story/2 SClip\\nstories/third.story/3 A');
+     'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     const activeLines=await visual.locator('#notesTabs button').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node,'::after').backgroundColor));
     assert.deepEqual(activeLines,['rgb(72, 72, 72)','rgb(242, 242, 242)']);
-    await visual.fill('#notes','reel/first V+S\\n\\nreel/second SClip\\n\\nreel/third A');
+    await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');
     assert.equal(await visual.inputValue('#notes'),
-     'reel/first V+S\\nreel/second SClip\\nreel/third A');
+     'reel/first V+S\nreel/second SClip\nreel/third A');
    }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
