@@ -320,9 +320,18 @@ function historyText(records) {
     '\nYalnızca komut oluşturuldu ve kopyalandı.\n'+(h.urls || []).join('\n')+'\n'+
     (h.snapshot ? JSON.stringify(h.snapshot.settings,null,2)+'\nÖğe seçimi: '+JSON.stringify(h.snapshot.selection || {})+'\nKesitler: '+JSON.stringify(h.snapshot.cuts)+'\n' : '')+h.command).join('\n\n');
 }
+let notesDailyHistoryCacheSource=null,notesDailyHistoryCacheRecords=[];
+function getNotesDailyHistoryRecords() {
+  const source=state.notesDailyHistory;
+  if(source===notesDailyHistoryCacheSource) return notesDailyHistoryCacheRecords;
+  notesDailyHistoryCacheSource=source;
+  notesDailyHistoryCacheRecords=source.map(record=>({...record,notes:Builder.mergeDailyNotes('',record.notes)}))
+    .filter(record=>record.notes).sort((a,b)=>b.date.localeCompare(a.date));
+  return notesDailyHistoryCacheRecords;
+}
 function allHistoryText() {
   syncCombinedLinkNotes();
-  const notes=state.notesDailyHistory.map(record=>({...record,notes:Builder.mergeDailyNotes('',record.notes)})).filter(record=>record.notes).sort((a,b)=>b.date.localeCompare(a.date)).map(record=>{
+  const notes=getNotesDailyHistoryRecords().map(record=>{
     const [year,month,day]=record.date.split('-').map(Number);
     return new Date(year,month-1,day).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+
       ' | '+Builder.countNoteLinks(record.notes||'')+' bağlantı'+'\n'+(record.notes||'');
@@ -414,8 +423,9 @@ function showHistory(keepPage=false) {
 }
 function showNotesDailyHistory() {
   const root=$('notesDailyHistory');root.textContent='';
-  const records=state.notesDailyHistory.map(record=>({...record,notes:Builder.mergeDailyNotes('',record.notes)})).filter(record=>record.notes).sort((a,b)=>b.date.localeCompare(a.date));
+  const records=getNotesDailyHistoryRecords();
   if(!records.length) {root.textContent='Henüz not günlüğü kaydı yok.';return;}
+  const entries=document.createDocumentFragment();
   for(const record of records) {
     const section=document.createElement('details');section.className='daily-note-item';
     const title=document.createElement('summary');
@@ -427,8 +437,9 @@ function showNotesDailyHistory() {
       if(!section.open || section.querySelector('pre'))return;
       const body=document.createElement('pre');body.textContent=record.notes;section.append(body);
     });
-    root.append(section);
+    entries.append(section);
   }
+  root.append(entries);
 }
 function showHistoryPanel(panel) {
   const notes=panel==='notes';

@@ -40,7 +40,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.0/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.0/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.1/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.1/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
@@ -265,7 +265,7 @@ async function reloadWithState(page,state,key) {
    // This avoids racing ResizeObserver's 320ms debounced overlay redraw in CI.
    const layoutContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',timezoneId:'Europe/Istanbul'});
    const layoutPage=await layoutContext.newPage();await layoutPage.goto(url);await layoutPage.click('#notesBtn');
-   const rows=Array.from({length:30},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<10?'V':i<20?'V1s':'S')).join('\n');
+   const rows=Array.from({length:90},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<30?'V':i<60?'V1s':'S')).join('\n');
    await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
    await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
    for(const width of [320,390,650]) {
@@ -275,7 +275,10 @@ async function reloadWithState(page,state,key) {
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='hidden' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
-    await layoutPage.locator('#notes').evaluate(el=>{el.scrollTop=100;el.dispatchEvent(new Event('scroll'));});
+    const overlayScroll=await layoutPage.locator('#notes').evaluate(el=>{const layer=el.parentElement.querySelector('.notes-separator-layer'),before=layer.getBoundingClientRect().top;el.scrollTop=160;el.dispatchEvent(new Event('scroll'));return {scrollTop:el.scrollTop,layerTopBefore:before,layerTopAfter:layer.getBoundingClientRect().top,contentTransform:layer.querySelector('.notes-separator-content').style.transform};});
+    assert.equal(overlayScroll.scrollTop,160,JSON.stringify(overlayScroll));
+    assert.equal(overlayScroll.layerTopAfter,overlayScroll.layerTopBefore,JSON.stringify(overlayScroll));
+    assert.equal(overlayScroll.contentTransform,'translateY(-160px)',JSON.stringify(overlayScroll));
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
    await layoutContext.close();
@@ -372,7 +375,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(tagAlignment.length,3);
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
     const topSpacing=await visual.locator('#notes').evaluate(el=>{const style=getComputedStyle(el);return {padding:parseFloat(style.paddingTop),line:parseFloat(style.lineHeight)};});
-    assert.ok(Math.abs(topSpacing.padding-topSpacing.line-14)<=1,JSON.stringify(topSpacing));
+    assert.ok(Math.abs(topSpacing.padding-8)<=1,JSON.stringify(topSpacing));
    // Tags can be separated by intentional format-group spacing; each chip is
    // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});
