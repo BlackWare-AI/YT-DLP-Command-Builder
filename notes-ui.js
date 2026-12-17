@@ -2,18 +2,18 @@
 // Native textarea retains editing, IME, selection and clipboard behavior.
 window.NotesUI={attach(editor,options={}) {
   const onCopy=options.onCopy,isEnglish=document.documentElement.lang==='en';
-  const layer=document.createElement('div');
-  layer.className='notes-separator-layer';editor.after(layer);
+  const layer=document.createElement('div'),overlay=document.createElement('div');
+  layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.append(overlay);editor.after(layer);
   let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='';
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
-  function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;layer.style.transform=top?'translateY(-'+top+'px)':'';}
+  function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;overlay.style.transform=top?'translateY(-'+top+'px)':'';}
   function measure(){
     frame=0;
     if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;return;}
     const style=getComputedStyle(editor),value=editor.value;
     const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
-    measuredValue=value;measuredGeometry=geometry;layer.replaceChildren();lastScrollTop=null;layer.style.transform='';
+    measuredValue=value;measuredGeometry=geometry;overlay.replaceChildren();lastScrollTop=null;overlay.style.transform='';
     if(!routeCandidate.test(value))return;
     const groups=Builder.noteSeparatorGroups(value),tags=Builder.noteVisualTags(value),copyGroups=Builder.noteTaggedLinkGroups(value,tags);
     if(!groups.length&&!tags.length)return;
@@ -90,7 +90,7 @@ window.NotesUI={attach(editor,options={}) {
       divider.setAttribute('aria-hidden','true');
       overlayNodes.append(divider);
     }
-    layer.replaceChildren(overlayNodes);scroll();
+    overlay.replaceChildren(overlayNodes);scroll();
   }
   function render(){
     if(renderTimer)clearTimeout(renderTimer);
@@ -100,7 +100,7 @@ window.NotesUI={attach(editor,options={}) {
     if(renderTimer)clearTimeout(renderTimer);renderTimer=0;
     if(frame)cancelAnimationFrame(frame);frame=0;
     measuredValue=null;measuredGeometry='';
-    layer.replaceChildren();lastScrollTop=null;layer.style.transform='';
+    overlay.replaceChildren();lastScrollTop=null;overlay.style.transform='';
     measure();
   }
   editor.addEventListener('scroll',scroll,{passive:true});

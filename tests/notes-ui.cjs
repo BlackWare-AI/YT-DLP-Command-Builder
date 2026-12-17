@@ -265,7 +265,7 @@ async function reloadWithState(page,state,key) {
    // This avoids racing ResizeObserver's 320ms debounced overlay redraw in CI.
    const layoutContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',timezoneId:'Europe/Istanbul'});
    const layoutPage=await layoutContext.newPage();await layoutPage.goto(url);await layoutPage.click('#notesBtn');
-   const rows=Array.from({length:30},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<10?'V':i<20?'V1s':'S')).join('\n');
+   const rows=Array.from({length:90},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<30?'V':i<60?'V1s':'S')).join('\n');
    await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
    await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
    for(const width of [320,390,650]) {
@@ -275,7 +275,10 @@ async function reloadWithState(page,state,key) {
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='hidden' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
-    await layoutPage.locator('#notes').evaluate(el=>{el.scrollTop=100;el.dispatchEvent(new Event('scroll'));});
+    const overlayScroll=await layoutPage.locator('#notes').evaluate(el=>{const layer=el.parentElement.querySelector('.notes-separator-layer'),before=layer.getBoundingClientRect().top;el.scrollTop=160;el.dispatchEvent(new Event('scroll'));return {scrollTop:el.scrollTop,layerTopBefore:before,layerTopAfter:layer.getBoundingClientRect().top,contentTransform:layer.querySelector('.notes-separator-content').style.transform};});
+    assert.equal(overlayScroll.scrollTop,160,JSON.stringify(overlayScroll));
+    assert.equal(overlayScroll.layerTopAfter,overlayScroll.layerTopBefore,JSON.stringify(overlayScroll));
+    assert.equal(overlayScroll.contentTransform,'translateY(-160px)',JSON.stringify(overlayScroll));
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
    await layoutContext.close();
