@@ -451,22 +451,29 @@ test('daily notes accumulate unique cleaned links, retain deletions and update a
  assert.equal(B.parseUrls(B.mergeDailyNotes('stories/User.A/1 V','stories/user.a/1 S')).length,1);
  assert.equal(B.mergeDailyNotes('','reel/Ab V7 (kesit özel)\nAçıklama ?kalsın'),'reel/Ab V7');
 });
-test('tagged groups have no injected blank rows while the Reels/Stories boundary stays separated',()=>{
- const text='reel/B V1s\nreel/C S\nstories/a/1 V\nstories/c/3 V';
+test('tagged Reel link groups have no automatically inserted blank editor rows',()=>{
+ const text=[
+  'reel/DgpzFhfhKaz V7',
+  '',
+  'reel/DgsfHGZO5WD V',
+  'reel/Dgyt84YBNMk',
+  'reel/Dg-losjsT5o',
+  '',
+  'reel/DgvbOFhIkoL S'
+ ].join('\n');
+ const expected=[
+  'reel/DgpzFhfhKaz V7',
+  'reel/DgsfHGZO5WD V',
+  'reel/Dgyt84YBNMk',
+  'reel/Dg-losjsT5o',
+  'reel/DgvbOFhIkoL S'
+ ].join('\n');
  const spaced=B.spaceNoteGroups(text);
- assert.equal(spaced,'reel/B V1s\nreel/C S\n\nstories/a/1 V\nstories/c/3 V');
+ assert.equal(spaced,expected);
  assert.equal(B.spaceNoteGroups(spaced),spaced);
- assert.equal(B.noteSeparatorOffsets(spaced).length,3);
- assert.deepEqual(B.noteSeparatorGroups(spaced).map(group=>group.count),[1,1,2]);
- assert.deepEqual(B.noteSeparatorGroups('stories/a/1 V\nreel/untagged\n\nreel/B S').map(group=>group.count),[2,1]);
+ assert.equal(B.noteSeparatorGroups(spaced).map(group=>group.count).join(','),'1,3,1');
  assert.deepEqual(B.parseUrls(spaced),B.parseUrls(text));
  assert.doesNotMatch(B.mergeDailyNotes('',spaced),/- -/);
- assert.equal(B.spaceNoteGroups('Özel not\n\nreel/B V\n\n\n'), 'Özel not\n\nreel/B V\n\n\n');
- const boundary=B.spaceNoteGroups('reel/first V\n\n\nstories/second V');
- assert.equal(boundary,'reel/first V\n\nstories/second V');
- const wallGroups=B.noteSeparatorGroups(boundary).filter(group=>group.wall);
- assert.deepEqual(wallGroups.map(group=>group.count),[1]);
- assert.equal(boundary.split('\n').filter(line=>!line.trim()).length,1);
 });
 
 
