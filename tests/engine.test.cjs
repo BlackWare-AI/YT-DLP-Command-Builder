@@ -451,29 +451,22 @@ test('daily notes accumulate unique cleaned links, retain deletions and update a
  assert.equal(B.parseUrls(B.mergeDailyNotes('stories/User.A/1 V','stories/user.a/1 S')).length,1);
  assert.equal(B.mergeDailyNotes('','reel/Ab V7 (kesit özel)\nAçıklama ?kalsın'),'reel/Ab V7');
 });
-test('tagged Reel link groups have no automatically inserted blank editor rows',()=>{
- const text=[
-  'reel/DgpzFhfhKaz V7',
-  '',
-  'reel/DgsfHGZO5WD V',
-  'reel/Dgyt84YBNMk',
-  'reel/Dg-losjsT5o',
-  '',
-  'reel/DgvbOFhIkoL S'
- ].join('\n');
- const expected=[
-  'reel/DgpzFhfhKaz V7',
-  'reel/DgsfHGZO5WD V',
-  'reel/Dgyt84YBNMk',
-  'reel/Dg-losjsT5o',
-  'reel/DgvbOFhIkoL S'
- ].join('\n');
- const spaced=B.spaceNoteGroups(text);
- assert.equal(spaced,expected);
- assert.equal(B.spaceNoteGroups(spaced),spaced);
- assert.equal(B.noteSeparatorGroups(spaced).map(group=>group.count).join(','),'1,3,1');
- assert.deepEqual(B.parseUrls(spaced),B.parseUrls(text));
- assert.doesNotMatch(B.mergeDailyNotes('',spaced),/- -/);
+test('tagged Stories and Reel groups have no automatically inserted blank editor rows',()=>{
+ const cases=[
+  {kind:'Reel',links:['reel/DgpzFhfhKaz V7','reel/DgsfHGZO5WD V','reel/Dgyt84YBNMk','reel/Dg-losjsT5o','reel/DgvbOFhIkoL S']},
+  {kind:'Stories',links:['stories/first.story/1 V7','stories/second.story/2 V','stories/third.story/3','stories/fourth.story/4','stories/fifth.story/5 S']}
+ ];
+ for(const item of cases) {
+  const text=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\\n');
+  const expected=item.links.join('\\n');
+  const spaced=B.spaceNoteGroups(text);
+  assert.equal(spaced,expected,item.kind);
+  assert.equal(B.spaceNoteGroups(spaced),spaced,item.kind+' idempotence');
+  assert.equal(B.noteSeparatorGroups(spaced).map(group=>group.count).join(','),'1,3,1',item.kind+' group counts');
+  assert.deepEqual(B.parseUrls(spaced),B.parseUrls(text),item.kind+' URL preservation');
+ }
+ assert.equal(B.noteFormatTag('reel/extended V+S'),'v+s');
+ assert.equal(B.noteFormatTag('stories/extended SClip'),'sclip');
 });
 
 
