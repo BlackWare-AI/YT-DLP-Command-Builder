@@ -176,7 +176,11 @@ async function reloadWithState(page,state,key) {
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
     assert.equal(await page.locator('.notes-section-wall .notes-group-count').count(),0);
-    assert.equal(await page.locator('.notes-section-wall').evaluate(el=>getComputedStyle(el,'::before').height),'2px');
+    assert.equal(await page.locator('.notes-section-wall svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
+   assert.equal(await page.locator('.notes-section-wall svg line').evaluate(el=>getComputedStyle(el).strokeDasharray),'none');
+   const taggedDivider=page.locator('.notes-group-divider:not(.notes-section-wall)').first();
+   assert.equal(await taggedDivider.locator('svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
+   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'3 4');
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
    assert.ok(Math.abs(wallHeight.height-wallHeight.line)<=1 && wallHeight.animation==='none' && wallHeight.weight>=700,JSON.stringify(wallHeight));
