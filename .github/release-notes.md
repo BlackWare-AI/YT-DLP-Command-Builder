@@ -1,13 +1,13 @@
 ### Türkçe
-- Ana kartlar arasındaki dikey boşluklar eşit 10 px olarak ayarlandı; başlık/içerik aralığı da 10 px oldu.
-- Mod açıklamasının üst ve alt boşluğu eşit 4,5 px'e indirildi; yazı tipi ve boyutu korundu.
-- Link Notları'nda kopyalama simgesi kaldırıldı. Etiketin kendisine dokunmak ilgili bağlantı grubunu kopyalar.
-- Link Notları ayraçları, bağlantıların üzerindeki boşluğu azaltmak için 3 px daha yaklaştırıldı.
-- Sürüm 1.2.9 / versionCode 32.
+- Link Notları alanının üst iç boşluğu bir satır yüksekliği artırıldı; ilk bağlantı artık ayraçtan sonraki bağlantıyla aynı görsel aralığa sahip.
+- Önceki performans iyileştirmeleri korundu: büyük not gruplarında doğrusal işleme, yinelenen bağlantıların Set ile ayıklanması, ölçüm listelerinin doğrusal birleştirilmesi ve toplu DOM ekleme.
+- Web arayüzü ve medya testindeki çift kopyalama etiketi seçicisi düzeltildi.
+- Gradle bağımlılıklarında Google Maven Central yansısı önceliklendirildi; ana dal CI ve Release derlemeleri aynı anda Maven indirmeyecek şekilde sıralandı.
+- Sürüm 1.3.0 / versionCode 33.
 
 ### English
-- Unified vertical spacing between the main cards at 10px; heading-to-content spacing is also 10px.
-- Reduced the mode hint's top and bottom margins equally to 4.5px without changing its typography.
-- Removed the Link Notes copy icon. Tapping a format tag now copies its corresponding link group.
-- Moved Link Notes dividers 3px closer to the preceding links to reduce the remaining upper gap.
-- Version 1.2.9 / versionCode 32.
+- Added one line-height of top padding to Link Notes so the first link has the same visual breathing room as a link below a divider.
+- Retained the previous performance work: linear processing for large note groups, Set-based URL deduplication, linear merging of measurements, and batched DOM insertion.
+- Fixed the Web UI/media test selector for duplicate copy tags.
+- Prioritized Google's Maven Central mirror and serialized main-branch CI and Release builds to avoid concurrent Maven dependency bursts.
+- Version 1.3.0 / versionCode 33.
