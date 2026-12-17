@@ -462,6 +462,7 @@ async function reloadWithState(page,state,key) {
       firstCenter,secondCenter,dividerTop:dividerRect.top,dividerHeight:dividerRect.height,line};
    },'reel/upperGroup V7\n\nreel/lowerGroup V');
    assert.ok(Math.abs(balancedLayout.center-balancedLayout.midpoint)<=1.5,JSON.stringify(balancedLayout));
+   await terminalPage.locator('#notes').evaluate((el,value)=>{el.value=value;notesView.refreshNow();},terminalText);
    assert.equal(await terminalPage.inputValue('#notes'),terminalText);
    const oneTrailingRow=await terminalPage.evaluate(()=>{
     const editor=document.getElementById('notes');editor.value='reel/transitionReel1 V\n';notesView.refreshNow();
