@@ -457,8 +457,8 @@ test('tagged Stories and Reel groups have no automatically inserted blank editor
   {kind:'Stories',links:['stories/first.story/1 V7','stories/second.story/2 V','stories/third.story/3','stories/fourth.story/4','stories/fifth.story/5 S']}
  ];
  for(const item of cases) {
-  const text=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\\n');
-  const expected=item.links.join('\\n');
+  const text=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\n');
+  const expected=item.links.join('\n');
   const spaced=B.spaceNoteGroups(text);
   assert.equal(spaced,expected,item.kind);
   assert.equal(B.spaceNoteGroups(spaced),spaced,item.kind+' idempotence');
