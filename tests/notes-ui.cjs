@@ -442,11 +442,27 @@ async function reloadWithState(page,state,key) {
     if(!divider) throw new Error('Expected a final visual divider for a tagged Reel note');
     const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
     const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
-    const expected=rect.top+borderTop+paddingTop+lineHeight-8;
+    const expected=rect.top+borderTop+paddingTop+lineHeight;
     return {actual:divider.getBoundingClientRect().top,expected,count:document.querySelectorAll('.notes-group-divider').length};
    },terminalText);
    assert.equal(terminalLayout.count,1);
    assert.ok(Math.abs(terminalLayout.actual-terminalLayout.expected)<=2,JSON.stringify(terminalLayout));
+   // A divider between differently tagged links must sit at the midpoint
+   // of their row centers, not biased toward the upper link.
+   const balancedLayout=await terminalPage.evaluate(value=>{
+    const editor=document.getElementById('notes');editor.value=value;notesView.refreshNow();
+    const divider=document.querySelector('.notes-group-divider');
+    if(!divider) throw new Error('Expected a divider between differently tagged links');
+    const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
+    const line=parseFloat(style.lineHeight),border=parseFloat(style.borderTopWidth)||0,padding=parseFloat(style.paddingTop)||0;
+    const base=rect.top+border+padding;
+    const firstCenter=base+line/2,secondCenter=base+line*2+line/2;
+    const dividerRect=divider.getBoundingClientRect();
+    return {center:dividerRect.top+dividerRect.height/2,midpoint:(firstCenter+secondCenter)/2,
+      firstCenter,secondCenter,dividerTop:dividerRect.top,dividerHeight:dividerRect.height,line};
+   },'reel/upperGroup V7\n\nreel/lowerGroup V');
+   assert.ok(Math.abs(balancedLayout.center-balancedLayout.midpoint)<=1.5,JSON.stringify(balancedLayout));
+   await terminalPage.locator('#notes').evaluate((el,value)=>{el.value=value;notesView.refreshNow();},terminalText);
    assert.equal(await terminalPage.inputValue('#notes'),terminalText);
    const oneTrailingRow=await terminalPage.evaluate(()=>{
     const editor=document.getElementById('notes');editor.value='reel/transitionReel1 V\n';notesView.refreshNow();
