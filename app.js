@@ -667,7 +667,7 @@ $('notes').oninput=e=>{
     const needsCategorySort=category==='stories'
       ? /(?:^|\n)\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:reel|reels|p|tv)\//i.test(after)
       : Boolean(category) && /(?:^|\n)\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?stories\//i.test(before);
-    const needsFormatSpacing=/\s[ASV][a-z0-9]{0,2}$/i.test(line);
+    const needsFormatSpacing=Builder.noteFormatTag(line)!==null;
     if(normalized!==line.trim() || needsCategorySort || needsFormatSpacing) {if(cleanNoteUrls())return;}
   }
   saveNotes();
