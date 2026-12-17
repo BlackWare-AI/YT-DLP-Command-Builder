@@ -1,13 +1,17 @@
 ### Türkçe
-- Link Notları grup ayraçları, iki bağlantı satırı arasındaki boş satırın tam ortasına yerleştirildi. Üst bağlantı–ayraç ve ayraç–alt bağlantı aralıkları eşitlendi; önceki -8 px yukarı kaydırma kaldırıldı.
-- 8 px editör üst iç boşluğu aynen korundu.
-- Tek katmanlı overlay kaydırması, DocumentFragment ile toplu etiket/ayraç ekleme ve günlük arşiv sıralama önbelleği korundu.
-- Blur/geçiş animasyonları, renkler, yazı tipleri, etiket/ayraç görünümü ve veri formatı değiştirilmedi.
-- Sürüm 1.3.1 / versionCode 35.
+- Link Notları ilk bağlantısının üst boşluğu 8 px'e düşürüldü; gereksiz üst alan kaldırıldı ve boşluk bağlantı-ayraç aralığıyla dengelendi.
+- Overlay kaydırması artık her etiket/ayraç için ayrı transform güncellemek yerine tek katman üzerinden yapılıyor.
+- Etiket ve ayraç DOM düğümleri DocumentFragment ile tek seferde ekleniyor.
+- Günlük not arşivinin normalize/sıralama sonucu, kaynak dizi değişmediği sürece yeniden kullanılıyor. Arşiv satırları da tek DOM parçasıyla ekleniyor.
+- Mevcut geçiş/blur animasyonları, renkler, yazı tipleri, etiket stilleri, ayraç çizimi ve veri biçimi korunmuştur. Hiçbir arşiv kaydı silinmez.
+- Önceki doğrusal Link Notları işleme, Set tabanlı URL tekilleştirme, doğrusal ölçüm birleştirme ve toplu bağlantı listesi çizimi korundu.
+- Sürüm 1.3.1 / versionCode 34.
 
 ### English
-- Link Notes group dividers are now centered in the blank row between adjacent links, balancing the link-to-divider and divider-to-next-link gaps. The previous -8px upward offset was removed.
-- The 8px editor top inset remains unchanged.
-- Retained single-layer overlay scrolling, DocumentFragment batching for tags/dividers, and daily archive sort caching.
-- Blur/transitions, colors, typography, tag/divider appearance and storage format remain unchanged.
-- Version 1.3.1 / versionCode 35.
+- Reduced the top inset before the first Link Notes entry to 8 px, removing the excess whitespace and balancing it with the link-to-divider spacing.
+- Scrolling now moves the whole overlay layer instead of updating every tag/divider transform separately.
+- Tag and divider nodes are inserted together using a DocumentFragment.
+- Normalized/sorted daily archive records are reused until the source array changes; archive rows are also inserted as one fragment.
+- Existing transitions/blur animations, colors, typography, tag styling, divider drawing and storage format remain unchanged. No archive entries are deleted.
+- Retained linear Link Notes processing, Set-based URL deduplication, linear measurement merging and batched link-list rendering.
+- Version 1.3.1 / versionCode 34.
