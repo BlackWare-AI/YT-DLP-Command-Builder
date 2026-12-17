@@ -90,11 +90,11 @@ window.NotesUI={attach(editor,options={}) {
       const dashLine=document.createElementNS('http://www.w3.org/2000/svg','line');
       dashLine.setAttribute('x1','1');dashLine.setAttribute('x2','99');dashLine.setAttribute('y1','1');dashLine.setAttribute('y2','1');
       dashLine.setAttribute('stroke','#929292');dashLine.setAttribute('stroke-width','2');
-      dashLine.setAttribute('stroke-linecap','round');dashLine.setAttribute('stroke-dasharray','1.5 2');
+      dashLine.setAttribute('stroke-linecap','round');dashLine.setAttribute('stroke-dasharray','1.5 3');
       dashSvg.append(dashLine);divider.append(dashSvg);
       const halfLine=parseFloat(style.lineHeight)/2;
       // Tag dividers sit on the boundary between adjacent link rows, not over either URL.
-      const dividerTop=item.top-(item.wall?8:halfLine+1);
+      const dividerTop=item.top-(item.wall?8:halfLine-2);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:dividerTop+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.append(count);}
