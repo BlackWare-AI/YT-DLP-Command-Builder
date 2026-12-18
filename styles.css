@@ -261,5 +261,5 @@ main>section.setup:first-child{padding-top:8px}
 #notesDialog .notes-inline-tag.notes-tag-copy:active{background:#e5e5e5;color:#000}
 
 
-/* Temporary 3 px visual buffer only between adjacent tagged groups; it never edits textarea content. */
-.notes-group-divider.notes-tag-group-gap::before{content:'';position:absolute;left:50%;top:50%;width:3px;height:3px;transform:translate(-50%,-50%);background:#000;pointer-events:none}
+/* Reserve real vertical space only while adjacent tagged groups need a divider. */
+.notes-content textarea.notes-tag-group-spacing{line-height:23px}
