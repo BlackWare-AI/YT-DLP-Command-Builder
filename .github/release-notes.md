@@ -1,21 +1,11 @@
 ### Türkçe
-- Stories ve Reel sayfalarındaki tüm tanınan etiket grupları arasında otomatik boş satır kaldırıldı.
-- Stories/Reel sekmelerinin çerçevesi kaldırıldı; aktif sekme 31 px yuvarlatılmış alt çizgiyle belirtiliyor.
-- Stories/Reel sekme yazıları %10 büyütüldü.
-- Stories/Reel sekmelerinin alt çizgileri, ilgili yazıların soluk (#888) ve parlak (#f2f2f2) renkleriyle eşleştirildi.
-- Etiket grubu ayraçlarının tireleri, merkezleri 3 px aralıklı küçük ve soluk yuvarlak noktalarla değiştirildi.
-- Link Notes satır yüksekliği tam 20 px olarak ayarlandı.
-- Normal etiket grubu ayraçlarının dikey konumu, bağlantı metinlerinin üzerine binmeyi önlemek için önceki satır sınırı hizasında tutuldu.
-- Etiket gruplarının bağlantı aralıkları ve Reel/Stories bölüm boşluğu korundu.
-- Sürüm 1.3.4 / versionCode 39.
+- Etiket grubu ayraç noktaları 2.5 px çapa çıkarıldı; noktaların merkezleri arasındaki mesafe 7 px oldu. Yuvarlak görünüm ve soluk renk korundu.
+- Aralarında boş satır bulunmayan farklı etiket gruplarının sınırına, yalnızca görsel katmanda çalışan geçici 3 px ayraç tamponu eklendi. Grup sınırı silinince tampon sonraki çizimde otomatik kalkar.
+- Boşluk metne eklenmez; notların kaydedilen içeriği, panoya kopyalanan bağlantılar, yerel textarea yazma/IME/seçim davranışı ve Reel/Stories bölüm ayırıcısı değiştirilmedi.
+- Sürüm 1.3.5 / versionCode 40.
 
 ### English
-- Removed automatically inserted blank rows between all recognized tagged groups on both Stories and Reel pages.
-- Removed the Stories/Reel tab outline; the active tab is indicated by a rounded 31 px underline.
-- Increased Stories/Reel tab label text size by 10%.
-- Stories/Reel tab underlines now match the corresponding labels: muted (#888) when inactive and bright (#f2f2f2) when active.
-- Replaced tagged-group divider dashes with small, muted round dots whose centers are 3 px apart.
-- Set Link Notes line height to exactly 20 px.
-- Kept normal tagged-group dividers aligned with the preceding row boundary to prevent overlap with link text.
-- Preserved link spacing within groups and the section gap between Reel and Stories.
-- Version 1.3.4 / versionCode 39.
+- Increased tagged-group divider dots to 2.5 px in diameter with 7 px center-to-center spacing, retaining their round shape and muted color.
+- Added a temporary 3 px visual divider buffer at adjacent format-tag group boundaries when no blank row exists. The buffer is removed on the next render when that group boundary disappears.
+- The buffer is not inserted into text; saved notes, copied links, native textarea typing/IME/selection behavior, and the Reel/Stories section divider remain unchanged.
+- Version 1.3.5 / versionCode 40.

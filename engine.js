@@ -228,6 +228,7 @@
         if(blank!==null || tagBoundary) {
           const group={offset:blank!==null ? blank : position,count};
           if(sectionBoundary) group.wall=true;
+          else if(tagBoundary && blank===null) group.gap=true;
           groups.push(group);
         }
         count=0;

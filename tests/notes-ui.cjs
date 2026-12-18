@@ -40,7 +40,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.4/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.4/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.5/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.5/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
@@ -180,8 +180,15 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.locator('.notes-section-wall svg line').getAttribute('stroke-dasharray'),'1.5 3');
    const taggedDivider=page.locator('.notes-group-divider:not(.notes-section-wall)').first();
    assert.equal(await taggedDivider.locator('svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
-   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'0 3');
-   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'1.5');
+   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'0 7');
+   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'2.5');
+   assert.equal(await page.locator('.notes-tag-group-gap').count(),1);
+   assert.equal(await page.locator('.notes-section-wall.notes-tag-group-gap').count(),0);
+   const groupGapStyle=await page.locator('.notes-tag-group-gap').evaluate(el=>{
+    const style=getComputedStyle(el,'::before');
+    return {content:style.content,height:style.height,position:style.position,background:style.backgroundColor,pointerEvents:style.pointerEvents};
+   });
+   assert.deepEqual(groupGapStyle,{content:'""',height:'3px',position:'absolute',background:'rgb(0, 0, 0)',pointerEvents:'none'});
    assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
@@ -217,7 +224,7 @@ async function reloadWithState(page,state,key) {
    ]);
    if(edition==='en') assert.match(await page.textContent('#notesStatus'),/Copied V group · 2 links/);
    else assert.match(await page.textContent('#notesStatus'),/grubu kopyalandı · 2 bağlantı/);
-   assert.ok(Math.abs(parseFloat(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight))-19.6)<0.1);
+   assert.ok(Math.abs(parseFloat(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight))-20)<0.1);
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
    const log=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
@@ -280,7 +287,7 @@ async function reloadWithState(page,state,key) {
     await layoutPage.waitForFunction(()=>{const divider=document.querySelector('.notes-group-divider');return !!divider&&divider.dataset.layoutTestMarker!=='stale';},undefined,{timeout:5000});
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
-    assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='hidden' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
+    assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='visible' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
     const overlayScroll=await layoutPage.locator('#notes').evaluate(el=>{const layer=el.parentElement.querySelector('.notes-separator-layer'),before=layer.getBoundingClientRect().top;el.scrollTop=160;el.dispatchEvent(new Event('scroll'));return {scrollTop:el.scrollTop,layerTopBefore:before,layerTopAfter:layer.getBoundingClientRect().top,contentTransform:layer.querySelector('.notes-separator-content').style.transform};});
     assert.equal(overlayScroll.scrollTop,160,JSON.stringify(overlayScroll));
     assert.equal(overlayScroll.layerTopAfter,overlayScroll.layerTopBefore,JSON.stringify(overlayScroll));
@@ -309,6 +316,14 @@ async function reloadWithState(page,state,key) {
     const wallAfter=await visual.locator('.notes-section-wall').boundingBox();
     assert.ok(Math.abs(wallAfter.y-wallBefore.y)<=0.5,JSON.stringify({wallBefore,wallAfter}));
    }
+   await visual.fill('#notes','reel/single V');
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
+     document.querySelectorAll('.notes-tag-group-gap').length===0);
+   assert.equal(await visual.inputValue('#notes'),'reel/single V');
+   await visual.fill('#notes','reel/first V\nreel/second S');
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
+     document.querySelectorAll('.notes-tag-group-gap').length===1);
+   assert.equal(await visual.inputValue('#notes'),'reel/first V\nreel/second S');
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
@@ -363,12 +378,19 @@ async function reloadWithState(page,state,key) {
    if(edition==='tr') {
     await visual.locator('#notesTabStories').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories');
+    await visual.waitForFunction(()=>{
+     const buttons=Array.from(document.querySelectorAll('#notesTabs button'));
+     return buttons.length===2 && buttons.every(button=>{
+      const selected=button.getAttribute('aria-selected')==='true';
+      return getComputedStyle(button,'::after').backgroundColor===(selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)');
+     });
+    });
     const tabDesign=await visual.evaluate(()=>{
      const bar=document.getElementById('notesTabs'),buttons=Array.from(bar.querySelectorAll('button'));
      const before=getComputedStyle(bar,'::before');
      return {border:getComputedStyle(bar).borderTopWidth,background:getComputedStyle(bar).backgroundColor,
       before:before.content,lines:buttons.map(button=>{const line=getComputedStyle(button,'::after');return {
-       width:line.width,height:line.height,bottom:line.bottom,radius:line.borderRadius,color:line.backgroundColor
+       width:line.width,height:line.height,bottom:line.bottom,radius:line.borderRadius,color:line.backgroundColor,selected:button.getAttribute('aria-selected')==='true'
       };})};
     });
     assert.equal(tabDesign.border,'0px');
@@ -377,13 +399,20 @@ async function reloadWithState(page,state,key) {
     assert.deepEqual(tabDesign.lines.map(line=>[line.width,line.height,line.bottom,line.radius]),[
      ['31px','3px','11px','999px'],['31px','3px','11px','999px']
     ]);
-    assert.equal(tabDesign.lines[0].color,'rgb(242, 242, 242)');
-    assert.equal(tabDesign.lines[1].color,'rgb(136, 136, 136)');
+    assert.equal(tabDesign.lines.filter(line=>line.selected).length,1);
+    assert.deepEqual(tabDesign.lines.map(line=>line.color),tabDesign.lines.map(line=>line.selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)'));
     await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
     assert.equal(await visual.inputValue('#notes'),
      'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
+    await visual.waitForFunction(()=>{
+     const buttons=Array.from(document.querySelectorAll('#notesTabs button'));
+     return buttons.length===2 && buttons.every(button=>{
+      const selected=button.getAttribute('aria-selected')==='true';
+      return getComputedStyle(button,'::after').backgroundColor===(selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)');
+     });
+    });
     const activeLines=await visual.locator('#notesTabs button').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node,'::after').backgroundColor));
     assert.deepEqual(activeLines,['rgb(136, 136, 136)','rgb(242, 242, 242)']);
     await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');

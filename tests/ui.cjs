@@ -466,8 +466,8 @@ async function reloadWithState(page,state,key) {
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V');
   await fillField(splitPage,'#notes','reel/legacy.reel V\nreel/new.clip V4S');
   await splitPage.click('#notesTabStories');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
-  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
+  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacy.reel V\nreel/new.clip V4S');
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
@@ -478,7 +478,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
   let splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
   assert.equal(splitState.notesReels,'reel/legacy.reel V\nreel/new.clip V4S');
-  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
+  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
   assert.equal(splitState.activeNotesTab,'reels');
   assert.ok(splitState.notes.includes('reel/legacy.reel'));
   assert.ok(splitState.notes.includes('stories/legacy.story'));
@@ -650,7 +650,7 @@ async function reloadWithState(page,state,key) {
   await page.click('#notesBtn');
   await fillField(page,'#notes','https://instagram.com/stories/melisay/1 V\nhttps://instagram.com/stories/angie/2 V1s\nhttps://instagram.com/stories/berrocks/3 V\nhttps://instagram.com/stories/dalymarithe/4 V1s');
   await page.click('#notesClose');
-  assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\n\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s');
+  assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s');
   await page.waitForFunction(()=>document.getElementById('notesCount').textContent==='4 bağlantı');
   assert.equal(await page.textContent('#notesCount'),'4 bağlantı');
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);

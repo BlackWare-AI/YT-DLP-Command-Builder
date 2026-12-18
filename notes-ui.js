@@ -32,7 +32,7 @@ window.NotesUI={attach(editor,options={}) {
         operations.push({kind:'tag',offset:tag.start,end:tag.end,text:tag.text});
         tagCursor++;
       } else {
-        operations.push({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall});
+        operations.push({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall,gap:group.gap});
         groupCursor++;
       }
     }
@@ -46,13 +46,13 @@ window.NotesUI={attach(editor,options={}) {
       }else{
         if(operation.afterEnd&&!/[\r\n]$/.test(value))mirror.append(document.createTextNode('\n'));
         const marker=document.createElement('span');marker.textContent='\u200b';mirror.append(marker);
-        markers.push({marker,count:operation.count,wall:operation.wall});previous=operation.offset;
+        markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap});previous=operation.offset;
       }
     }
     mirror.append(document.createTextNode(value.slice(previous)));document.body.append(mirror);
     const mirrorRect=mirror.getBoundingClientRect();
     const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
-    const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
+    const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
     mirror.remove();
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     const overlayNodes=document.createDocumentFragment();
@@ -82,7 +82,7 @@ window.NotesUI={attach(editor,options={}) {
       overlayNodes.append(chip);
     }
     for(const item of measuredDividers){
-      const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'');
+      const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'')+(item.gap?' notes-tag-group-gap':'');
       divider.textContent='';
       const dashSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
       if(item.wall){
@@ -92,10 +92,10 @@ window.NotesUI={attach(editor,options={}) {
       dashSvg.setAttribute('aria-hidden','true');
       const dashLine=document.createElementNS('http://www.w3.org/2000/svg','line');
       dashLine.setAttribute('x1','1');dashLine.setAttribute('x2',item.wall?'99':'99%');dashLine.setAttribute('y1','1');dashLine.setAttribute('y2','1');
-      dashLine.setAttribute('stroke','#929292');dashLine.setAttribute('stroke-width',item.wall?'2':'1.5');
+      dashLine.setAttribute('stroke','#929292');dashLine.setAttribute('stroke-width',item.wall?'2':'2.5');
       dashLine.setAttribute('stroke-linecap','round');
-      // Tagged-group dots use CSS-pixel SVG units: their centers are exactly 3 px apart.
-      dashLine.setAttribute('stroke-dasharray',item.wall?'1.5 3':'0 3');
+      // Tagged-group dots are 2.5 px round marks with 7 px center-to-center spacing.
+      dashLine.setAttribute('stroke-dasharray',item.wall?'1.5 3':'0 7');
       dashSvg.append(dashLine);divider.append(dashSvg);
       const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.
