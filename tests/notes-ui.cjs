@@ -553,6 +553,27 @@ async function reloadWithState(page,state,key) {
   await manualPage.locator('#notes').evaluate(el=>{el.setSelectionRange(el.value.length,el.value.length);});
   await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.profile'));
   assert.match(await manualPage.inputValue('#notes'),/^instagram\.com\/manual\.profile\nstories\/pasted\.profile$/);
+  // Android WebView may deliver a native paste without ClipboardEvent.clipboardData
+  // and report the resulting input as insertReplacementText instead of insertFromPaste.
+  await manualPage.evaluate(()=>{
+   const editor=document.getElementById('notes');
+   editor.value='';
+   editor.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true}));
+   editor.value='https://www.instagram.com/reel/nativepaste123/?igsh=android';
+   editor.setSelectionRange(editor.value.length,editor.value.length);
+   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertReplacementText',data:null}));
+  });
+  assert.equal(await manualPage.inputValue('#notes'),'reel/nativepaste123');
+  // Some WebView versions expose the paste intent on beforeinput only.
+  await manualPage.evaluate(()=>{
+   const editor=document.getElementById('notes');
+   editor.value='';
+   editor.dispatchEvent(new InputEvent('beforeinput',{bubbles:true,cancelable:true,inputType:'insertFromPaste'}));
+   editor.value='https://www.instagram.com/reel/beforepaste456/?igsh=android';
+   editor.setSelectionRange(editor.value.length,editor.value.length);
+   editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertReplacementText',data:null}));
+  });
+  assert.equal(await manualPage.inputValue('#notes'),'reel/beforepaste456');
   assert.deepEqual(manualErrors,[]);
   await manualContext.close();
   const fallbackContext=await browser.newContext({viewport:{width:390,height:844}});
