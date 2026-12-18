@@ -383,7 +383,7 @@ async function reloadWithState(page,state,key) {
      const before=getComputedStyle(bar,'::before');
      return {border:getComputedStyle(bar).borderTopWidth,background:getComputedStyle(bar).backgroundColor,
       before:before.content,lines:buttons.map(button=>{const line=getComputedStyle(button,'::after');return {
-       width:line.width,height:line.height,bottom:line.bottom,radius:line.borderRadius,color:line.backgroundColor
+       width:line.width,height:line.height,bottom:line.bottom,radius:line.borderRadius,color:line.backgroundColor,selected:button.getAttribute('aria-selected')==='true'
       };})};
     });
     assert.equal(tabDesign.border,'0px');
@@ -392,8 +392,8 @@ async function reloadWithState(page,state,key) {
     assert.deepEqual(tabDesign.lines.map(line=>[line.width,line.height,line.bottom,line.radius]),[
      ['31px','3px','11px','999px'],['31px','3px','11px','999px']
     ]);
-    assert.equal(tabDesign.lines[0].color,'rgb(242, 242, 242)');
-    assert.equal(tabDesign.lines[1].color,'rgb(136, 136, 136)');
+    assert.equal(tabDesign.lines.filter(line=>line.selected).length,1);
+    assert.deepEqual(tabDesign.lines.map(line=>line.color),tabDesign.lines.map(line=>line.selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)'));
     await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
     assert.equal(await visual.inputValue('#notes'),
      'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A');
