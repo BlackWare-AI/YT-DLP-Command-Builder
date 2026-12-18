@@ -93,7 +93,7 @@ window.NotesUI={attach(editor,options={}) {
       dashLine.setAttribute('stroke-linecap','round');dashLine.setAttribute('stroke-dasharray','1.5 3');
       dashSvg.append(dashLine);divider.append(dashSvg);
       const halfLine=parseFloat(style.lineHeight)/2;
-      // Tag dividers sit on the boundary between adjacent link rows, not over either URL.
+      // Keep the dash center just above the following row so it never crosses URL text.
       const dividerTop=item.top-(item.wall?8:halfLine+1);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:dividerTop+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
