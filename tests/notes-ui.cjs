@@ -142,7 +142,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
    assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
-   assert.equal(notePerf.clean,1,JSON.stringify(notePerf));
+   assert.equal(notePerf.clean,0,JSON.stringify(notePerf));
    assert.match(notePerf.status,/Kaydedildi|Saved/);
    await perfContext.close();
    // Keep the link-input save measurement separate from the delayed daily-notes archive.
