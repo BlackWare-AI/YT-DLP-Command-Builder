@@ -136,7 +136,7 @@ async function reloadWithState(page,state,key) {
      editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:char}));
     }
    });
-   await perfPage.clock.runFor(550);
+   await perfPage.clock.runFor(650); // Let the 420 ms overlay debounce and animation frame settle before the 700 ms archive timer.
    const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,clean:window.__perfCleanCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
