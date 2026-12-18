@@ -180,8 +180,15 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.locator('.notes-section-wall svg line').getAttribute('stroke-dasharray'),'1.5 3');
    const taggedDivider=page.locator('.notes-group-divider:not(.notes-section-wall)').first();
    assert.equal(await taggedDivider.locator('svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
-   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'0 3');
-   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'1.5');
+   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'0 7');
+   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'2.5');
+   assert.equal(await page.locator('.notes-tag-group-gap').count(),1);
+   assert.equal(await page.locator('.notes-section-wall.notes-tag-group-gap').count(),0);
+   const groupGapStyle=await page.locator('.notes-tag-group-gap').evaluate(el=>{
+    const style=getComputedStyle(el,'::before');
+    return {content:style.content,height:style.height,position:style.position,background:style.backgroundColor,pointerEvents:style.pointerEvents};
+   });
+   assert.deepEqual(groupGapStyle,{content:'""',height:'3px',position:'absolute',background:'rgb(0, 0, 0)',pointerEvents:'none'});
    assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
@@ -309,6 +316,14 @@ async function reloadWithState(page,state,key) {
     const wallAfter=await visual.locator('.notes-section-wall').boundingBox();
     assert.ok(Math.abs(wallAfter.y-wallBefore.y)<=0.5,JSON.stringify({wallBefore,wallAfter}));
    }
+   await visual.fill('#notes','reel/single V');
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
+     document.querySelectorAll('.notes-tag-group-gap').length===0);
+   assert.equal(await visual.inputValue('#notes'),'reel/single V');
+   await visual.fill('#notes','reel/first V\nreel/second S');
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
+     document.querySelectorAll('.notes-tag-group-gap').length===1);
+   assert.equal(await visual.inputValue('#notes'),'reel/first V\nreel/second S');
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);

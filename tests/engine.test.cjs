@@ -470,6 +470,16 @@ test('tagged Stories and Reel groups have no automatically inserted blank editor
 });
 
 
+test('temporary visual spacing is limited to adjacent tagged-group boundaries',()=>{
+ const adjacent=B.noteSeparatorGroups('reel/first V\nreel/second S\nreel/third S');
+ assert.equal(adjacent[0].gap,true);
+ assert.equal(adjacent[1].gap,undefined);
+ const separated=B.noteSeparatorGroups('reel/first V\n\nreel/second S');
+ assert.equal(separated[0].gap,undefined);
+ const section=B.noteSeparatorGroups('reel/first V\nstories/second S');
+ assert.equal(section[0].wall,true);
+ assert.equal(section[0].gap,undefined);
+});
 test('the final tagged notes group receives a visual closing divider',()=>{
  const value='stories/end/1 V\nreel/end2 V';
  assert.deepEqual(B.noteSeparatorGroups(value),[{offset:value.length,count:2,afterEnd:true}]);
