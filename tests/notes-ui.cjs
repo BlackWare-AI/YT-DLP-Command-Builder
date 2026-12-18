@@ -411,6 +411,7 @@ async function reloadWithState(page,state,key) {
     assert.equal(tabDesign.lines.filter(line=>line.selected).length,1);
     assert.deepEqual(tabDesign.lines.map(line=>line.color),tabDesign.lines.map(line=>line.selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)'));
     await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
+    await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
      'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A');
     await visual.locator('#notesTabReels').click();
@@ -425,6 +426,7 @@ async function reloadWithState(page,state,key) {
     const activeLines=await visual.locator('#notesTabs button').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node,'::after').backgroundColor));
     assert.deepEqual(activeLines,['rgb(136, 136, 136)','rgb(242, 242, 242)']);
     await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');
+    await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
      'reel/first V+S\nreel/second SClip\nreel/third A');
    }
