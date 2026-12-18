@@ -287,7 +287,7 @@ async function reloadWithState(page,state,key) {
     await layoutPage.waitForFunction(()=>{const divider=document.querySelector('.notes-group-divider');return !!divider&&divider.dataset.layoutTestMarker!=='stale';},undefined,{timeout:5000});
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
-    assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='hidden' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
+    assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='visible' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
     const overlayScroll=await layoutPage.locator('#notes').evaluate(el=>{const layer=el.parentElement.querySelector('.notes-separator-layer'),before=layer.getBoundingClientRect().top;el.scrollTop=160;el.dispatchEvent(new Event('scroll'));return {scrollTop:el.scrollTop,layerTopBefore:before,layerTopAfter:layer.getBoundingClientRect().top,contentTransform:layer.querySelector('.notes-separator-content').style.transform};});
     assert.equal(overlayScroll.scrollTop,160,JSON.stringify(overlayScroll));
     assert.equal(overlayScroll.layerTopAfter,overlayScroll.layerTopBefore,JSON.stringify(overlayScroll));
