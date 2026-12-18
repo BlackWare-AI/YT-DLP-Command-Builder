@@ -186,11 +186,13 @@ async function reloadWithState(page,state,key) {
    assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'2.5');
    assert.equal(await page.locator('.notes-tag-group-gap').count(),1);
    assert.equal(await page.locator('.notes-section-wall.notes-tag-group-gap').count(),0);
-   const groupGapStyle=await page.locator('.notes-tag-group-gap').evaluate(el=>{
-    const style=getComputedStyle(el,'::before');
-    return {content:style.content,width:style.width,height:style.height,left:style.left,position:style.position,background:style.backgroundColor,pointerEvents:style.pointerEvents};
-   });
-   assert.deepEqual(groupGapStyle,{content:'""',width:'3px',height:'3px',left:'50%',position:'absolute',background:'rgb(0, 0, 0)',pointerEvents:'none'});
+   const groupGapStyle=await page.locator('.notes-tag-group-gap').evaluate(el=>({
+    before:getComputedStyle(el,'::before').content,
+    dividerHeight:el.getBoundingClientRect().height,
+    lineHeight:getComputedStyle(document.getElementById('notes')).lineHeight,
+    enabled:document.getElementById('notes').classList.contains('notes-tag-group-spacing')
+   }));
+   assert.deepEqual(groupGapStyle,{before:'none',dividerHeight:23,lineHeight:'23px',enabled:true});
    assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
@@ -322,10 +324,14 @@ async function reloadWithState(page,state,key) {
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0);
    assert.equal(await visual.inputValue('#notes'),'reel/single V');
+   assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
+   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'20px');
    await visual.fill('#notes','reel/first V\nreel/second S');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
-     document.querySelectorAll('.notes-tag-group-gap').length===1);
+     document.querySelectorAll('.notes-tag-group-gap').length===1 &&
+     document.getElementById('notes').classList.contains('notes-tag-group-spacing'));
    assert.equal(await visual.inputValue('#notes'),'reel/first V\nreel/second S');
+   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'23px');
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
