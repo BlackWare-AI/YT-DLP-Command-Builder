@@ -40,7 +40,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.1/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.1/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.4/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.4/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
@@ -177,10 +177,12 @@ async function reloadWithState(page,state,key) {
     assert.equal(await page.locator('.notes-section-wall').count(),1);
     assert.equal(await page.locator('.notes-section-wall .notes-group-count').count(),0);
     assert.equal(await page.locator('.notes-section-wall svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
-   assert.equal(await page.locator('.notes-section-wall svg line').getAttribute('stroke-dasharray'),'3 4');
+   assert.equal(await page.locator('.notes-section-wall svg line').getAttribute('stroke-dasharray'),'1.5 3');
    const taggedDivider=page.locator('.notes-group-divider:not(.notes-section-wall)').first();
    assert.equal(await taggedDivider.locator('svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
-   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'3 4');
+   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'0 3');
+   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'1.5');
+   assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
    assert.ok(Math.abs(wallHeight.height-wallHeight.line)<=1 && wallHeight.animation==='none' && wallHeight.weight>=700,JSON.stringify(wallHeight));
@@ -376,14 +378,14 @@ async function reloadWithState(page,state,key) {
      ['31px','3px','11px','999px'],['31px','3px','11px','999px']
     ]);
     assert.equal(tabDesign.lines[0].color,'rgb(242, 242, 242)');
-    assert.equal(tabDesign.lines[1].color,'rgb(72, 72, 72)');
+    assert.equal(tabDesign.lines[1].color,'rgb(136, 136, 136)');
     await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
     assert.equal(await visual.inputValue('#notes'),
      'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     const activeLines=await visual.locator('#notesTabs button').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node,'::after').backgroundColor));
-    assert.deepEqual(activeLines,['rgb(72, 72, 72)','rgb(242, 242, 242)']);
+    assert.deepEqual(activeLines,['rgb(136, 136, 136)','rgb(242, 242, 242)']);
     await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');
     assert.equal(await visual.inputValue('#notes'),
      'reel/first V+S\nreel/second SClip\nreel/third A');

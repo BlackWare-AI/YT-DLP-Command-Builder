@@ -85,12 +85,17 @@ window.NotesUI={attach(editor,options={}) {
       const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'');
       divider.textContent='';
       const dashSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      dashSvg.setAttribute('viewBox','0 0 100 2');dashSvg.setAttribute('preserveAspectRatio','none');
+      if(item.wall){
+        dashSvg.setAttribute('viewBox','0 0 100 2');
+        dashSvg.setAttribute('preserveAspectRatio','none');
+      }
       dashSvg.setAttribute('aria-hidden','true');
       const dashLine=document.createElementNS('http://www.w3.org/2000/svg','line');
-      dashLine.setAttribute('x1','1');dashLine.setAttribute('x2','99');dashLine.setAttribute('y1','1');dashLine.setAttribute('y2','1');
-      dashLine.setAttribute('stroke','#929292');dashLine.setAttribute('stroke-width','2');
-      dashLine.setAttribute('stroke-linecap','round');dashLine.setAttribute('stroke-dasharray','1.5 3');
+      dashLine.setAttribute('x1','1');dashLine.setAttribute('x2',item.wall?'99':'99%');dashLine.setAttribute('y1','1');dashLine.setAttribute('y2','1');
+      dashLine.setAttribute('stroke','#929292');dashLine.setAttribute('stroke-width',item.wall?'2':'1.5');
+      dashLine.setAttribute('stroke-linecap','round');
+      // Tagged-group dots use CSS-pixel SVG units: their centers are exactly 3 px apart.
+      dashLine.setAttribute('stroke-dasharray',item.wall?'1.5 3':'0 3');
       dashSvg.append(dashLine);divider.append(dashSvg);
       const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.

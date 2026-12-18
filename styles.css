@@ -162,7 +162,7 @@ main>section{padding-inline:0;border-inline-width:0}
 html[lang="tr"] .notes-editor .notes-tabs{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;display:flex;align-items:stretch;width:148px;height:40px;padding:0;gap:0;border:0;border-radius:0;background:transparent;overflow:visible}
 html[lang="tr"] .notes-tabs::before{content:none}
 html[lang="tr"] .notes-tabs button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;height:40px;min-height:40px;padding:0 8px 5px;border:0;border-radius:0;background:transparent;color:#888;font-size:13.2px;font-weight:600;line-height:1}
-html[lang="tr"] .notes-tabs button::after{content:"";position:absolute;left:50%;bottom:11px;width:31px;height:3px;border-radius:999px;background:#484848;transform:translateX(-50%);transition:background-color .18s ease}
+html[lang="tr"] .notes-tabs button::after{content:"";position:absolute;left:50%;bottom:11px;width:31px;height:3px;border-radius:999px;background:#888;transform:translateX(-50%);transition:background-color .18s ease}
 html[lang="tr"] .notes-tabs button[aria-selected="true"]{color:#f2f2f2}
 html[lang="tr"] .notes-tabs button[aria-selected="true"]::after{background:#f2f2f2}
 html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-size:12px;line-height:1.5;resize:vertical}
