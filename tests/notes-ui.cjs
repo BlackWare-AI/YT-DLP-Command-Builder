@@ -124,11 +124,12 @@ async function reloadWithState(page,state,key) {
      if(key==='builder.state'||key==='builder.state.backup'){window.__perfWrites++;window.__perfWriteStacks.push(new Error().stack);}
      return originalSet.call(this,key,value);
     };
-    const originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags;
-    window.__perfCountCalls=0;window.__perfGroupCalls=0;window.__perfTagCalls=0;
+    const originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags,originalClean=Builder.cleanManualNotes;
+    window.__perfCountCalls=0;window.__perfGroupCalls=0;window.__perfTagCalls=0;window.__perfCleanCalls=0;
     Builder.countNoteLinks=function(value){window.__perfCountCalls++;return originalCount(value);};
     Builder.noteSeparatorGroups=function(value){window.__perfGroupCalls++;return originalGroups(value);};
     Builder.noteVisualTags=function(value){window.__perfTagCalls++;return originalTags(value);};
+    Builder.cleanManualNotes=function(value){window.__perfCleanCalls++;return originalClean(value);};
     const editor=document.getElementById('notes');editor.focus();
     for(const char of 'stories/performance.user/123 V'){
      editor.setRangeText(char,editor.selectionStart,editor.selectionEnd,'end');
@@ -136,11 +137,12 @@ async function reloadWithState(page,state,key) {
     }
    });
    await perfPage.clock.runFor(550);
-   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
+   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,clean:window.__perfCleanCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
    assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
+   assert.equal(notePerf.clean,0,JSON.stringify(notePerf));
    assert.match(notePerf.status,/Kaydedildi|Saved/);
    await perfContext.close();
    // Keep the link-input save measurement separate from the delayed daily-notes archive.
@@ -186,9 +188,9 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.locator('.notes-section-wall.notes-tag-group-gap').count(),0);
    const groupGapStyle=await page.locator('.notes-tag-group-gap').evaluate(el=>{
     const style=getComputedStyle(el,'::before');
-    return {content:style.content,height:style.height,position:style.position,background:style.backgroundColor,pointerEvents:style.pointerEvents};
+    return {content:style.content,width:style.width,height:style.height,left:style.left,position:style.position,background:style.backgroundColor,pointerEvents:style.pointerEvents};
    });
-   assert.deepEqual(groupGapStyle,{content:'""',height:'3px',position:'absolute',background:'rgb(0, 0, 0)',pointerEvents:'none'});
+   assert.deepEqual(groupGapStyle,{content:'""',width:'3px',height:'3px',left:'50%',position:'absolute',background:'rgb(0, 0, 0)',pointerEvents:'none'});
    assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
@@ -275,7 +277,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),1);
    await recovered.close();
    // Keep responsive layout checks off the fake-clock page used for midnight recovery.
-   // This avoids racing ResizeObserver's 320ms debounced overlay redraw in CI.
+   // This avoids racing ResizeObserver's 420ms debounced overlay redraw in CI.
    const layoutContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',timezoneId:'Europe/Istanbul'});
    const layoutPage=await layoutContext.newPage();await layoutPage.goto(url);await layoutPage.click('#notesBtn');
    const rows=Array.from({length:90},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<30?'V':i<60?'V1s':'S')).join('\n');

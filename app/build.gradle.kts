@@ -10,8 +10,8 @@ android {
         resValue("string", "app_name", if (englishEdition) "YT-DLP Command Builder EN" else "YT-DLP Command Builder")
         minSdk = 29
         targetSdk = 35
-        versionCode = 40
-        versionName = "1.3.5"
+        versionCode = 41
+        versionName = "1.3.6"
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
     signingConfigs {

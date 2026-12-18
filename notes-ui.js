@@ -110,7 +110,7 @@ window.NotesUI={attach(editor,options={}) {
   }
   function render(){
     if(renderTimer)clearTimeout(renderTimer);
-    renderTimer=setTimeout(()=>{renderTimer=0;if(!frame)frame=requestAnimationFrame(measure);},320);
+    renderTimer=setTimeout(()=>{renderTimer=0;if(!frame)frame=requestAnimationFrame(measure);},420);
   }
   function refreshNow(){
     if(renderTimer)clearTimeout(renderTimer);renderTimer=0;
