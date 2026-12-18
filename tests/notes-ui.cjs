@@ -378,6 +378,13 @@ async function reloadWithState(page,state,key) {
    if(edition==='tr') {
     await visual.locator('#notesTabStories').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories');
+    await visual.waitForFunction(()=>{
+     const buttons=Array.from(document.querySelectorAll('#notesTabs button'));
+     return buttons.length===2 && buttons.every(button=>{
+      const selected=button.getAttribute('aria-selected')==='true';
+      return getComputedStyle(button,'::after').backgroundColor===(selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)');
+     });
+    });
     const tabDesign=await visual.evaluate(()=>{
      const bar=document.getElementById('notesTabs'),buttons=Array.from(bar.querySelectorAll('button'));
      const before=getComputedStyle(bar,'::before');
@@ -399,6 +406,13 @@ async function reloadWithState(page,state,key) {
      'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
+    await visual.waitForFunction(()=>{
+     const buttons=Array.from(document.querySelectorAll('#notesTabs button'));
+     return buttons.length===2 && buttons.every(button=>{
+      const selected=button.getAttribute('aria-selected')==='true';
+      return getComputedStyle(button,'::after').backgroundColor===(selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)');
+     });
+    });
     const activeLines=await visual.locator('#notesTabs button').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node,'::after').backgroundColor));
     assert.deepEqual(activeLines,['rgb(136, 136, 136)','rgb(242, 242, 242)']);
     await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');
