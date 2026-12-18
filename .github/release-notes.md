@@ -1,13 +1,13 @@
 ### Türkçe
-- Link Notları yazımında her tuşta tam metin normalizasyonu çalıştırılması kaldırıldı. Otomatik sıralama yalnızca gerekli Reel/Stories sıralaması için yapısal değişiklikte; biçim etiketi gruplaması ise yapıştırma veya editörden çıkışta yapılır; doğal yazma, IME ve seçim davranışı korunur.
-- Görsel etiket/ayraç katmanının yeniden ölçümü, yazma sırasında daha az kesinti oluşturması için 420 ms boşta kalma süresine alındı.
-- Etiket grupları arasındaki geçici 3 px görsel ayraç boşluğu artık noktalı çizginin tamamını kapatmaz; ayraç ortasında 3 px'lik küçük bir kesinti bırakır. Grup silinince otomatik kaybolur ve not metnine karakter/satır eklemez.
-- Nokta ayıracı 2.5 px yuvarlak işaretler ve 7 px merkez aralığıyla korunur. Kaydedilen not, panoya kopyalama ve Reel/Stories bölümü değişmez.
-- Sürüm 1.3.6 / versionCode 41.
+- Farklı etiketli link grupları yan yana geldiğinde not editöründe geçici 3 px gerçek dikey boşluk etkinleştirilir; ayraç bu genişletilmiş satır aralığında ortalanır.
+- Tek etiket grubu kaldığında satır yüksekliği otomatik olarak 20 px'e döner. Geçici boşluk kalıcı değildir; link notlarına karakter veya boş satır eklenmez.
+- Önceki sürümde görünmeyen siyah 3×3 px maske kaldırıldı. Nokta ayıracı 2.5 px yuvarlak işaretler ve 7 px merkez aralığıyla korunur.
+- Link Notları'nın yerel textarea editörü, yazma/IME/seçim davranışı, kaydetme ve panoya kopyalama biçimi korunur.
+- Sürüm 1.3.7 / versionCode 42.
 
 ### English
-- Removed full-note normalization from every keystroke in Link Notes. Automatic ordering now runs only for necessary Reel/Stories ordering at structural boundaries; format-tag grouping runs on paste or when leaving the editor; native typing, IME and selection behavior remain intact.
-- Delayed visual tag/divider remeasurement until 420 ms of idle time to reduce interruptions while typing.
-- The temporary 3 px visual gap between tagged groups no longer masks the entire dotted divider; it leaves a small 3 px break at the divider center. It disappears automatically when the group is removed and never inserts characters or rows into note text.
-- Divider dots remain 2.5 px round marks with 7 px center-to-center spacing. Saved notes, clipboard output and the Reel/Stories section divider remain unchanged.
-- Version 1.3.6 / versionCode 41.
+- When differently tagged link groups are adjacent, Link Notes temporarily enables 3 px of real vertical breathing room; the divider is centered in the expanded line spacing.
+- When only one tag group remains, line height automatically returns to 20 px. The temporary spacing is not persisted and never adds characters or blank lines to note content.
+- Removed the invisible black 3×3 px mask from the previous release. Divider dots remain 2.5 px round marks with 7 px center-to-center spacing.
+- The native Link Notes textarea, typing/IME/selection behavior, saving and clipboard output remain intact.
+- Version 1.3.7 / versionCode 42.

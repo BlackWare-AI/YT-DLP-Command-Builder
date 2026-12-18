@@ -40,7 +40,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.6/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.6/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.7/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.7/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
@@ -136,13 +136,13 @@ async function reloadWithState(page,state,key) {
      editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:char}));
     }
    });
-   await perfPage.clock.runFor(550);
+   await perfPage.clock.runFor(650); // Let the 420 ms overlay debounce and animation frame settle before the 700 ms archive timer.
    const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,clean:window.__perfCleanCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
    assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
-   assert.equal(notePerf.clean,1,JSON.stringify(notePerf));
+   assert.equal(notePerf.clean,0,JSON.stringify(notePerf));
    assert.match(notePerf.status,/Kaydedildi|Saved/);
    await perfContext.close();
    // Keep the link-input save measurement separate from the delayed daily-notes archive.
@@ -186,11 +186,13 @@ async function reloadWithState(page,state,key) {
    assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'2.5');
    assert.equal(await page.locator('.notes-tag-group-gap').count(),1);
    assert.equal(await page.locator('.notes-section-wall.notes-tag-group-gap').count(),0);
-   const groupGapStyle=await page.locator('.notes-tag-group-gap').evaluate(el=>{
-    const style=getComputedStyle(el,'::before');
-    return {content:style.content,width:style.width,height:style.height,left:style.left,position:style.position,background:style.backgroundColor,pointerEvents:style.pointerEvents};
-   });
-   assert.deepEqual(groupGapStyle,{content:'""',width:'3px',height:'3px',left:'50%',position:'absolute',background:'rgb(0, 0, 0)',pointerEvents:'none'});
+   const groupGapStyle=await page.locator('.notes-tag-group-gap').evaluate(el=>({
+    before:getComputedStyle(el,'::before').content,
+    dividerHeight:el.getBoundingClientRect().height,
+    lineHeight:getComputedStyle(document.getElementById('notes')).lineHeight,
+    enabled:document.getElementById('notes').classList.contains('notes-tag-group-spacing')
+   }));
+   assert.deepEqual(groupGapStyle,{before:'none',dividerHeight:23,lineHeight:'23px',enabled:true});
    assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
@@ -226,7 +228,8 @@ async function reloadWithState(page,state,key) {
    ]);
    if(edition==='en') assert.match(await page.textContent('#notesStatus'),/Copied V group · 2 links/);
    else assert.match(await page.textContent('#notesStatus'),/grubu kopyalandı · 2 bağlantı/);
-   assert.ok(Math.abs(parseFloat(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight))-20)<0.1);
+   assert.equal(await page.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),true);
+   assert.equal(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'23px');
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
    const log=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
@@ -322,10 +325,14 @@ async function reloadWithState(page,state,key) {
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0);
    assert.equal(await visual.inputValue('#notes'),'reel/single V');
+   assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
+   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'20px');
    await visual.fill('#notes','reel/first V\nreel/second S');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
-     document.querySelectorAll('.notes-tag-group-gap').length===1);
+     document.querySelectorAll('.notes-tag-group-gap').length===1 &&
+     document.getElementById('notes').classList.contains('notes-tag-group-spacing'));
    assert.equal(await visual.inputValue('#notes'),'reel/first V\nreel/second S');
+   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'23px');
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
@@ -404,6 +411,7 @@ async function reloadWithState(page,state,key) {
     assert.equal(tabDesign.lines.filter(line=>line.selected).length,1);
     assert.deepEqual(tabDesign.lines.map(line=>line.color),tabDesign.lines.map(line=>line.selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)'));
     await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
+    await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
      'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A');
     await visual.locator('#notesTabReels').click();
@@ -418,6 +426,7 @@ async function reloadWithState(page,state,key) {
     const activeLines=await visual.locator('#notesTabs button').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node,'::after').backgroundColor));
     assert.deepEqual(activeLines,['rgb(136, 136, 136)','rgb(242, 242, 242)']);
     await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');
+    await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
      'reel/first V+S\nreel/second SClip\nreel/third A');
    }
@@ -538,6 +547,7 @@ async function reloadWithState(page,state,key) {
   await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.aftertext'));
   assert.equal(await manualPage.inputValue('#notes'),'manual.profile V\nstories/pasted.aftertext');
   await manualPage.fill('#notes','https://www.instagram.com/manual.profile');
+  await manualPage.locator('#notes').blur();
   assert.equal(await manualPage.inputValue('#notes'),'instagram.com/manual.profile');
   assert.doesNotMatch(await manualPage.inputValue('#notes'),/stories\//);
   await manualPage.locator('#notes').evaluate(el=>{el.setSelectionRange(el.value.length,el.value.length);});

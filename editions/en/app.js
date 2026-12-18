@@ -725,21 +725,28 @@ $('notes').addEventListener('beforeinput',e=>{
 });
 $('notes').oninput=e=>{
   if(e.inputType==='insertFromPaste' && cleanNoteUrls())return;
-  const editor=$('notes'),position=editor.selectionStart;
-  const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
-  const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
-  const line=editor.value.slice(lineStart,lineEnd);
-  const looksLikeRoute=/^\s*(?:(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\/|(?:https?:\/\/)?(?:www\.)?instagram\.com\/[a-z0-9._]+(?:\/|[?#\s]|$))/i.test(line);
-  if(looksLikeRoute && Builder.parseNoteUrls(line,true).length) {
-    const normalized=Builder.cleanManualNotes(line).trim();
-    const route=normalized.match(/^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(stories|reels?|p|tv)\//i);
-    const before=editor.value.slice(0,lineStart),after=editor.value.slice(lineEnd);
-    const category=route && route[1].toLowerCase();
-    const needsCategorySort=category==='stories'
-      ? /(?:^|\n)\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:reel|reels|p|tv)\//i.test(after)
-      : Boolean(category) && /(?:^|\n)\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?stories\//i.test(before);
-    const needsFormatSpacing=/\s[ASV][a-z0-9]{0,2}$/i.test(line);
-    if(normalized!==line.trim() || needsCategorySort || needsFormatSpacing) {if(cleanNoteUrls())return;}
+  // Defer expensive route checks until a structural boundary. Character-by-character
+  // URL/tag entry must not repeatedly parse or normalize the complete note.
+  const inputType=e.inputType||'';
+  const structuralEdit=e.inputType==='insertFromPaste' ||
+    /^(?:insertLineBreak|insertParagraph|delete.*|historyUndo|historyRedo)$/.test(inputType) ||
+    /[\s\r\n]/.test(e.data||'');
+  if(!e.isComposing && structuralEdit) {
+    const editor=$('notes'),position=editor.selectionStart;
+    const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
+    const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
+    const line=editor.value.slice(lineStart,lineEnd);
+    const looksLikeRoute=/^\s*(?:(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\/|(?:https?:\/\/)?(?:www\.)?instagram\.com\/[a-z0-9._]+(?:\/|[?#\s]|$))/i.test(line);
+    if(looksLikeRoute && Builder.parseNoteUrls(line,true).length) {
+      const route=line.trim().match(/^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(stories|reels?|p|tv)\//i);
+      const before=editor.value.slice(0,lineStart),after=editor.value.slice(lineEnd);
+      const category=route && route[1].toLowerCase();
+      const needsCategorySort=category==='stories'
+        ? /(?:^|\n)\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:reel|reels|p|tv)\//i.test(after)
+        : Boolean(category) && /(?:^|\n)\s*(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?stories\//i.test(before);
+      // Format-tag grouping is normalized on blur/paste, not on every tag keystroke.
+      if(needsCategorySort && cleanNoteUrls())return;
+    }
   }
   saveNotes();
 };
