@@ -2,7 +2,8 @@
 const $ = id => document.getElementById(id);
 const native = window.Android;
 const notesView=NotesUI.attach($('notes'),{onCopy:copyTaggedNoteGroup});
-let notesArchiveTimer=0, notesLogFailed=false, notesArchiveDirty=true, notesArchiveDate='';
+let notesArchiveTimer=0, notesLogFailed=false, notesArchiveDirty=true;
+const notesArchiveCheckedDates=new Set();
 let state, storageError = '', copying = false;
 function validState(v) {
   return v && typeof v.settings==='object' && v.settings && !Array.isArray(v.settings) &&
@@ -698,7 +699,7 @@ async function importBackupText(raw) {
     const previous=state, prevHistory=savedHistory, prevDaily=savedDailyHistory;
     try {
       state=imported;
-      notesArchiveDirty=true;notesArchiveDate='';
+      notesArchiveDirty=true;notesArchiveCheckedDates.clear();
       migrateStateSchema(state);
       migrateLinkNotes(state);
       state.selection={only:'',after:'',before:'',...state.selection};
@@ -975,20 +976,20 @@ function localDateKey(date) {
 function checkNotesDailyLog(date=new Date()) {
   notesLogFailed=false;
   const key=localDateKey(date);
-  if(!notesArchiveDirty && notesArchiveDate===key) return false;
+  if(!notesArchiveDirty && notesArchiveCheckedDates.has(key)) return false;
   syncCombinedLinkNotes();
-  if(!state.notes.trim()) {notesArchiveDirty=false;notesArchiveDate=key;return false;}
+  if(!state.notes.trim()) {notesArchiveDirty=false;notesArchiveCheckedDates.add(key);return false;}
   const previous=state.notesDailyHistory,index=previous.findIndex(record=>record.date===key);
   const notes=Builder.mergeDailyNotes(index>=0 ? previous[index].notes : '',state.notes);
   if(!notes || (index>=0 && previous[index].notes===notes)) {
-    notesArchiveDirty=false;notesArchiveDate=key;return false;
+    notesArchiveDirty=false;notesArchiveCheckedDates.add(key);return false;
   }
   const next=previous.map(record=>({...record}));
   if(index>=0) next[index]={date:key,notes};
   else next.push({date:key,notes});
   next.sort((a,b)=>b.date.localeCompare(a.date));
   state.notesDailyHistory=next;
-  try {persist();notesArchiveDirty=false;notesArchiveDate=key;return true;}
+  try {persist();notesArchiveDirty=false;notesArchiveCheckedDates.add(key);return true;}
   catch(e) {notesLogFailed=true;notesArchiveDirty=true;state.notesDailyHistory=previous;$('notesStatus').textContent='Günlük not kaydı yapılamadı: '+e.message;return false;}
 }
 function flushNotesDailyLog() {
