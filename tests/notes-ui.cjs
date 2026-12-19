@@ -377,14 +377,14 @@ async function readStoredState(page) {
       await visual.evaluate(()=>{
      const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect();
      editor.setRangeText('',editor.value.length,editor.value.length,'end');
-     editor.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:77,clientX:rect.left+12,clientY:rect.top+12}));
+     editor.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:77,clientX:rect.left+12,clientY:rect.bottom+90}));
      editor.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:77,clientX:rect.left+12,clientY:rect.bottom+90}));
    });
    assert.equal(await visual.locator('.notes-pointer-measure-mirror').count(),1,'pointer measurement mirror is created once');
    await visual.evaluate(()=>{
      const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect();
      editor.setRangeText('',editor.value.length,editor.value.length,'end');
-     editor.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:78,clientX:rect.left+12,clientY:rect.top+12}));
+     editor.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:78,clientX:rect.left+12,clientY:rect.bottom+90}));
      editor.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:78,clientX:rect.left+12,clientY:rect.bottom+90}));
    });
    assert.equal(await visual.locator('.notes-pointer-measure-mirror').count(),1,'pointer measurement mirror is reused on subsequent taps');
