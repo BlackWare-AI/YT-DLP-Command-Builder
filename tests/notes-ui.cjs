@@ -199,14 +199,17 @@ async function readStoredState(page) {
    const linkPerf=await linkPerfPage.evaluate(()=>({writes:window.__linkWrites,stacks:window.__linkWriteStacks}));
    assert.equal(linkPerf.writes,2,JSON.stringify(linkPerf));
    await linkPerfContext.close();
-   const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
+   const paste='https://instagram.com/stories/user.a/1?utm_source=x V\\nreel/B S\\nstories/user.c/3 V\\nreel/D V1s';
    await page.evaluate(text=>{
+    const editor=document.getElementById('notes');
     const data=new DataTransfer();data.setData('text/plain',text);
-    document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+    editor.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },paste);
+   const pastedImmediately=await page.inputValue('#notes');
+   assert.equal(pastedImmediately,'reel/B S\\nreel/D V1s\\n\\nstories/user.a/1 V\\nstories/user.c/3 V',
+     edition+': pasted Instagram links must be cleaned and grouped synchronously before any debounce timer.');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-    assert.equal(shown,'reel/B S\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
