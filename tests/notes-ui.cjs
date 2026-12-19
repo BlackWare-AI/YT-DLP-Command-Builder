@@ -343,6 +343,7 @@ async function readStoredState(page) {
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
+   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'one reusable measurement mirror is attached');
    fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await visual.screenshot({path:path.join(root,'test-results/notes-114-'+edition+'.png')});
    const dividerStyles=await visual.locator('.notes-group-divider').evaluateAll(nodes=>nodes.map(node=>{
@@ -360,12 +361,14 @@ async function readStoredState(page) {
     assert.ok(Math.abs(wallAfter.y-wallBefore.y)<=0.5,JSON.stringify({wallBefore,wallAfter}));
    }
    await visual.fill('#notes','reel/single V');
+   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'single-route edit reuses the mirror');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0);
    assert.equal(await visual.inputValue('#notes'),'reel/single V');
    assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'20px');
    await visual.fill('#notes','reel/first V\nreel/second S');
+   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'subsequent note measurement reuses the same mirror');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
      document.querySelectorAll('.notes-tag-group-gap').length===1 &&
      document.getElementById('notes').classList.contains('notes-tag-group-spacing'));
