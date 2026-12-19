@@ -252,17 +252,19 @@ final class UpdateController {
             try {
                 activity.revokeUriPermission(UpdateApkProvider.uri(activity),Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 apk.delete();
+                MessageDigest downloadDigest=MessageDigest.getInstance("SHA-256");
                 try (InputStream in=source.read(release.url); FileOutputStream out=new FileOutputStream(part)) {
                     byte[] buffer=new byte[16384]; long total=0; int n, last=-1;
                     while ((n=in.read(buffer))!=-1) {
                         if (closed || (total+=n)>release.size) throw new IOException();
+                        downloadDigest.update(buffer,0,n);
                         out.write(buffer,0,n);
                         int progress=(int)(100*total/release.size);
                         if (progress!=last) { last=progress; ui(()->status.show(UiText.get(activity,"Güncelleme indiriliyor: %","Downloading update: %")+progress,true)); }
                     }
                     if (total!=release.size) throw new IOException("Incomplete APK");
                 }
-                if (!release.digest.equals(sha256(part))) throw new IOException("APK digest mismatch");
+                if (!release.digest.equals(sha256Hex(downloadDigest.digest()))) throw new IOException("APK digest mismatch");
                 validatePackage(part);
                 if (!part.renameTo(apk)) throw new IOException();
                 readyDigest=release.digest; success=true;
@@ -292,7 +294,10 @@ final class UpdateController {
             byte[] buffer=new byte[16384]; int n;
             while ((n=in.read(buffer))!=-1) digest.update(buffer,0,n);
         }
-        byte[] hash=digest.digest(); char[] hex=new char[hash.length*2];
+        return sha256Hex(digest.digest());
+    }
+    private static String sha256Hex(byte[] hash) {
+        char[] hex=new char[hash.length*2];
         for(int i=0;i<hash.length;i++) {
             int value=hash[i]&255;
             hex[i*2]=HEX_DIGITS.charAt(value>>>4);
