@@ -975,8 +975,8 @@ function localDateKey(date) {
 function checkNotesDailyLog(date=new Date()) {
   notesLogFailed=false;
   const key=localDateKey(date);
-  if(!notesArchiveDirty && notesArchiveCheckedDates.has(key)) return false;
   syncCombinedLinkNotes();
+  if(!notesArchiveDirty && notesArchiveCheckedDates.has(key)) return false;
   if(!state.notes.trim()) {notesArchiveDirty=false;notesArchiveCheckedDates.add(key);return false;}
   const previous=state.notesDailyHistory,index=previous.findIndex(record=>record.date===key);
   const notes=Builder.mergeDailyNotes(index>=0 ? previous[index].notes : '',state.notes);
