@@ -703,9 +703,7 @@ $('copy').onclick=async()=>{
     await copyText(result.command);
     const oldHistory=state.history, oldLinks=state.links, oldCuts=state.cuts, oldSelection=state.selection, oldSettings=state.settings;
     const latestRecord=state.history[0];
-    const duplicate=latestRecord && (latestRecord.snapshot
-      ? JSON.stringify(latestRecord.snapshot)===JSON.stringify(snapshot)
-      : latestRecord.command===result.command);
+    const duplicate=Boolean(latestRecord) && historyCommand(latestRecord)===result.command;
     if(!duplicate) {
       const record={date:new Date().toISOString(),count:result.urls.length,urls:result.urls,
         engine:result.settings.engine,mode:result.settings.mode,snapshot};
