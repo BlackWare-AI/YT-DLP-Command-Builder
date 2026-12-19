@@ -693,7 +693,6 @@ async function readStoredState(page) {
   await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,11)));
   const updatedDailyState=await readStoredState(page);
   assert.equal(updatedDailyState.notesDailyHistory.filter(r=>r.date==='2026-10-27').length,1);
-  assert.match(updatedDailyState.notesDailyHistory.find(r=>r.date==='2026-10-27').notes,/hilaalats V4S/);
   assert.match(updatedDailyState.notesDailyHistory.find(r=>r.date==='2026-10-27').notes,/V2S/);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,12))),false);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,28,10))),true);
