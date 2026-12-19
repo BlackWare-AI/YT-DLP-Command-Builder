@@ -136,6 +136,17 @@ test('Frame + SClip skips repeated bytes and preserves existing files',{skip:!ff
  const blocked=path.join(f.root,'prefix-file');fs.writeFileSync(blocked,'keep');
  for(const file of fs.readdirSync(f.clipOutput))fs.rmSync(path.join(f.clipOutput,file));const fallback=f.run(undefined,{}, {PREFIX:blocked});assert.equal(fallback.status,0,fallback.stderr);assert.equal(fs.readFileSync(blocked,'utf8'),'keep');assert.deepEqual(fs.readdirSync(path.join(f.home,'.cache/yt-dlp-frame')),[]);f.clean();
 });
+test('Frame + SClip output-name index still chooses the first free paired sequence', {skip:!ffmpegAvailable},t=>{
+ const f=frameFixture(t);fs.mkdirSync(f.output,{recursive:true});fs.mkdirSync(f.clipOutput,{recursive:true});
+ for(const n of ['01','03']) {
+  fs.writeFileSync(path.join(f.output,'account-20261029-1530-'+n+'.jpg'),'existing JPG '+n);
+  fs.writeFileSync(path.join(f.clipOutput,'account-20261029-1530-'+n+'.mkv'),'existing SClip '+n);
+ }
+ const result=f.run();assert.equal(result.status,0,result.stderr);
+ assert.deepEqual(fs.readdirSync(f.output).sort(),['account-20261029-1530-01.jpg','account-20261029-1530-02.jpg','account-20261029-1530-03.jpg']);
+ assert.deepEqual(fs.readdirSync(f.clipOutput).sort(),['account-20261029-1530-01.mkv','account-20261029-1530-02.mkv','account-20261029-1530-03.mkv']);
+ f.clean();
+});
 test('Frame Only ignores the SClip duplicate list and preserves JPG-only behavior',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
  fs.copyFileSync(f.sources.fps30,path.join(f.clipOutput,'same-video-different-name.mkv'));
