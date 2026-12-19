@@ -61,7 +61,7 @@ async function readStoredState(page) {
   });
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
   // Real input changes trigger the app's debounced persistence path.
-  await fillLinkField(page,'reel/persistence.fixture');
+  await fillLinkField(page,'reel/persistencefixture');
   await page.waitForTimeout(260);
   assert.equal(await page.locator('#commandDetails').evaluate(el=>el.open),false);
   assert.equal(await page.locator('#output').textContent(),'','Closed command preview must not receive per-edit DOM updates.');
