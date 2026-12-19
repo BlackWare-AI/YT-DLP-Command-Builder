@@ -852,6 +852,7 @@ $('notes').addEventListener('pointerup',e=>{
   // measurement subtree after every qualifying pointer interaction.
   if(!notePointerMirror) {
     notePointerMirror=document.createElement('div');
+    notePointerMirror.className='notes-pointer-measure-mirror';
     notePointerMirrorEnd=document.createElement('span');
     notePointerMirrorEnd.textContent='\u200b';
     Object.assign(notePointerMirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',
