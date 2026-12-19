@@ -729,9 +729,7 @@ async function readStoredState(page) {
   assert.equal(await page.locator('#frameTimes button').count(),2);
   assert.equal(await page.getAttribute('#frameTimes [data-frame-time="0.5"]','aria-pressed'),'true');
   assert.match(await page.textContent('#output'),/-q:v 1 -pix_fmt yuvj444p/);
-   const frameOnlyCommand=await page.textContent('#output');
-   assert.doesNotMatch(frameOnlyCommand,/FRAME_TIME|show_entries frame|\\bawk\\b/);
-   assert.match(frameOnlyCommand,/while IFS='=' read -r KEY VALUE/,'combined FFprobe metadata is parsed without awk or frame-table scans');
+   assert.doesNotMatch(await page.textContent('#output'),/FRAME_TIME|show_entries frame|\\bawk\\b|\\bread\\b/);
   assert.equal(await page.locator('#historyBtn svg').count(),1);
   assert.equal(await page.locator('#historyBtn').evaluate(el=>getComputedStyle(el).borderRadius),'12px');
   await page.screenshot({path:path.join(root,'test-results/frame-112.png'),fullPage:true});
