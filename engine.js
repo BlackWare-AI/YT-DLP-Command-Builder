@@ -113,14 +113,14 @@
   }
   // Content categories stay independent of download-format annotations (V, S, V7, VR, etc.).
   // Non-Story Instagram content (Reels, posts and TV) always belongs in the upper group.
-  function noteCategory(line) {
-    const link=noteLink(line);
-    if(!link) return null;
-    const path=new URL(link).pathname.toLowerCase();
-    if(path.startsWith('/stories/')) return 'stories';
-    if(/^\/(?:reel|p|tv)\//.test(path)) return 'reels';
-    return null;
+  function analyzeNoteLine(line) {
+    const urls=parseNoteUrls(line,true);
+    const link=urls.length ? urls[0].replace(/(\/stories\/)([^/]+)/i,(_,prefix,user)=>prefix+user.toLowerCase()) : null;
+    const path=link ? new URL(link).pathname.toLowerCase() : '';
+    const category=path.startsWith('/stories/') ? 'stories' : /^\/(?:reel|p|tv)\//.test(path) ? 'reels' : null;
+    return {urls,link,category,tag:noteFormatTag(line)};
   }
+  function noteCategory(line) { return analyzeNoteLine(line).category; }
   function sortNoteCategories(text) {
     const lines=String(text).split(/\r?\n/),slots=[],links=[];
     for(let i=0;i<lines.length;i++) {
@@ -146,11 +146,7 @@
   // The live Link Notes editor uses this variant so manual text is never promoted to a Story URL.
   function cleanManualNotes(text) { return cleanNoteText(text,false); }
   // These helpers never read command history: a daily archive contains only notes.
-  function noteLink(line) {
-    const urls=parseNoteUrls(line,true);
-    if(!urls.length) return null;
-    return urls[0].replace(/(\/stories\/)([^/]+)/i,(_,prefix,user)=>prefix+user.toLowerCase());
-  }
+  function noteLink(line) { return analyzeNoteLine(line).link; }
 
   // Archive only explicit Instagram routes and format tags; editor prose stays in notes.
   function dailyNoteRows(text) {
@@ -221,7 +217,7 @@
     const source=String(text),groups=[];
     let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
     for(const line of source.split('\n')) {
-      const next=noteFormatTag(line),nextCategory=noteCategory(line);
+      const analysis=analyzeNoteLine(line),next=analysis.tag,nextCategory=analysis.category;
       const sectionBoundary=category==='reels' && nextCategory==='stories';
       const tagBoundary=next!==null && tag!==null && next!==tag;
       if(sectionBoundary || tagBoundary) {
@@ -235,7 +231,7 @@
       }
       if(next!==null) tag=next;
       if(nextCategory!==null) category=nextCategory;
-      if(tag!==null) count+=parseNoteUrls(line,true).length;
+      if(tag!==null) count+=analysis.urls.length;
       blank=line.trim() ? null : position;
       if(line.trim()) terminalBlank=null;
       else if(terminalBlank===null) terminalBlank=position;
@@ -282,14 +278,9 @@
     for(const line of source.split(/\r?\n/)) {
       const lineEnd=offset+line.length;
       while(tagIndex<tags.length && tags[tagIndex].start<offset) tagIndex++;
-      const urls=parseNoteUrls(line,true);
-      let nextCategory=null;
-      if(urls.length) {
-        const path=new URL(urls[0]).pathname.toLowerCase();
-        if(path.startsWith('/stories/')) nextCategory='stories';
-        else if(/^\/(?:reel|p|tv)\//.test(path)) nextCategory='reels';
-      }
-      const nextTag=noteFormatTag(line);
+      const analysis=analyzeNoteLine(line),urls=analysis.urls;
+      const nextCategory=analysis.category;
+      const nextTag=analysis.tag;
       const sectionBoundary=category==='reels' && nextCategory==='stories';
       const tagBoundary=nextTag!==null && active!==null && active.tag!==nextTag;
       if(sectionBoundary || tagBoundary) flush();
