@@ -92,6 +92,8 @@ test('Frame + SClip produces a matching SClip and nearest JPG at 1/24/30/60 FPS 
  assert.match(command,/-show_entries stream=width,height:stream_tags=rotate:stream_side_data=rotation/);
  assert.doesNotMatch(command,/-show_entries stream_tags=rotate:stream_side_data=rotation -of/);
  assert.ok(command.includes('SClip'));
+ assert.match(command,/declare -A SCLIP_SIZE_INDEX=\(\) SCLIP_HASH_INDEX=\(\)/);
+ assert.match(command,/SCLIP_HASH_INDEX\["\$CLIP_TARGET"\]=\$SOURCE_HASH/);
  assert.match(command,/^bash -c '/);assert.match(command,/--no-overwrites -f "bv" --download-sections "\*0-1"/);
  assert.match(command,/-q:v 1 -pix_fmt yuvj444p/);assert.match(command,/trap cleanup EXIT/);
  assert.doesNotMatch(command,/FRAME_TIME|\bawk\b|show_entries frame|force-keyframes|compression_level|\.png/);assert.match(command,/read -r -d/);
@@ -355,6 +357,11 @@ test('removing short routes with punctuation, share suffixes and bare account na
   const urls=B.parseUrls(value),target=urls[0],removed=B.removeUrl(value,target);
   assert.deepEqual(B.parseUrls(removed),urls.slice(1),value);
  }
+});
+test('countNoteLinks avoids full cleanup while preserving per-line duplicate semantics',()=>{
+ const text='Açıklama reel/one https://instagram.com/reel/two\nreel/one\nstories/user/1 V';
+ assert.equal(B.countNoteLinks(text),4);
+ assert.equal(B.countNoteLinks('manual.profile V'),0);
 });
 test('note cleaning removes only Instagram sharing suffixes and preserves format annotations',()=>{
   const raw='https://www.instagram.com/hilaalats?psln=MWFjOWFsejNnZjFqcw== V4S(bak bu dördüncü sıradaki hikayenin linki indirilecek demek) \n\nhttps://www.instagram.com/stories/didemsoydan/4015809594487502072?utm_source=ig_story_item_share&dlrf=ZHhoMWZ0OG9iMzgz V\nhttps://www.instagram.com/stories/mashadiduk/4015971660985413663?utm_source=ig_story_item_share&rpxt=dXNzdDMybHdhcnBr V1sec';
