@@ -30,12 +30,15 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Only packaged assets are served; update traffic runs outside the offline WebView. */
 public final class MainActivity extends Activity {
@@ -46,7 +49,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private UpdateController updater;
     private SharedPreferences prefs;
-    private boolean exporting;
+    private final AtomicBoolean exporting = new AtomicBoolean();
     private DurableStateStore stateStore;
     private long lastBackAt;
 
@@ -54,7 +57,7 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("builder", MODE_PRIVATE);
         stateStore = new DurableStateStore(getFilesDir(), prefs);
-        exporting = savedInstanceState != null && savedInstanceState.getBoolean("exporting");
+        exporting.set(savedInstanceState != null && savedInstanceState.getBoolean("exporting") && exportFile().isFile());
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
         FrameLayout root = new FrameLayout(this);
@@ -168,26 +171,48 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void exportText(String text, String filename) {
-            runOnUiThread(() -> {
-                if (exporting) { toast(UiText.get(MainActivity.this,"Önce açık dışa aktarma işlemini bitirin.","Finish the current export first.")); return; }
-                try {
-                    try (FileOutputStream out = new FileOutputStream(exportFile())) {
-                        out.write(text.getBytes(StandardCharsets.UTF_8));
+            if (!exporting.compareAndSet(false, true)) {
+                runOnUiThread(() -> toast(UiText.get(MainActivity.this,"Önce açık dışa aktarma işlemini bitirin.","Finish the current export first.")));
+                return;
+            }
+            final String safeName = filename == null ? "export.txt" : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+            new Thread(() -> {
+                try (Writer out = new OutputStreamWriter(new FileOutputStream(exportFile()), StandardCharsets.UTF_8)) {
+                    out.write(text);
+                } catch (Exception failure) {
+                    exportFile().delete();
+                    exporting.set(false);
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed())
+                            toast(UiText.get(MainActivity.this,"Dışa aktarma açılamadı.","Could not prepare export."));
+                    });
+                    return;
+                }
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        exportFile().delete();
+                        exporting.set(false);
+                        return;
                     }
-                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType(filename.endsWith(".json") ? "application/json" : "text/plain");
-                    intent.putExtra(Intent.EXTRA_TITLE, filename.replaceAll("[^a-zA-Z0-9._-]", "_"));
-                    exporting = true;
-                    startActivityForResult(intent, EXPORT_TEXT);
-                } catch (Exception e) { exporting = false; toast(UiText.get(MainActivity.this,"Dışa aktarma açılamadı.","Could not open export.")); }
-            });
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType(safeName.endsWith(".json") ? "application/json" : "text/plain");
+                        intent.putExtra(Intent.EXTRA_TITLE, safeName);
+                        startActivityForResult(intent, EXPORT_TEXT);
+                    } catch (Exception failure) {
+                        exporting.set(false);
+                        exportFile().delete();
+                        toast(UiText.get(MainActivity.this,"Dışa aktarma açılamadı.","Could not open export."));
+                    }
+                });
+            }, "text-export-stage").start();
         }
     }
     private File exportFile() { return new File(getFilesDir(), "pending-export.txt"); }
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
     @Override protected void onSaveInstanceState(Bundle out) {
-        out.putBoolean("exporting", exporting); super.onSaveInstanceState(out);
+        out.putBoolean("exporting", exporting.get()); super.onSaveInstanceState(out);
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
@@ -213,7 +238,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (request != EXPORT_TEXT) return;
-        exporting = false;
+        exporting.set(false);
         if (result != RESULT_OK || data == null || data.getData() == null) {
             exportFile().delete(); toast(UiText.get(MainActivity.this,"Dışa aktarma iptal edildi.","Export cancelled.")); return;
         }
