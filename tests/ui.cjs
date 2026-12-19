@@ -690,6 +690,8 @@ async function readStoredState(page) {
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),false);
   await page.click('#notesBtn');await fillField(page,'#notes','hilaalats V4S\nhttps://instagram.com/stories/mashadiduk/4015971660985413663?utm_source=other V2S');await page.click('#notesClose');
+  const beforeArchiveDebug=await readStoredState(page);
+  console.log('NOTES_ARCHIVE_DEBUG',JSON.stringify({activeNotesTab:beforeArchiveDebug.activeNotesTab,notesReels:beforeArchiveDebug.notesReels,notesStories:beforeArchiveDebug.notesStories,notes:beforeArchiveDebug.notes,notesDailyHistory:beforeArchiveDebug.notesDailyHistory.find(r=>r.date==='2026-10-27')}));
   await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,11)));
   const updatedDailyState=await readStoredState(page);
   assert.equal(updatedDailyState.notesDailyHistory.filter(r=>r.date==='2026-10-27').length,1);
