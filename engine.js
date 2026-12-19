@@ -251,10 +251,10 @@
   }
   // Visual-only inline labels: only A/S/V plus up to two alphanumeric suffixes,
   // immediately following a valid Instagram content URL on the same line.
+  const NOTE_VISUAL_TAG_PATTERN=/(^|[\\s(])((?:(?:https?:\\/\\/)?(?:www\\.)?instagram\\.com\\/)?(?:stories\\/[a-z0-9._]+(?:\\/[a-z0-9_-]+)?|(?:reel|p|tv)\\/[a-z0-9_-]+|(?:www\\.)?instagram\\.com\\/[a-z0-9._]+)\\/?(?:[?#][^\\s)]*)?)(\\)?)\\s+([ASV][a-z0-9]{0,2})(?=$|\\s|[(:])/gi;
   function noteVisualTags(text) {
     const ranges=[];
-    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
-    const pattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV][a-z0-9]{0,2})(?=$|\s|[(:])`,'gi');
+    const pattern=NOTE_VISUAL_TAG_PATTERN;
     let offset=0;
     for(const line of String(text).split(/\r?\n/)) {
       pattern.lastIndex=0;let match;
