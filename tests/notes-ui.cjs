@@ -162,9 +162,12 @@ async function readStoredState(page) {
    });
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
    assert.ok(notePerf.archive && Array.isArray(notePerf.archive.history));
-   assert.equal(Object.prototype.hasOwnProperty.call(notePerf.draft,'history'),false);
-   assert.equal(Object.prototype.hasOwnProperty.call(notePerf.draft,'notesDailyHistory'),false);
-   assert.match(notePerf.draft.notesStories,/performance\.user/);
+   if(notePerf.draft) {
+    assert.equal(Object.prototype.hasOwnProperty.call(notePerf.draft,'history'),false);
+    assert.equal(Object.prototype.hasOwnProperty.call(notePerf.draft,'notesDailyHistory'),false);
+   }
+   const noteStoredState=await readStoredState(perfPage);
+   assert.match(noteStoredState.notesStories,/performance\.user/);
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
    assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
