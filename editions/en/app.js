@@ -819,7 +819,8 @@ function cleanNoteUrls() {
     }
     return Builder.spaceNoteGroups(Builder.cleanManualNotes(raw.slice(0,position))).length;
   };
-  const start=mapPosition(editor.selectionStart),end=mapPosition(editor.selectionEnd);
+  const selectionStart=editor.selectionStart,selectionEnd=editor.selectionEnd;
+  const start=mapPosition(selectionStart),end=selectionEnd===selectionStart ? start : mapPosition(selectionEnd);
   editor.value=cleaned;editor.setSelectionRange(Math.min(start,cleaned.length),Math.min(end,cleaned.length));saveNotes();return true;
 }
 let noteNativePastePending=false,noteNativePasteFrame=0;
