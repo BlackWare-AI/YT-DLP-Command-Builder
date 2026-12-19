@@ -41,6 +41,7 @@ final class UpdateController {
     static final String RELEASES_FALLBACK = "https://api.github.com/repos/BlackWare-AI/YT-DLP-Command-Builder/releases?per_page=20";
     private static final String DOWNLOAD_PREFIX = "https://github.com/BlackWare-AI/YT-DLP-Command-Builder/releases/download/";
     private static final long MAX_APK = 100L * 1024 * 1024;
+    private static final String HEX_DIGITS = "0123456789abcdef";
     interface Source { InputStream read(String address) throws IOException; }
     interface Status { void show(String message, boolean busy); }
     private final Activity activity;
@@ -251,17 +252,19 @@ final class UpdateController {
             try {
                 activity.revokeUriPermission(UpdateApkProvider.uri(activity),Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 apk.delete();
+                MessageDigest downloadDigest=MessageDigest.getInstance("SHA-256");
                 try (InputStream in=source.read(release.url); FileOutputStream out=new FileOutputStream(part)) {
                     byte[] buffer=new byte[16384]; long total=0; int n, last=-1;
                     while ((n=in.read(buffer))!=-1) {
                         if (closed || (total+=n)>release.size) throw new IOException();
+                        downloadDigest.update(buffer,0,n);
                         out.write(buffer,0,n);
                         int progress=(int)(100*total/release.size);
                         if (progress!=last) { last=progress; ui(()->status.show(UiText.get(activity,"Güncelleme indiriliyor: %","Downloading update: %")+progress,true)); }
                     }
                     if (total!=release.size) throw new IOException("Incomplete APK");
                 }
-                if (!release.digest.equals(sha256(part))) throw new IOException("APK digest mismatch");
+                if (!release.digest.equals(sha256Hex(downloadDigest.digest()))) throw new IOException("APK digest mismatch");
                 validatePackage(part);
                 if (!part.renameTo(apk)) throw new IOException();
                 readyDigest=release.digest; success=true;
@@ -291,8 +294,16 @@ final class UpdateController {
             byte[] buffer=new byte[16384]; int n;
             while ((n=in.read(buffer))!=-1) digest.update(buffer,0,n);
         }
-        StringBuilder hex=new StringBuilder(); for (byte b:digest.digest()) hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
-        return hex.toString();
+        return sha256Hex(digest.digest());
+    }
+    private static String sha256Hex(byte[] hash) {
+        char[] hex=new char[hash.length*2];
+        for(int i=0;i<hash.length;i++) {
+            int value=hash[i]&255;
+            hex[i*2]=HEX_DIGITS.charAt(value>>>4);
+            hex[i*2+1]=HEX_DIGITS.charAt(value&15);
+        }
+        return new String(hex);
     }
     private void install() {
         if (!UpdateApkProvider.apk(activity).isFile() || readyDigest==null) { status.show(UiText.get(activity,"APK bulunamadı; yeniden kontrol edin.","APK not found; check again."),false); return; }

@@ -6,8 +6,12 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 async function seedStateOnNextNavigation(page,state,key) {
  const raw=JSON.stringify(state);
+ await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{
+  const details=document.getElementById('commandDetails');if(details)details.open=true;
+ }));
  await page.addInitScript(({raw,key})=>{
   if(sessionStorage.getItem(key)==='1')return;
+  localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');
   localStorage.setItem('builder.state',raw);
   localStorage.setItem('builder.state.backup',raw);
   sessionStorage.setItem(key,'1');
@@ -16,6 +20,18 @@ async function seedStateOnNextNavigation(page,state,key) {
 async function reloadWithState(page,state,key) {
  await seedStateOnNextNavigation(page,state,key);
  await page.reload();
+}
+async function readStoredState(page) {
+ return page.evaluate(()=>{
+  const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
+  const bases=[read('builder.state'),read('builder.state.backup')].filter(value=>value&&Array.isArray(value.history));
+  const base=bases.sort((a,b)=>(b.storageRevision||0)-(a.storageRevision||0))[0] || {};
+  const drafts=[read('builder.draft'),read('builder.draft.backup')].filter(Boolean);
+  const draft=drafts.sort((a,b)=>(b.storageRevision||0)-(a.storageRevision||0))[0];
+  return draft && (draft.storageRevision||0)>(base.storageRevision||0)
+    ? {...base,...draft,history:base.history||[],notesDailyHistory:base.notesDailyHistory||[]}
+    : base;
+ });
 }
 (async()=>{
  const server=http.createServer((req,res)=>{
@@ -32,12 +48,14 @@ async function reloadWithState(page,state,key) {
  try {
   const url='http://127.0.0.1:'+server.address().port;
   await page.goto(url);
+  assert.equal(await page.locator('#output').textContent(),'','Closed English command preview must remain untouched.');
+  await page.locator('#commandDetails').evaluate(el=>{el.open=true;});
   await page.fill('#links','reel/persistence.fixture');
   await page.waitForTimeout(220);
   await page.fill('#links','');
   await page.waitForTimeout(220);
   await page.waitForFunction(()=>Boolean(localStorage.getItem('builder.state')));
-  const baseState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const baseState=await readStoredState(page);
   const removalContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const removal=await removalContext.newPage();
   const removalState=JSON.parse(JSON.stringify(baseState));
@@ -59,8 +77,8 @@ async function reloadWithState(page,state,key) {
   assert.match(await removal.textContent('#output'),/reel\/ABC/);assert.doesNotMatch(await removal.textContent('#output'),/example\/123/);
   await removal.reload();
   assert.equal(await removal.locator('#linkList .link-row').count(),2);
-  assert.equal(await removal.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notes),'stories/saved.notes/999 V');
-  assert.equal(await removal.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(r=>r.date==='2026-10-28').notes),'stories/archive/998 S');
+  assert.equal((await readStoredState(removal)).notes,'stories/saved.notes/999 V');
+  assert.equal((await readStoredState(removal)).notesDailyHistory.find(r=>r.date==='2026-10-28').notes,'stories/archive/998 S');
   await removal.locator('#linkList .link-row button').last().tap();
   assert.equal(await removal.locator('#linkList .link-row').count(),1);
   await removal.locator('#linkList .link-row button').first().tap();
@@ -100,7 +118,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.evaluate(()=>window.handleBack()),true);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'false');
-  const stateBeforeHistoryFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const stateBeforeHistoryFixture=await readStoredState(page);
   const exportFixture=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
   exportFixture.history=[];
   exportFixture.notesDailyHistory=[{date:'2026-10-28',notes:'stories/archived.export/777 V1s'}];
@@ -221,7 +239,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.match(await page.textContent('#error'),/Enter at least one Instagram/);
   assert.doesNotMatch(await page.locator('body').innerText(),/[çğıöşüÇĞİÖŞÜ]/);
   assert.doesNotMatch(await page.locator('[placeholder]').evaluateAll(nodes=>nodes.map(n=>n.placeholder).join('\n')),/[çğıöşüÇĞİÖŞÜ]/);
-  const notesFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
+  const notesFixture=await readStoredState(page);
   notesFixture.notes='Türkçe notum\nstories/example.user/123 V';
   notesFixture.notesDailyHistory=[{date:'2026-10-27',notes:'stories/archive.user/42 V\nDeğişmeyen günlük notu'}];
   await reloadWithState(page,notesFixture,'fixture-en-notes-log');
@@ -243,7 +261,10 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   await page.click('#copy');
   await page.waitForFunction(()=>document.getElementById('links').value==='');
   assert.match(await page.textContent('#status'),/Command copied/);
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notes),'Türkçe notum\nstories/example.user/123 V');
+  const copiedHistory=await readStoredState(page);
+  assert.equal(Object.prototype.hasOwnProperty.call(copiedHistory.history[0],'command'),false);
+  assert.ok(copiedHistory.history[0].snapshot);
+  assert.equal((await readStoredState(page)).notes,'Türkçe notum\nstories/example.user/123 V');
   await page.click('#historyBtn');await page.locator('.history-day > summary').first().click();await page.locator('.history-item summary').first().click();
   await page.waitForSelector('.history-item button');
   assert.match(await page.locator('.history-item').innerText(),/Experimental/);
@@ -265,7 +286,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.equal(await page.evaluate(()=>window.preCheckStatus),'Checking for updates…');
   await page.reload();assert.equal(await page.getAttribute('html','lang'),'en');
   assert.equal(await page.locator('#languageBtn').count(),0);
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),1);
+  assert.equal((await readStoredState(page)).history.length,1);
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   for(const width of [320,390,650]) {
    await page.setViewportSize({width,height:844});

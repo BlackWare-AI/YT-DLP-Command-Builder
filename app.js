@@ -2,7 +2,8 @@
 const $ = id => document.getElementById(id);
 const native = window.Android;
 const notesView=NotesUI.attach($('notes'),{onCopy:copyTaggedNoteGroup});
-let notesArchiveTimer=0, notesLogFailed=false;
+let notesArchiveTimer=0, notesLogFailed=false, notesArchiveRevision=0;
+const notesArchiveCheckedRevisions=new Map();
 let state, storageError = '', copying = false;
 function validState(v) {
   return v && typeof v.settings==='object' && v.settings && !Array.isArray(v.settings) &&
@@ -79,6 +80,13 @@ function migrateLinkNotes(value) {
   if(previousTab!==value.activeNotesTab) changed=true;
   return changed;
 }
+let browserBaseExists=false;
+function validDraftState(value) {
+  return value && typeof value.settings==='object' && value.settings && !Array.isArray(value.settings) &&
+    Array.isArray(value.cuts) && typeof value.links==='string' &&
+    !Object.prototype.hasOwnProperty.call(value,'history') &&
+    !Object.prototype.hasOwnProperty.call(value,'notesDailyHistory');
+}
 function readState() {
   try {
     const raw=native ? [native.getState()] : [localStorage.getItem('builder.state'),localStorage.getItem('builder.state.backup')];
@@ -86,8 +94,30 @@ function readState() {
     for(const value of raw) if(value) {
       try {const v=JSON.parse(value);if(validState(v)) candidates.push(v);} catch(e) { /* Try the independent backup. */ }
     }
-    if(candidates.length) return candidates.sort((a,b)=>(b.storageRevision || 0)-(a.storageRevision || 0))[0];
+    if(candidates.length) {
+      const base=candidates.sort((a,b)=>(b.storageRevision || 0)-(a.storageRevision || 0))[0];
+      if(!native) {
+        browserBaseExists=true;
+        const draftRaw=[localStorage.getItem('builder.draft'),localStorage.getItem('builder.draft.backup')];
+        const drafts=[];
+        for(const value of draftRaw) if(value) {
+          try {const draft=JSON.parse(value);if(validDraftState(draft)) drafts.push(draft);} catch(e) { /* Try the independent draft copy. */ }
+        }
+        if(draftRaw.some(Boolean) && !drafts.length) throw Error('Geçerli taslak kaydı bulunamadı.');
+        if(drafts.length) {
+          const draft=drafts.sort((a,b)=>(b.storageRevision || 0)-(a.storageRevision || 0))[0];
+          if((draft.storageRevision || 0)>(base.storageRevision || 0)) {
+            const merged={...base,...draft,history:base.history,notesDailyHistory:base.notesDailyHistory};
+            if(!validState(merged)) throw Error('Taslak ile arşiv kaydı birleştirilemedi.');
+            return merged;
+          }
+        }
+      }
+      return base;
+    }
     if(raw.some(Boolean)) throw Error('Geçerli ana kayıt veya yedek bulunamadı.');
+    if(!native && (localStorage.getItem('builder.draft') || localStorage.getItem('builder.draft.backup')))
+      throw Error('Taslak kaydı var ancak ana arşiv kaydı bulunamadı.');
     const legacy={settings:JSON.parse(localStorage.getItem('builder.settings') || '{}'),
       links:'', cuts:[], history:JSON.parse(localStorage.getItem('builder.history') || '[]')};
     if(!validState(legacy)) throw Error('Eski kayıt yapısı geçersiz.');
@@ -109,7 +139,23 @@ state.selection={only:'',after:'',before:'',...state.selection};
 state.notes=state.notes===undefined ? '' : state.notes;
 state.newLink=state.newLink===undefined ? '' : state.newLink;
 state.notesDailyHistory=Array.isArray(state.notesDailyHistory) ? state.notesDailyHistory : [];
-let savedHistory=null, savedDailyHistory=null;
+let savedHistory=native ? null : state.history, savedDailyHistory=native ? null : state.notesDailyHistory;
+function compactHistoryCommands() {
+  let changed=false;
+  const compacted=state.history.map(record=>{
+    const snapshot=record && record.snapshot;
+    const rebuildable=snapshot && snapshot.settings && typeof snapshot.settings==='object' &&
+      typeof snapshot.links==='string' && Array.isArray(snapshot.cuts);
+    if(rebuildable && typeof record.command==='string') {
+      const compact={...record};delete compact.command;changed=true;return compact;
+    }
+    return record;
+  });
+  if(changed) state.history=compacted;
+  return changed;
+}
+const historyCompactionPending=compactHistoryCommands();
+if(historyCompactionPending) savedHistory=null;
 function persist() {
   if(storageError) throw Error(storageError);
   if(native) {
@@ -122,17 +168,32 @@ function persist() {
     savedHistory=state.history;savedDailyHistory=state.notesDailyHistory;
   } else {
     state.storageRevision=Math.max(Date.now(),(state.storageRevision || 0)+1);
-    const raw=JSON.stringify(state);let saved=false;
-    for(const key of ['builder.state','builder.state.backup']) {
-      try {localStorage.setItem(key,raw);saved=true;} catch(e) { /* The other slot can still save. */ }
+    const archiveUnchanged=browserBaseExists && savedHistory===state.history && savedDailyHistory===state.notesDailyHistory;
+    if(archiveUnchanged) {
+      const {history,notesDailyHistory,...draft}=state;
+      const raw=JSON.stringify(draft);let saved=false;
+      for(const key of ['builder.draft','builder.draft.backup']) {
+        try {localStorage.setItem(key,raw);saved=true;} catch(e) { /* Keep the other draft copy available. */ }
+      }
+      if(!saved) throw Error('Taslak kaydedilemedi.');
+    } else {
+      const raw=JSON.stringify(state);let saved=false;
+      for(const key of ['builder.state','builder.state.backup']) {
+        try {localStorage.setItem(key,raw);saved=true;} catch(e) { /* The other archive slot can still save. */ }
+      }
+      if(!saved) throw Error('Veriler kaydedilemedi.');
+      browserBaseExists=true;
+      // The new full snapshot contains the current draft and archive; stale overlays are no longer needed.
+      try {localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');} catch(e) { /* A newer base revision wins during recovery. */ }
+      savedHistory=state.history;savedDailyHistory=state.notesDailyHistory;
     }
-    if(!saved) throw Error('Veriler kaydedilemedi.');
   }
 }
 let saveTimer=0,savePending=false,notesCountTimer=0,noteSavePending=false,previewTimer=0;
 function activeNotesField() {return state.activeNotesTab==='reels' ? 'notesReels' : 'notesStories';}
 function syncCombinedLinkNotes() {
-  state.notes=[String(state.notesReels || ''),String(state.notesStories || '')].filter(value=>value.length>0).join('\n\n');
+  const combined=[String(state.notesReels || ''),String(state.notesStories || '')].filter(value=>value.length>0).join('\n\n');
+  if(combined!==state.notes) {state.notes=combined;notesArchiveRevision++;}
 }
 function completePendingNoteSave() {
   if(!noteSavePending) return;
@@ -275,22 +336,31 @@ function buildCommand(input) {
   if(extra) result.command=result.command.replace(/\s+$/,'')+' && '+extra;
   return result;
 }
+let lastCommand='';
 function preview() {
   if(previewTimer) {clearTimeout(previewTimer);previewTimer=0;}
   try {
     const result=buildCommand(state);
+    lastCommand=result.command;
     renderLinks(result.urls);renderSelection(result.urls);
-    $('output').textContent=result.command; $('error').textContent=''; $('copy').disabled=copying;
+    if($('commandDetails').open) $('output').textContent=lastCommand;
+    $('error').textContent=''; $('copy').disabled=copying;
     $('commandCount').textContent=result.commandCount+' komut';$('commandTitle').textContent='Komut hazır';
     return result;
   } catch(e) {
     const urls=Builder.parseUrls(state.links,true);
+    lastCommand='';
     renderLinks(urls);renderSelection(urls);
-    $('error').textContent=e.message; $('output').textContent=''; $('copy').disabled=true;
+    $('error').textContent=e.message;
+    if($('commandDetails').open) $('output').textContent='';
+    $('copy').disabled=true;
     $('commandCount').textContent='—';$('commandTitle').textContent='Komut';
     return null;
   }
 }
+$('commandDetails').addEventListener('toggle',()=>{
+  if($('commandDetails').open) $('output').textContent=lastCommand;
+});
 function hydrate() {
   $('links').value=state.links; $('newLink').value=state.newLink; $('notes').value=state[activeNotesField()] || '';
   renderNotesTabs();
@@ -315,10 +385,16 @@ function exportText(text,filename) {
   const a=document.createElement('a'); a.href=url; a.download=filename; a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+function historyCommand(record) {
+  if(typeof record.command==='string') return record.command;
+  const snapshot=record.snapshot;
+  if(!snapshot || !snapshot.settings || typeof snapshot.links!=='string' || !Array.isArray(snapshot.cuts)) return '';
+  return buildCommand({...snapshot,settings:Builder.normalizeSettings(snapshot.settings,snapshot.schema)}).command;
+}
 function historyText(records) {
   return records.map(h=>new Date(h.date).toLocaleString('tr-TR')+' | '+(Array.isArray(h.urls) ? h.urls.length : h.count)+' bağlantı | '+({frame:'Yalnızca Kare',frame_sclip:'Kesit + Kare',still:'Kısa Kesit'}[h.mode] || h.mode)+' | '+h.engine+
     '\nYalnızca komut oluşturuldu ve kopyalandı.\n'+(h.urls || []).join('\n')+'\n'+
-    (h.snapshot ? JSON.stringify(h.snapshot.settings,null,2)+'\nÖğe seçimi: '+JSON.stringify(h.snapshot.selection || {})+'\nKesitler: '+JSON.stringify(h.snapshot.cuts)+'\n' : '')+h.command).join('\n\n');
+    (h.snapshot ? JSON.stringify(h.snapshot.settings,null,2)+'\nÖğe seçimi: '+JSON.stringify(h.snapshot.selection || {})+'\nKesitler: '+JSON.stringify(h.snapshot.cuts)+'\n' : '')+historyCommand(h)).join('\n\n');
 }
 let notesDailyHistoryCacheSource=null,notesDailyHistoryCacheRecords=[];
 function getNotesDailyHistoryRecords() {
@@ -368,57 +444,68 @@ function askConfirm(message,{title='Silme işlemi',accept='Sil',bottom=false}={}
 }
 const HISTORY_PAGE_SIZE=50;
 let historyVisibleCount=HISTORY_PAGE_SIZE;
+let historyRenderedDays=new Map(),historyRenderedCount=0;
 function showHistory(keepPage=false) {
-  if(!keepPage) historyVisibleCount=HISTORY_PAGE_SIZE;
-  const root=$('history');root.textContent=''; const days=new Map();
-  if (!state.history.length) root.textContent='Henüz kayıt yok.';
-  state.history.slice(0,historyVisibleCount).forEach((h,i)=>{
-    const d=new Date(h.date), key=d.toLocaleDateString('tr-TR');
-    let day=days.get(key);
+  const root=$('history');
+  if(!keepPage) {
+    historyVisibleCount=HISTORY_PAGE_SIZE;
+    historyRenderedDays=new Map();historyRenderedCount=0;root.textContent='';
+  } else {
+    const more=root.querySelector('#historyMore');if(more)more.remove();
+  }
+  if(!state.history.length) {root.textContent='Henüz kayıt yok.';return;}
+  const end=Math.min(state.history.length,historyVisibleCount);
+  if(historyRenderedCount>=end) return;
+  const additions=document.createDocumentFragment();
+  for(let i=historyRenderedCount;i<end;i++) {
+    const h=state.history[i],d=new Date(h.date),key=d.toLocaleDateString('tr-TR');
+    let day=historyRenderedDays.get(key);
     if(!day) {
       day=document.createElement('details');day.className='history-day';
       const title=document.createElement('summary');
       title.textContent=d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
-      day.append(title);days.set(key,day);$('history').append(day);
+      day.append(title);historyRenderedDays.set(key,day);additions.append(day);
     }
-    const item=document.createElement('details'); item.className='history-item';
+    const item=document.createElement('details');item.className='history-item';
     const summary=document.createElement('summary');
     summary.textContent=d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' | '+(Array.isArray(h.urls) ? h.urls.length : h.count)+' bağlantı | '+
       ({av:'Video + Ses',video:h.snapshot && [2,3].includes(h.snapshot.schema) ? 'Sessiz Video' : 'Video + Ses',audio:'Ses',still:'Kısa Kesit',frame:'Yalnızca Kare',frame_sclip:'Kesit + Kare'}[h.mode] || h.mode)+' | '+(h.engine==='normal'?'Normal':'Deneysel');
     item.append(summary);
     let loaded=false;
     item.addEventListener('toggle',()=>{
-    if(!item.open || loaded)return;loaded=true;
-    const pre=document.createElement('pre'); pre.textContent=historyText([h]); item.append(pre);
-    const actions=document.createElement('div'); actions.className='group history-item-actions';
-    actions.append(button('Tekrar düzenle','edit',()=>{
-        if (!h.snapshot) { alert('Eski prototip kaydında düzenleme bilgisi bulunmuyor. Komutu kopyalayabilirsiniz.'); return; }
-        state.settings=Builder.normalizeSettings(h.snapshot.settings,h.snapshot.schema); state.schema=3; state.links=h.snapshot.links;
-        state.cuts=JSON.parse(JSON.stringify(h.snapshot.cuts)); state.selection={only:'',after:'',before:'',...h.snapshot.selection}; save(); hydrate(); closeHistory(); window.scrollTo(0,0);
+      if(!item.open || loaded)return;loaded=true;
+      const pre=document.createElement('pre');pre.textContent=historyText([h]);item.append(pre);
+      const actions=document.createElement('div');actions.className='group history-item-actions';
+      actions.append(button('Tekrar düzenle','edit',()=>{
+        if(!h.snapshot) {alert('Eski prototip kaydında düzenleme bilgisi bulunmuyor. Komutu kopyalayabilirsiniz.');return;}
+        state.settings=Builder.normalizeSettings(h.snapshot.settings,h.snapshot.schema);state.schema=3;state.links=h.snapshot.links;
+        state.cuts=JSON.parse(JSON.stringify(h.snapshot.cuts));state.selection={only:'',after:'',before:'',...h.snapshot.selection};save();hydrate();closeHistory();window.scrollTo(0,0);
       }),
       button('Kopyala','copy',()=>{
-      if (!h.snapshot) throw Error('Bu eski kaydı güncel kurallarla oluşturmak için bağlantılarını yeniden girin.');
-      return copyText(buildCommand({...h.snapshot,settings:Builder.normalizeSettings(h.snapshot.settings,h.snapshot.schema)}).command);
-    }),
+        if(!h.snapshot) throw Error('Bu eski kaydı güncel kurallarla oluşturmak için bağlantılarını yeniden girin.');
+        return copyText(buildCommand({...h.snapshot,settings:Builder.normalizeSettings(h.snapshot.settings,h.snapshot.schema)}).command);
+      }),
       button('Sil','delete',async()=>{
-        if (!await askConfirm('Bu işlem geçmişi kaydı silinsin mi?',{title:'Kaydı sil'})) return;
-        const old=state.history; state.history=old.filter((_,n)=>n!==i);
-        try { persist(); } catch(e) { state.history=old; throw e; } showHistory();
+        if(!await askConfirm('Bu işlem geçmişi kaydı silinsin mi?',{title:'Kaydı sil'}))return;
+        const old=state.history;state.history=old.filter((_,n)=>n!==i);
+        try {persist();} catch(e) {state.history=old;throw e;}
+        showHistory();
       }));
-    item.append(actions);
+      item.append(actions);
     });
     day.append(item);
-  });
+  }
+  root.append(additions);
+  historyRenderedCount=end;
   if(historyVisibleCount<state.history.length) {
     const remaining=state.history.length-historyVisibleCount;
-    const button=document.createElement('button');
-    button.id='historyMore';button.type='button';button.className='quiet';
-    button.textContent=Math.min(HISTORY_PAGE_SIZE,remaining)+' kayıt daha göster';
-    button.onclick=()=>{
+    const moreButton=document.createElement('button');moreButton.id='historyMore';moreButton.type='button';moreButton.className='quiet';
+    moreButton.textContent=Math.min(HISTORY_PAGE_SIZE,remaining)+' kayıt daha göster';
+    moreButton.onclick=()=>{
       historyVisibleCount=Math.min(state.history.length,historyVisibleCount+HISTORY_PAGE_SIZE);
       showHistory(true);
     };
-    root.append(button);
+    root.append(moreButton);
   }
 }
 function showNotesDailyHistory() {
@@ -533,9 +620,11 @@ $('copy').onclick=async()=>{
     if(!flushScheduledSave()) throw Error($('status').textContent || 'Veriler kaydedilemedi.');
     await copyText(result.command);
     const oldHistory=state.history, oldLinks=state.links, oldCuts=state.cuts, oldSelection=state.selection, oldSettings=state.settings;
-    if (!state.history[0] || state.history[0].command!==result.command) {
+    const latestRecord=state.history[0];
+    const duplicate=Boolean(latestRecord) && historyCommand(latestRecord)===result.command;
+    if(!duplicate) {
       const record={date:new Date().toISOString(),count:result.urls.length,urls:result.urls,
-        engine:result.settings.engine,mode:result.settings.mode,command:result.command,snapshot};
+        engine:result.settings.engine,mode:result.settings.mode,snapshot};
       state.history=[record,...state.history];
     }
     // Do not erase text added while the asynchronous clipboard operation ran.
@@ -608,6 +697,7 @@ async function importBackupText(raw) {
     const previous=state, prevHistory=savedHistory, prevDaily=savedDailyHistory;
     try {
       state=imported;
+      notesArchiveRevision++;notesArchiveCheckedRevisions.clear();
       migrateStateSchema(state);
       migrateLinkNotes(state);
       state.selection={only:'',after:'',before:'',...state.selection};
@@ -625,7 +715,9 @@ $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='
 $('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.3.0',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
-  state[activeNotesField()]=$('notes').value;
+  const field=activeNotesField(),value=$('notes').value;
+  if(state[field]!==value) notesArchiveRevision++;
+  state[field]=value;
   state.notesDraftDate=localDateKey(new Date());
   noteSavePending=true;scheduleSave();clearTimeout(notesArchiveTimer);notesArchiveTimer=setTimeout(flushNotesDailyLog,700);
   $('notesStatus').textContent='Kaydediliyor…';renderNotesCount();
@@ -646,7 +738,8 @@ function cleanNoteUrls() {
     }
     return Builder.spaceNoteGroups(Builder.cleanManualNotes(raw.slice(0,position))).length;
   };
-  const start=mapPosition(editor.selectionStart),end=mapPosition(editor.selectionEnd);
+  const selectionStart=editor.selectionStart,selectionEnd=editor.selectionEnd;
+  const start=mapPosition(selectionStart),end=selectionEnd===selectionStart ? start : mapPosition(selectionEnd);
   editor.value=cleaned;editor.setSelectionRange(Math.min(start,cleaned.length),Math.min(end,cleaned.length));saveNotes();return true;
 }
 let noteNativePastePending=false,noteNativePasteFrame=0;
@@ -882,19 +975,22 @@ function localDateKey(date) {
 }
 function checkNotesDailyLog(date=new Date()) {
   notesLogFailed=false;
+  const key=localDateKey(date);
   syncCombinedLinkNotes();
-  if(!state.notes.trim()) return false;
-  const key=localDateKey(date), previous=state.notesDailyHistory;
-  const index=previous.findIndex(record=>record.date===key);
+  const revision=notesArchiveRevision;
+  if(notesArchiveCheckedRevisions.get(key)===revision) return false;
+  if(!state.notes.trim()) {notesArchiveCheckedRevisions.set(key,revision);return false;}
+  const previous=state.notesDailyHistory,index=previous.findIndex(record=>record.date===key);
   const notes=Builder.mergeDailyNotes(index>=0 ? previous[index].notes : '',state.notes);
-  if(!notes) return false;
-  if(index>=0 && previous[index].notes===notes) return false;
+  if(!notes || (index>=0 && previous[index].notes===notes)) {
+    notesArchiveCheckedRevisions.set(key,revision);return false;
+  }
   const next=previous.map(record=>({...record}));
   if(index>=0) next[index]={date:key,notes};
   else next.push({date:key,notes});
   next.sort((a,b)=>b.date.localeCompare(a.date));
   state.notesDailyHistory=next;
-  try {persist();return true;}
+  try {persist();notesArchiveCheckedRevisions.set(key,revision);return true;}
   catch(e) {notesLogFailed=true;state.notesDailyHistory=previous;$('notesStatus').textContent='Günlük not kaydı yapılamadı: '+e.message;return false;}
 }
 function flushNotesDailyLog() {
@@ -912,11 +1008,11 @@ function flushNotesDailyLog() {
 }
 window.checkNotesDailyLog=checkNotesDailyLog;
 window.setInterval(flushNotesDailyLog,NOTES_DAILY_CHECK_MS);
-document.addEventListener('visibilitychange',flushNotesDailyLog);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden') flushNotesDailyLog();});
 window.addEventListener('pagehide',flushNotesDailyLog);
 // Pending edits are flushed before lifecycle transitions; archive writes remain atomic.
 hydrate();
-if(linkNotesMigrationPending && !save()) $('notesStatus').textContent=$('status').textContent;
+if((linkNotesMigrationPending || historyCompactionPending) && !save()) $('notesStatus').textContent=$('status').textContent;
 linkNotesMigrationPending=false;
 if(storageError) $('status').textContent=storageError;
 flushNotesDailyLog();
