@@ -442,6 +442,7 @@ test('English Frame + SClip translates paired-output messages and keeps the same
   ['indirme başarısız','download failed'],
   ['video bulunamadı','video not found'],
   ['SHA-256 özeti okunamadı','could not read SHA-256 hash'],
+  ['kaynak dosya boyutu okunamadı','could not read source file size'],
   ['SClip dosyaları okunamadı veya hash alınamadı','could not read or hash existing SClip files'],
   ['kaynak çözünürlüğü okunamadı','could not read source dimensions'],
   ['JPG oluşturulamadı veya doğrulanamadı','could not create or verify JPG'],
