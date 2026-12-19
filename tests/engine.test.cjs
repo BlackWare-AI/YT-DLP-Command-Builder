@@ -151,14 +151,14 @@ test('Frame + SClip skips identical bytes even when the saved filename differs',
  assert.match(result.stdout,/Başarılı çift: 0 \| Tekrarlanan: 1 \| Başarısız: 0/);
  assert.equal(fs.readdirSync(f.output).length,0);
  assert.deepEqual(fs.readdirSync(f.clipOutput),['renamed-existing-video.mkv']);
- assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split('\\n').length,2,'hash source and same-sized existing clip');f.clean();
+ assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'hash source and same-sized existing clip');f.clean();
 });
 test('Frame + SClip skips SHA-256 for existing clips with a different file size',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
  fs.writeFileSync(path.join(f.clipOutput,'unrelated-size.mkv'),'not the same file size');
  const result=f.run();assert.equal(result.status,0,result.stderr);
  assert.match(result.stdout,/Başarılı çift: 1 \\| Tekrarlanan: 0 \\| Başarısız: 0/);
- assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split('\\n').length,1,'only the downloaded source should be hashed');
+ assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,1,'only the downloaded source should be hashed');
  assert.deepEqual(fs.readdirSync(f.clipOutput).sort(),['account-20261029-1530-01.mkv','unrelated-size.mkv']);f.clean();
 });
 test('Frame continues after a duplicate video within the same URL and saves later new content',{skip:!ffmpegAvailable},t=>{
