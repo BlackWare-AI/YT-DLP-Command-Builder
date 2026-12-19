@@ -41,6 +41,7 @@ final class UpdateController {
     static final String RELEASES_FALLBACK = "https://api.github.com/repos/BlackWare-AI/YT-DLP-Command-Builder/releases?per_page=20";
     private static final String DOWNLOAD_PREFIX = "https://github.com/BlackWare-AI/YT-DLP-Command-Builder/releases/download/";
     private static final long MAX_APK = 100L * 1024 * 1024;
+    private static final String HEX_DIGITS = "0123456789abcdef";
     interface Source { InputStream read(String address) throws IOException; }
     interface Status { void show(String message, boolean busy); }
     private final Activity activity;
@@ -291,8 +292,13 @@ final class UpdateController {
             byte[] buffer=new byte[16384]; int n;
             while ((n=in.read(buffer))!=-1) digest.update(buffer,0,n);
         }
-        StringBuilder hex=new StringBuilder(); for (byte b:digest.digest()) hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
-        return hex.toString();
+        byte[] hash=digest.digest(); char[] hex=new char[hash.length*2];
+        for(int i=0;i<hash.length;i++) {
+            int value=hash[i]&255;
+            hex[i*2]=HEX_DIGITS.charAt(value>>>4);
+            hex[i*2+1]=HEX_DIGITS.charAt(value&15);
+        }
+        return new String(hex);
     }
     private void install() {
         if (!UpdateApkProvider.apk(activity).isFile() || readyDigest==null) { status.show(UiText.get(activity,"APK bulunamadı; yeniden kontrol edin.","APK not found; check again."),false); return; }
