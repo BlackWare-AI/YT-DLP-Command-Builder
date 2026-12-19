@@ -661,8 +661,11 @@ async function readStoredState(page) {
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(root,'test-results/phone.png'),fullPage:true});
   assert.deepEqual(errors,[]);
   console.log('PASS: UI modes, cuts, validation, persistence, clipboard, deduplication, history edit/delete/export and 320–760 px layouts');
-  await page.evaluate(()=>localStorage.removeItem('builder.state.backup'));
-  await page.evaluate(()=>localStorage.setItem('builder.state',JSON.stringify({settings:{mode:'video',audioFormat:'mp3'},links:'https://instagram.com/reel/abc/',cuts:[],history:[]})));
+  await page.evaluate(()=>{
+   localStorage.removeItem('builder.state.backup');
+   localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');
+   localStorage.setItem('builder.state',JSON.stringify({settings:{mode:'video',audioFormat:'mp3'},links:'https://instagram.com/reel/abc/',cuts:[],history:[]}));
+  });
   await page.reload();assert.equal(await page.getAttribute('#modes [data-value=av]','aria-pressed'),'true');
   await page.click('#modes [data-value=audio]');assert.match(await page.textContent('#output'),/--audio-format best/);
   assert.equal(await page.locator('#audioFormat').count(),0);
