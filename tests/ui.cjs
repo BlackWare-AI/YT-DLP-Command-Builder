@@ -633,8 +633,7 @@ async function readStoredState(page) {
   assert.equal(await page.evaluate(()=>document.querySelector('#itemSection').nextElementSibling.id),'cutSection');
   for(const id of ['itemOnly','itemAfter','itemBefore']) assert.equal(await page.inputValue('#'+id),'');
   const frameCommand=await page.textContent('#output');
-  assert.doesNotMatch(frameCommand,/FRAME_TIME|show_entries frame|\\bawk\\b/);
-  assert.match(frameCommand,/while IFS='=' read -r KEY VALUE/,'combined FFprobe metadata is parsed without awk or frame-table scans');
+  assert.doesNotMatch(frameCommand,/FRAME_TIME|show_entries frame|\\bawk\\b|\\bread\\b/);
   await fillField(page,'#itemOnly','2');assert.match(await page.textContent('#output'),/--playlist-items "2"/);
   await page.reload();assert.equal(await page.inputValue('#itemOnly'),'2');assert.equal(await page.locator('#cuts .cut').count(),2);
   await fillField(page,'#itemAfter','3');assert.equal(await page.locator('#copy').isDisabled(),true);
@@ -730,7 +729,9 @@ async function readStoredState(page) {
   assert.equal(await page.locator('#frameTimes button').count(),2);
   assert.equal(await page.getAttribute('#frameTimes [data-frame-time="0.5"]','aria-pressed'),'true');
   assert.match(await page.textContent('#output'),/-q:v 1 -pix_fmt yuvj444p/);
-  assert.doesNotMatch(await page.textContent('#output'),/FRAME_TIME|show_entries frame|\bawk\b|\bread\b/);
+   const frameOnlyCommand=await page.textContent('#output');
+   assert.doesNotMatch(frameOnlyCommand,/FRAME_TIME|show_entries frame|\\bawk\\b/);
+   assert.match(frameOnlyCommand,/while IFS='=' read -r KEY VALUE/,'combined FFprobe metadata is parsed without awk or frame-table scans');
   assert.equal(await page.locator('#historyBtn svg').count(),1);
   assert.equal(await page.locator('#historyBtn').evaluate(el=>getComputedStyle(el).borderRadius),'12px');
   await page.screenshot({path:path.join(root,'test-results/frame-112.png'),fullPage:true});
