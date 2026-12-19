@@ -474,6 +474,8 @@ async function readStoredState(page) {
     sessionStorage.setItem('fixture-legacy-notes-seeded','1');
   });
   await splitPage.goto(url);
+  assert.match(await splitPage.inputValue('#links'),/reel\/source/);
+  await splitPage.locator('#commandDetails').evaluate(el=>{el.open=true;});
   await splitPage.click('#notesBtn');
   assert.equal(await splitPage.getAttribute('#notesTabStories','aria-selected'),'true');
   assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s');
@@ -498,6 +500,8 @@ async function readStoredState(page) {
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
   await splitPage.click('#notesClose');
   await splitPage.reload();
+  assert.match(await splitPage.inputValue('#links'),/reel\/source/);
+  await splitPage.locator('#commandDetails').evaluate(el=>{el.open=true;});
   await splitPage.click('#notesBtn');
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true','last selected note section must be restored');
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
