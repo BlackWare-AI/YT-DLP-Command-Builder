@@ -156,8 +156,15 @@ async function readStoredState(page) {
     }
    });
    await perfPage.clock.runFor(650); // Let the 420 ms overlay debounce and animation frame settle before the 700 ms archive timer.
-   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,clean:window.__perfCleanCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
+   const notePerf=await perfPage.evaluate(()=>{
+    const read=key=>JSON.parse(localStorage.getItem(key)||'null');
+    return {writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,clean:window.__perfCleanCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks,archive:read('builder.state'),draft:read('builder.draft')};
+   });
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
+   assert.ok(notePerf.archive && Array.isArray(notePerf.archive.history));
+   assert.equal(Object.prototype.hasOwnProperty.call(notePerf.draft,'history'),false);
+   assert.equal(Object.prototype.hasOwnProperty.call(notePerf.draft,'notesDailyHistory'),false);
+   assert.match(notePerf.draft.notesStories,/performance\.user/);
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
    assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
