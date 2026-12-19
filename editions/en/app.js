@@ -917,7 +917,7 @@ $('notesClear').onclick=async()=>{
   renderNotesCount(true);
   $('notesStatus').textContent=t('Notlar silindi · Günlük kayıtlar korundu');
 };
-let notePointer=null;
+let notePointer=null,notePointerMirror=null,notePointerMirrorEnd=null;
 $('notes').addEventListener('pointerdown',e=>{
   notePointer={id:e.pointerId,x:e.clientX,y:e.clientY,scroll:$('notes').scrollTop};
 });
@@ -928,16 +928,22 @@ $('notes').addEventListener('pointerup',e=>{
   if(!down || down.id!==e.pointerId || Math.hypot(e.clientX-down.x,e.clientY-down.y)>8 ||
       Math.abs(editor.scrollTop-down.scroll)>2 || editor.selectionStart!==editor.selectionEnd) return;
   const style=getComputedStyle(editor), lineHeight=parseFloat(style.lineHeight);
-  // A hidden mirror measures wrapped lines using the editor's actual font and width.
-  const mirror=document.createElement('div');
-  Object.assign(mirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',
-    boxSizing:'border-box',width:editor.clientWidth+'px',whiteSpace:'pre-wrap',overflowWrap:'break-word',
-    font:style.font,letterSpacing:style.letterSpacing,padding:style.padding,border:'0'});
-  mirror.textContent=editor.value;
-  const end=document.createElement('span');end.textContent='\u200b';mirror.append(end);document.body.append(mirror);
+  // Reuse a hidden mirror instead of rebuilding a measurement subtree per pointer event.
+  if(!notePointerMirror) {
+    notePointerMirror=document.createElement('div');
+    notePointerMirrorEnd=document.createElement('span');
+    notePointerMirrorEnd.textContent='\u200b';
+    Object.assign(notePointerMirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',
+      boxSizing:'border-box',whiteSpace:'pre-wrap',overflowWrap:'break-word',border:'0'});
+    notePointerMirror.append(notePointerMirrorEnd);
+    document.body.append(notePointerMirror);
+  }
+  Object.assign(notePointerMirror.style,{width:editor.clientWidth+'px',font:style.font,
+    letterSpacing:style.letterSpacing,padding:style.padding});
+  notePointerMirror.firstChild?.remove();
+  notePointerMirror.insertBefore(document.createTextNode(editor.value),notePointerMirrorEnd);
   const padding=parseFloat(style.paddingTop);
-  const lastLine=Math.floor((end.getBoundingClientRect().top-mirror.getBoundingClientRect().top-padding)/lineHeight);
-  mirror.remove();
+  const lastLine=Math.floor((notePointerMirrorEnd.getBoundingClientRect().top-notePointerMirror.getBoundingClientRect().top-padding)/lineHeight);
   const targetLine=Math.floor((e.clientY-editor.getBoundingClientRect().top-parseFloat(style.borderTopWidth)+editor.scrollTop-padding)/lineHeight);
   if(targetLine>lastLine) {
     editor.setRangeText('\n'.repeat(targetLine-lastLine),editor.value.length,editor.value.length,'end');
