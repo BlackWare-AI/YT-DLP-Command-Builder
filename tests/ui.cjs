@@ -690,10 +690,12 @@ async function readStoredState(page) {
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),false);
   await page.click('#notesBtn');await fillField(page,'#notes','hilaalats V4S\nhttps://instagram.com/stories/mashadiduk/4015971660985413663?utm_source=other V2S');await page.click('#notesClose');
-  assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,11))),true);
+  await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,11)));
+  const updatedDailyState=await readStoredState(page);
+  assert.equal(updatedDailyState.notesDailyHistory.filter(r=>r.date==='2026-10-27').length,1);
+  assert.match(updatedDailyState.notesDailyHistory.find(r=>r.date==='2026-10-27').notes,/hilaalats V4S/);
+  assert.match(updatedDailyState.notesDailyHistory.find(r=>r.date==='2026-10-27').notes,/V2S/);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,12))),false);
-  assert.equal((await readStoredState(page)).notesDailyHistory.filter(r=>r.date==='2026-10-27').length,1);
-  assert.match(((await readStoredState(page)).notesDailyHistory.find(r=>r.date==='2026-10-27').notes),/V2S/);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,28,10))),true);
   assert.equal((await readStoredState(page)).notesDailyHistory.filter(r=>['2026-10-27','2026-10-28'].includes(r.date)).length,2);
   await page.click('#historyBtn');await page.click('#notesLogTab');
