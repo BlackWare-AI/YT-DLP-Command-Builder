@@ -133,11 +133,14 @@ async function readStoredState(page) {
    const perfContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul'});
    const perfPage=await perfContext.newPage();
    await perfPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
-   await perfPage.goto(url);await perfPage.click('#notesBtn');
+   await perfPage.goto(url);
+   await perfPage.fill('#links','reel/archive-base.fixture');await perfPage.clock.runFor(220);
+   await perfPage.fill('#links','');await perfPage.clock.runFor(220);
+   await perfPage.click('#notesBtn');
    await perfPage.evaluate(()=>{
     const originalSet=Storage.prototype.setItem;window.__perfWrites=0;window.__perfWriteStacks=[];
     Storage.prototype.setItem=function(key,value){
-     if(key==='builder.state'||key==='builder.state.backup'){window.__perfWrites++;window.__perfWriteStacks.push(new Error().stack);}
+     if(key==='builder.state'||key==='builder.state.backup'||key==='builder.draft'||key==='builder.draft.backup'){window.__perfWrites++;window.__perfWriteStacks.push(new Error().stack);}
      return originalSet.call(this,key,value);
     };
     const originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags,originalClean=Builder.cleanManualNotes;
@@ -166,10 +169,12 @@ async function readStoredState(page) {
    const linkPerfPage=await linkPerfContext.newPage();
    await linkPerfPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
    await linkPerfPage.goto(url);
+   await linkPerfPage.fill('#links','reel/archive-base.fixture');await linkPerfPage.clock.runFor(220);
+   await linkPerfPage.fill('#links','');await linkPerfPage.clock.runFor(220);
    await linkPerfPage.evaluate(()=>{
     const originalSet=Storage.prototype.setItem;window.__linkWrites=0;window.__linkWriteStacks=[];
     Storage.prototype.setItem=function(key,value){
-     if(key==='builder.state'||key==='builder.state.backup'){window.__linkWrites++;window.__linkWriteStacks.push(new Error().stack);}
+     if(key==='builder.state'||key==='builder.state.backup'||key==='builder.draft'||key==='builder.draft.backup'){window.__linkWrites++;window.__linkWriteStacks.push(new Error().stack);}
      return originalSet.call(this,key,value);
     };
     const editor=document.getElementById('links');editor.focus();
