@@ -326,7 +326,9 @@
   function parseUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,true); }
   function parseNoteUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,false); }
   function countNoteLinks(text) {
-    return cleanManualNotes(text).split(/\r?\n/).reduce((count,line)=>count+parseNoteUrls(line,true).length,0);
+    let count=0;
+    for(const line of String(text).split(/\r?\n/)) count+=analyzeNoteLine(line).urls.length;
+    return count;
   }
   function numeric(value, label) {
     if (!/^\d+(?:\.\d+)?$/.test(String(value).trim()) || !Number.isFinite(Number(value)))
