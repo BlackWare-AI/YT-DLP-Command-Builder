@@ -4,12 +4,16 @@ window.NotesUI={attach(editor,options={}) {
   const onCopy=options.onCopy,isEnglish=document.documentElement.lang==='en';
   const layer=document.createElement('div'),overlay=document.createElement('div');
   layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.append(overlay);editor.after(layer);
-  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='';
+  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='',measureMirror=null;
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
   function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;overlay.style.transform=top?'translateY(-'+top+'px)':'';}
   function measure(){
     frame=0;
-    if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;return;}
+    if(!editor.closest('dialog').open||!editor.clientWidth){
+      measuredValue=null;
+      if(measureMirror) measureMirror.replaceChildren();
+      return;
+    }
     const value=editor.value,hasRoute=routeCandidate.test(value);
     const groups=hasRoute?Builder.noteSeparatorGroups(value):[];
     editor.classList.toggle('notes-tag-group-spacing',groups.some(group=>group.gap));
@@ -19,11 +23,13 @@ window.NotesUI={attach(editor,options={}) {
     measuredValue=value;measuredGeometry=geometry;overlay.replaceChildren();lastScrollTop=null;overlay.style.transform='';
     if(!hasRoute)return;
     const tags=Builder.noteVisualTags(value),copyGroups=Builder.noteTaggedLinkGroups(value,tags);
-    if(!groups.length&&!tags.length)return;
+    if(!groups.length&&!tags.length){if(measureMirror)measureMirror.replaceChildren();return;}
     const copyGroupByStart=new Map();
     for(const group of copyGroups) for(const anchor of group.anchors) copyGroupByStart.set(anchor.start,group);
-    const mirror=document.createElement('div');
-    Object.assign(mirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',boxSizing:'border-box',
+    const mirror=measureMirror || (measureMirror=document.createElement('div'));
+    mirror.replaceChildren();
+    mirror.className='notes-measure-mirror';mirror.setAttribute('aria-hidden','true');
+    Object.assign(mirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',pointerEvents:'none',boxSizing:'border-box',
       width:editor.clientWidth+'px',whiteSpace:'pre-wrap',overflowWrap:'break-word',font:style.font,
       lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing,
       tabSize:style.tabSize,padding:style.padding,border:'0'});
@@ -52,11 +58,10 @@ window.NotesUI={attach(editor,options={}) {
         markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap});previous=operation.offset;
       }
     }
-    mirror.append(document.createTextNode(value.slice(previous)));document.body.append(mirror);
+    mirror.append(document.createTextNode(value.slice(previous)));if(!mirror.isConnected)document.body.append(mirror);
     const mirrorRect=mirror.getBoundingClientRect();
     const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
     const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
-    mirror.remove();
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     const overlayNodes=document.createDocumentFragment();
     for(const item of measuredTags){
