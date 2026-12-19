@@ -167,7 +167,8 @@ async function readStoredState(page) {
     assert.equal(Object.prototype.hasOwnProperty.call(notePerf.draft,'notesDailyHistory'),false);
    }
    const noteStoredState=await readStoredState(perfPage);
-   assert.match(noteStoredState.notesStories,/performance\.user/);
+   const activeNoteField=noteStoredState.activeNotesTab==='reels'?'notesReels':'notesStories';
+   assert.match(noteStoredState[activeNoteField],/performance\.user/);
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
    assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
    assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
