@@ -931,6 +931,7 @@ $('notes').addEventListener('pointerup',e=>{
   // Reuse a hidden mirror instead of rebuilding a measurement subtree per pointer event.
   if(!notePointerMirror) {
     notePointerMirror=document.createElement('div');
+    notePointerMirror.className='notes-pointer-measure-mirror';
     notePointerMirrorEnd=document.createElement('span');
     notePointerMirrorEnd.textContent='\u200b';
     Object.assign(notePointerMirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',
