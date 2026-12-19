@@ -781,6 +781,7 @@ async function importBackupText(raw) {
     const previous=state, prevHistory=savedHistory, prevDaily=savedDailyHistory;
     try {
       state=imported;
+      notesArchiveDirty=true;notesArchiveCheckedDates.clear();
       state.settings=Builder.normalizeSettings(state.settings,state.schema);
       state.schema=2;
       state.selection={only:'',after:'',before:'',...state.selection};
