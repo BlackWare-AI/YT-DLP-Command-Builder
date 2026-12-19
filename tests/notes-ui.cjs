@@ -248,7 +248,7 @@ async function readStoredState(page) {
    assert.equal(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'23px');
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
-   const log=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
+   const log=async()=> (await readStoredState(page)).notesDailyHistory.find(x=>x.date==='2026-10-29').notes;
    assert.equal((await log()).split('\n').length,4);assert.doesNotMatch(await log(),/utm_source|- -/);
    await page.fill('#notes','stories/user.a/1 V7 (özel etiket)\nreel/New S');
    await page.clock.runFor(800);await page.click('#notesClose');
@@ -273,19 +273,21 @@ async function readStoredState(page) {
    await page.evaluate(()=>{Storage.prototype.setItem=window.restoreNotesStorage;saveNotes();window.prepareExit();});
    merged=await log();assert.match(merged,/retry.user/);
    const revision=(await readStoredState(page)).storageRevision;
-   await page.clock.runFor(600001);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).storageRevision),revision);
+   await page.clock.runFor(600001);assert.equal((await readStoredState(page)).storageRevision,revision);
    await page.fill('#links','https://instagram.com/reel/commandOnly');await page.click('#copy');
    assert.equal(await log(),merged);assert.doesNotMatch(await log(),/commandOnly/);
    await page.click('#notesBtn');await page.click('#notesClear');await page.click('#confirmAccept');
    assert.equal(await page.inputValue('#notes'),'');assert.equal(await log(),merged);
    await page.click('#notesClose');await page.reload();assert.equal(await log(),merged);
    // Simulate durable drafts left by a killed process before the debounce fired.
-   await page.evaluate(()=>{
-    const saved=window.__readStateForFixture ? window.__readStateForFixture() : JSON.parse(localStorage.getItem('builder.state'));
-    saved.notes='stories/late.user/9 S';saved.notesStories='stories/late.user/9 S';saved.notesReels='';saved.activeNotesTab='stories';saved.notesDraftDate='2026-10-28';
+   const savedDraftFixture=await readStoredState(page);
+   savedDraftFixture.notes='stories/late.user/9 S';savedDraftFixture.notesStories='stories/late.user/9 S';
+   savedDraftFixture.notesReels='';savedDraftFixture.activeNotesTab='stories';savedDraftFixture.notesDraftDate='2026-10-28';
+   await page.evaluate(saved=>{
     const raw=JSON.stringify(saved);
+    localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');
     localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
-   });
+   },savedDraftFixture);
    // A new document reads the persisted draft; the old document cannot run a pagehide flush.
    const recovered=await context.newPage();await recovered.clock.install({time:new Date('2026-10-29T12:10:00+03:00')});
    await recovered.goto(url);
