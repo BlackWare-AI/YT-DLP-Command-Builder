@@ -63,6 +63,10 @@ async function readStoredState(page) {
   // Real input changes trigger the app's debounced persistence path.
   await fillLinkField(page,'reel/persistence.fixture');
   await page.waitForTimeout(260);
+  assert.equal(await page.locator('#commandDetails').evaluate(el=>el.open),false);
+  assert.equal(await page.locator('#output').textContent(),'','Closed command preview must not receive per-edit DOM updates.');
+  await page.locator('#commandDetails').evaluate(el=>{el.open=true;});
+  assert.match(await page.locator('#output').textContent(),/--no-playlist/);
   await fillLinkField(page,'');
   const bootDebug=await page.evaluate(()=>{
    const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
@@ -78,7 +82,7 @@ async function readStoredState(page) {
   });
   console.log('APP_BOOT_DEBUG',JSON.stringify({bootDebug,pageErrors:errors}));
   assert.ok(bootDebug.primary,'App state did not persist after editing the links field.');
-  const fixtureBaseState=bootDebug.primary;
+  const fixtureBaseState=await readStoredState(page);
 
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});
   const previewPage=await previewContext.newPage();
