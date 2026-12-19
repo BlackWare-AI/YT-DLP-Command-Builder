@@ -47,7 +47,9 @@ async function readStoredState(page) {
  page.on('pageerror',e=>errors.push(e.message));
  try {
   const url='http://127.0.0.1:'+server.address().port;
-  await page.goto(url);await page.locator('#commandDetails').evaluate(el=>{el.open=true;});
+  await page.goto(url);
+  assert.equal(await page.locator('#output').textContent(),'','Closed English command preview must remain untouched.');
+  await page.locator('#commandDetails').evaluate(el=>{el.open=true;});
   await page.fill('#links','reel/persistence.fixture');
   await page.waitForTimeout(220);
   await page.fill('#links','');
@@ -259,6 +261,9 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   await page.click('#copy');
   await page.waitForFunction(()=>document.getElementById('links').value==='');
   assert.match(await page.textContent('#status'),/Command copied/);
+  const copiedHistory=await readStoredState(page);
+  assert.equal(Object.prototype.hasOwnProperty.call(copiedHistory.history[0],'command'),false);
+  assert.ok(copiedHistory.history[0].snapshot);
   assert.equal((await readStoredState(page)).notes,'Türkçe notum\nstories/example.user/123 V');
   await page.click('#historyBtn');await page.locator('.history-day > summary').first().click();await page.locator('.history-item summary').first().click();
   await page.waitForSelector('.history-item button');
