@@ -6,8 +6,12 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 async function seedStateOnNextNavigation(page,state,key) {
  const raw=JSON.stringify(state);
+ await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{
+  const details=document.getElementById('commandDetails');if(details)details.open=true;
+ }));
  await page.addInitScript(({raw,key})=>{
   if(sessionStorage.getItem(key)==='1')return;
+  localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');
   localStorage.setItem('builder.state',raw);
   localStorage.setItem('builder.state.backup',raw);
   sessionStorage.setItem(key,'1');
@@ -16,6 +20,18 @@ async function seedStateOnNextNavigation(page,state,key) {
 async function reloadWithState(page,state,key) {
  await seedStateOnNextNavigation(page,state,key);
  await page.reload();
+}
+async function readStoredState(page) {
+ return page.evaluate(()=>{
+  const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
+  const bases=[read('builder.state'),read('builder.state.backup')].filter(value=>value&&Array.isArray(value.history));
+  const base=bases.sort((a,b)=>(b.storageRevision||0)-(a.storageRevision||0))[0] || {};
+  const drafts=[read('builder.draft'),read('builder.draft.backup')].filter(Boolean);
+  const draft=drafts.sort((a,b)=>(b.storageRevision||0)-(a.storageRevision||0))[0];
+  return draft && (draft.storageRevision||0)>(base.storageRevision||0)
+    ? {...base,...draft,history:base.history||[],notesDailyHistory:base.notesDailyHistory||[]}
+    : base;
+ });
 }
 (async()=>{
  const server=http.createServer((req,res)=>{
