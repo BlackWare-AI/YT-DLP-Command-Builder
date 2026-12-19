@@ -546,6 +546,8 @@ async function readStoredState(page) {
   assert.ok(composedCommand.includes('pkg update && pkg upgrade -y &&\nrclone copy'));
   assert.ok(composedCommand.includes('INSDrive" '+lineContinuation+' -P --transfers 4'));
   await splitPage.reload();
+  await splitPage.locator('#commandDetails').evaluate(el=>{el.open=true;el.dispatchEvent(new Event('toggle'));});
+  await splitPage.waitForFunction(()=>document.getElementById('output').textContent.includes('rclone sync'));
   assert.equal(await splitPage.inputValue('#extraCommands'),extraCommands);
   assert.ok((await splitPage.textContent('#output')).endsWith(' && '+extraCommands));
   const expectedCommand=await splitPage.textContent('#output');
