@@ -47,7 +47,7 @@ async function readStoredState(page) {
  page.on('pageerror',e=>errors.push(e.message));
  try {
   const url='http://127.0.0.1:'+server.address().port;
-  await page.goto(url);
+  await page.goto(url);await page.locator('#commandDetails').evaluate(el=>{el.open=true;});
   await page.fill('#links','reel/persistence.fixture');
   await page.waitForTimeout(220);
   await page.fill('#links','');
