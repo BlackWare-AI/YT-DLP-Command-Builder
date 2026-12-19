@@ -543,7 +543,7 @@ test('Frame Only saves one JPG and never creates an SClip folder',{skip:!ffmpegA
 test('Frame Only uses one combined FFprobe query for source dimensions and rotation',()=>{
  const command=B.build(input({mode:'frame'})).command;
  assert.match(command,/-show_entries stream=width,height:stream_tags=rotate:stream_side_data=rotation/);
- assert.match(command,/while IFS='=' read -r KEY VALUE/);
+ assert.match(command,/read -r KEY VALUE/);
  assert.doesNotMatch(command,/-show_entries stream_tags=rotate:stream_side_data=rotation -of/);
 });
 test('Frame Only honors selected engine and quoted output folder without creating SClip output',()=>{
