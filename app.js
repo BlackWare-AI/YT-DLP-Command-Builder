@@ -142,7 +142,7 @@ state.notesDailyHistory=Array.isArray(state.notesDailyHistory) ? state.notesDail
 let savedHistory=native ? null : state.history, savedDailyHistory=native ? null : state.notesDailyHistory;
 function compactHistoryCommands() {
   let changed=false;
-  state.history=state.history.map(record=>{
+  const compacted=state.history.map(record=>{
     const snapshot=record && record.snapshot;
     const rebuildable=snapshot && snapshot.settings && typeof snapshot.settings==='object' &&
       typeof snapshot.links==='string' && Array.isArray(snapshot.cuts);
@@ -151,6 +151,7 @@ function compactHistoryCommands() {
     }
     return record;
   });
+  if(changed) state.history=compacted;
   return changed;
 }
 const historyCompactionPending=compactHistoryCommands();
