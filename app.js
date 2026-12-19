@@ -2,8 +2,8 @@
 const $ = id => document.getElementById(id);
 const native = window.Android;
 const notesView=NotesUI.attach($('notes'),{onCopy:copyTaggedNoteGroup});
-let notesArchiveTimer=0, notesLogFailed=false, notesArchiveDirty=true;
-const notesArchiveCheckedDates=new Set();
+let notesArchiveTimer=0, notesLogFailed=false, notesArchiveRevision=0;
+const notesArchiveCheckedRevisions=new Map();
 let state, storageError = '', copying = false;
 function validState(v) {
   return v && typeof v.settings==='object' && v.settings && !Array.isArray(v.settings) &&
@@ -193,8 +193,7 @@ let saveTimer=0,savePending=false,notesCountTimer=0,noteSavePending=false,previe
 function activeNotesField() {return state.activeNotesTab==='reels' ? 'notesReels' : 'notesStories';}
 function syncCombinedLinkNotes() {
   const combined=[String(state.notesReels || ''),String(state.notesStories || '')].filter(value=>value.length>0).join('\n\n');
-  if(combined!==state.notes) notesArchiveDirty=true;
-  state.notes=combined;
+  if(combined!==state.notes) {state.notes=combined;notesArchiveRevision++;}
 }
 function completePendingNoteSave() {
   if(!noteSavePending) return;
@@ -698,7 +697,7 @@ async function importBackupText(raw) {
     const previous=state, prevHistory=savedHistory, prevDaily=savedDailyHistory;
     try {
       state=imported;
-      notesArchiveDirty=true;notesArchiveCheckedDates.clear();
+      notesArchiveRevision++;notesArchiveCheckedRevisions.clear();
       migrateStateSchema(state);
       migrateLinkNotes(state);
       state.selection={only:'',after:'',before:'',...state.selection};
@@ -716,8 +715,9 @@ $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='
 $('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.3.0',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
-  notesArchiveDirty=true;
-  state[activeNotesField()]=$('notes').value;
+  const field=activeNotesField(),value=$('notes').value;
+  if(state[field]!==value) notesArchiveRevision++;
+  state[field]=value;
   state.notesDraftDate=localDateKey(new Date());
   noteSavePending=true;scheduleSave();clearTimeout(notesArchiveTimer);notesArchiveTimer=setTimeout(flushNotesDailyLog,700);
   $('notesStatus').textContent='Kaydediliyor…';renderNotesCount();
@@ -976,20 +976,21 @@ function checkNotesDailyLog(date=new Date()) {
   notesLogFailed=false;
   const key=localDateKey(date);
   syncCombinedLinkNotes();
-  if(!notesArchiveDirty && notesArchiveCheckedDates.has(key)) return false;
-  if(!state.notes.trim()) {notesArchiveDirty=false;notesArchiveCheckedDates.add(key);return false;}
+  const revision=notesArchiveRevision;
+  if(notesArchiveCheckedRevisions.get(key)===revision) return false;
+  if(!state.notes.trim()) {notesArchiveCheckedRevisions.set(key,revision);return false;}
   const previous=state.notesDailyHistory,index=previous.findIndex(record=>record.date===key);
   const notes=Builder.mergeDailyNotes(index>=0 ? previous[index].notes : '',state.notes);
   if(!notes || (index>=0 && previous[index].notes===notes)) {
-    notesArchiveDirty=false;notesArchiveCheckedDates.add(key);return false;
+    notesArchiveCheckedRevisions.set(key,revision);return false;
   }
   const next=previous.map(record=>({...record}));
   if(index>=0) next[index]={date:key,notes};
   else next.push({date:key,notes});
   next.sort((a,b)=>b.date.localeCompare(a.date));
   state.notesDailyHistory=next;
-  try {persist();notesArchiveDirty=false;notesArchiveCheckedDates.add(key);return true;}
-  catch(e) {notesLogFailed=true;notesArchiveDirty=true;state.notesDailyHistory=previous;$('notesStatus').textContent='Günlük not kaydı yapılamadı: '+e.message;return false;}
+  try {persist();notesArchiveCheckedRevisions.set(key,revision);return true;}
+  catch(e) {notesLogFailed=true;state.notesDailyHistory=previous;$('notesStatus').textContent='Günlük not kaydı yapılamadı: '+e.message;return false;}
 }
 function flushNotesDailyLog() {
   clearTimeout(notesArchiveTimer);
