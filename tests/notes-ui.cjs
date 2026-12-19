@@ -238,7 +238,7 @@ async function reloadWithState(page,state,key) {
    await page.clock.runFor(800);await page.click('#notesClose');
    let merged=await log();assert.match(merged,/user.a\/1 V7/);assert.doesNotMatch(merged,/özel etiket/);assert.match(merged,/reel\/B S/);assert.match(merged,/reel\/New S/);
    assert.equal((merged.match(/stories\/user.a\/1/g)||[]).length,1);
-   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.length),1);
+   assert.equal((await readStoredState(page)).notesDailyHistory.length,1);
    await page.click('#notesBtn');
    await page.fill('#notes','stories/user.a/1 V\nwww.instagram.com/stories/domain.user/42?utm_source=x S\nstories/query.user/43?igsh=x V1s');
    await page.clock.runFor(800);
@@ -256,7 +256,7 @@ async function reloadWithState(page,state,key) {
    assert.match(await page.inputValue('#notes'),/retry.user/);
    await page.evaluate(()=>{Storage.prototype.setItem=window.restoreNotesStorage;saveNotes();window.prepareExit();});
    merged=await log();assert.match(merged,/retry.user/);
-   const revision=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).storageRevision);
+   const revision=(await readStoredState(page)).storageRevision;
    await page.clock.runFor(600001);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).storageRevision),revision);
    await page.fill('#links','https://instagram.com/reel/commandOnly');await page.click('#copy');
    assert.equal(await log(),merged);assert.doesNotMatch(await log(),/commandOnly/);
@@ -265,7 +265,7 @@ async function reloadWithState(page,state,key) {
    await page.click('#notesClose');await page.reload();assert.equal(await log(),merged);
    // Simulate durable drafts left by a killed process before the debounce fired.
    await page.evaluate(()=>{
-    const saved=JSON.parse(localStorage.getItem('builder.state'));
+    const saved=window.__readStateForFixture ? window.__readStateForFixture() : JSON.parse(localStorage.getItem('builder.state'));
     saved.notes='stories/late.user/9 S';saved.notesStories='stories/late.user/9 S';saved.notesReels='';saved.activeNotesTab='stories';saved.notesDraftDate='2026-10-28';
     const raw=JSON.stringify(saved);
     localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
@@ -273,11 +273,11 @@ async function reloadWithState(page,state,key) {
    // A new document reads the persisted draft; the old document cannot run a pagehide flush.
    const recovered=await context.newPage();await recovered.clock.install({time:new Date('2026-10-29T12:10:00+03:00')});
    await recovered.goto(url);
-   const recoveredLogs=await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory);
+   const recoveredLogs=(await readStoredState(recovered)).notesDailyHistory;
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-28').notes,/late.user\/9 S/);
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-29').notes,/late.user\/9 S/);
    assert.equal(recoveredLogs.filter(r=>r.date==='2026-10-29').length,1);
-   assert.equal(await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),1);
+   assert.equal((await readStoredState(recovered)).history.length,1);
    await recovered.close();
    // Keep responsive layout checks off the fake-clock page used for midnight recovery.
    // This avoids racing ResizeObserver's 420ms debounced overlay redraw in CI.
@@ -462,14 +462,14 @@ async function reloadWithState(page,state,key) {
    await visual.fill('#notes',draft);await visual.locator('#notes').blur();
    assert.equal(await visual.inputValue('#notes'),draft);
    await visual.click('#notesClose');
-   const visualState=JSON.parse(await visual.evaluate(()=>localStorage.getItem('builder.state')));
+   const visualState=await readStoredState(visual);
    visualState.notesDailyHistory=[{date:'2026-10-20',notes:'Başlık burada\nstories/legacy.user/7 VS2s (açıklama)\nSerbest metin'}];
    await reloadWithState(visual,visualState,'fixture-legacy-daily-notes-'+edition);
    await visual.click('#historyBtn');await visual.click('#notesLogTab');
    await visual.locator('.daily-note-item>summary').last().click();
    assert.equal(await visual.locator('.daily-note-item pre').textContent(),'stories/legacy.user/7 VS2s');
    assert.equal(await visual.locator('.daily-note-item>summary').last().evaluate(el=>getComputedStyle(el,'::after').content),'none');
-   const savedVisualState=await visual.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+   const savedVisualState=await readStoredState(visual);
    assert.match(savedVisualState.notesDailyHistory.find(record=>record.date==='2026-10-20').notes,/Serbest metin/);
    const historyExportPromise=visual.waitForEvent('download');
    await visual.click('#historyTab');
