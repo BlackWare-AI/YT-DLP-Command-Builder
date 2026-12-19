@@ -21,7 +21,7 @@ window.NotesUI={attach(editor,options={}) {
     const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
     measuredValue=value;measuredGeometry=geometry;overlay.replaceChildren();lastScrollTop=null;overlay.style.transform='';
-    if(!hasRoute)return;
+    if(!hasRoute){if(measureMirror)measureMirror.replaceChildren();return;}
     const tags=Builder.noteVisualTags(value),copyGroups=Builder.noteTaggedLinkGroups(value,tags);
     if(!groups.length&&!tags.length){if(measureMirror)measureMirror.replaceChildren();return;}
     const copyGroupByStart=new Map();
