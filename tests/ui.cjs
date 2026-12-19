@@ -632,7 +632,9 @@ async function readStoredState(page) {
   assert.equal(await page.evaluate(()=>document.querySelector('.links-section').nextElementSibling.id),'itemSection');
   assert.equal(await page.evaluate(()=>document.querySelector('#itemSection').nextElementSibling.id),'cutSection');
   for(const id of ['itemOnly','itemAfter','itemBefore']) assert.equal(await page.inputValue('#'+id),'');
-  assert.doesNotMatch(await page.textContent('#output'),/--playlist-items/);
+  const frameCommand=await page.textContent('#output');
+  assert.doesNotMatch(frameCommand,/FRAME_TIME|show_entries frame|\\bawk\\b/);
+  assert.match(frameCommand,/while IFS='=' read -r KEY VALUE/,'combined FFprobe metadata is parsed without awk or frame-table scans');
   await fillField(page,'#itemOnly','2');assert.match(await page.textContent('#output'),/--playlist-items "2"/);
   await page.reload();assert.equal(await page.inputValue('#itemOnly'),'2');assert.equal(await page.locator('#cuts .cut').count(),2);
   await fillField(page,'#itemAfter','3');assert.equal(await page.locator('#copy').isDisabled(),true);
