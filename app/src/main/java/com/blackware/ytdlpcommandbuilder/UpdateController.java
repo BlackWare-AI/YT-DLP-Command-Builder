@@ -127,8 +127,9 @@ final class UpdateController {
                 Release release=latestRelease();
                 PackageInfo installed=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0);
                 if (release==null) { finish(UiText.get(activity,"Yayımlanmış uygun bir APK bulunamadı.","No suitable published APK was found.")); return; }
-                if (compareVersions(release.version,installed.versionName)<0 ||
-                    release.digest.equals(sha256(new File(activity.getApplicationInfo().sourceDir)))) {
+                int versionComparison=compareVersions(release.version,installed.versionName);
+                if (versionComparison<0 ||
+                    (versionComparison==0 && release.digest.equals(sha256(new File(activity.getApplicationInfo().sourceDir))))) {
                     finish(UiText.get(activity,"Uygulama güncel.","The app is up to date.")); return;
                 }
                 ui(() -> {
