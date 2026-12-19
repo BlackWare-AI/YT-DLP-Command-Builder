@@ -54,6 +54,11 @@ async function readStoredState(page) {
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   const url='http://127.0.0.1:'+server.address().port;
+  await page.addInitScript(()=>{
+   const key='__preview_first_document',alreadyOpened=sessionStorage.getItem(key)==='1';
+   sessionStorage.setItem(key,'1');
+   if(alreadyOpened)document.addEventListener('DOMContentLoaded',()=>{const d=document.getElementById('commandDetails');if(d)d.open=true;});
+  });
   await page.goto(url);assert.equal(await page.locator('#cuts .cut').count(),0);
   // Real input changes trigger the app's debounced persistence path.
   await fillLinkField(page,'reel/persistence.fixture');
@@ -633,7 +638,7 @@ async function readStoredState(page) {
   await page.click('#historyBtn');
   const backupPromise=page.waitForEvent('download');await page.click('#exportSettings');const backupDownload=await backupPromise;
   const backup=JSON.parse(fs.readFileSync(await backupDownload.path(),'utf8'));
-  assert.equal(backup.state.notes,compactNote);assert.deepEqual(backup.state,await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state'))));assert.equal(backup.state.selection.after,'3');assert.equal(backup.state.cuts.length,2);assert.equal(backup.state.settings.mode,'still');assert.equal(backup.state.history.length,1);
+  assert.equal(backup.state.notes,compactNote);assert.deepEqual(backup.state,await readStoredState(page));assert.equal(backup.state.selection.after,'3');assert.equal(backup.state.cuts.length,2);assert.equal(backup.state.settings.mode,'still');assert.equal(backup.state.history.length,1);
   await page.click('#historyBtn');const selectedCommand=await page.textContent('#output');await page.click('#copy');await page.waitForFunction(()=>document.getElementById('links').value==='');
   assert.equal((await readStoredState(page)).cuts.length,0);
   for(const id of ['itemOnly','itemAfter','itemBefore']) assert.equal(await page.inputValue('#'+id),'');
@@ -677,7 +682,7 @@ async function readStoredState(page) {
   assert.equal((await readStoredState(page)).notesDailyHistory.filter(r=>r.date==='2026-10-27').length,1);
   assert.match(((await readStoredState(page)).notesDailyHistory.find(r=>r.date==='2026-10-27').notes),/V2S/);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,28,10))),true);
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.filter(r=>['2026-10-27','2026-10-28'].includes(r.date)).length),2);
+  assert.equal((await readStoredState(page)).notesDailyHistory.filter(r=>['2026-10-27','2026-10-28'].includes(r.date)).length,2);
   await page.click('#historyBtn');await page.click('#notesLogTab');
   assert.equal(await page.locator('#notesDailyHistory .daily-note-item').count(),(await readStoredState(page)).notesDailyHistory.length);
   assert.equal(await page.locator('#notesDailyHistory .daily-note-item').first().evaluate(el=>el.open),false);
@@ -687,7 +692,7 @@ async function readStoredState(page) {
   assert.equal(await page.getAttribute('#notesLogTab','aria-selected'),'true');
   await page.click('#historyTab');assert.equal(await page.locator('#historyView').isVisible(),true);
   await page.click('#historyBtn');
-  const preservedLogs=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('builder.state'));return {daily:s.notesDailyHistory,history:s.history};});
+  const preservedState=await readStoredState(page);const preservedLogs={daily:preservedState.notesDailyHistory,history:preservedState.history};
   await page.click('#notesBtn');
   assert.equal(await page.locator('#notesClear').evaluate(el=>getComputedStyle(el).bottom),'8px');
   assert.equal(await page.locator('#notesPaste').evaluate(el=>getComputedStyle(el).bottom),'8px');
@@ -697,7 +702,7 @@ async function readStoredState(page) {
   assert.match(await page.textContent('#confirmMessage'),/Not Günlüğü ve işlem geçmişi korunur/);
   await page.click('#confirmAccept');
   assert.equal(await page.inputValue('#notes'),'');assert.equal(await page.textContent('#notesCount'),'0 bağlantı');
-  assert.deepEqual(await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('builder.state'));return {daily:s.notesDailyHistory,history:s.history};}),preservedLogs);
+  const afterClearState=await readStoredState(page);assert.deepEqual({daily:afterClearState.notesDailyHistory,history:afterClearState.history},preservedLogs);
   await page.click('#notesClose');
   await fillLinkField(page,'kimfloresgz');await page.locator('#newLink').click();
   assert.equal(await page.inputValue('#links'),'https://www.instagram.com/stories/kimfloresgz');
