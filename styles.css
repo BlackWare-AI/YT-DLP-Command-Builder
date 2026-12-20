@@ -58,7 +58,7 @@ html.notes-open,html.notes-open body{overflow:hidden!important;overscroll-behavi
 #links::placeholder{color:#606060}
 #copy.copy-mode{margin:0;width:100%;background:#f2f2f2;color:#000;border-color:transparent}
 #copy .mode-symbol{border-color:transparent}
-#copy .copy-icon{width:20px;height:20px;flex:0 0 20px;stroke-width:1.7}
+#notesBtn .notes-icon,#copy .copy-icon{width:20px;height:20px;flex:0 0 20px;stroke-width:1.7}
 .copy-action{margin:14px 0 0}
 #notesBtn{width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
 #notesBtn .notes-icon{flex-shrink:0}
