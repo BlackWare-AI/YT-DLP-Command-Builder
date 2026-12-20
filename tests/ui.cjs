@@ -362,8 +362,8 @@ async function reloadWithState(page,state,key) {
   const toolbar=await page.evaluate(()=>{const a=document.getElementById('notesBtn').getBoundingClientRect(),b=document.getElementById('copy').getBoundingClientRect(),m=document.querySelector('#modes button').getBoundingClientRect();return {notes:{width:a.width,height:a.height},copy:{width:b.width,height:b.height},mode:{height:m.height},copyBackground:getComputedStyle(document.getElementById('copy')).backgroundColor,copyColor:getComputedStyle(document.getElementById('copy')).color};});
   assert.deepEqual(toolbar.notes,toolbar.copy);
   assert.equal(toolbar.notes.height,toolbar.mode.height);
-  assert.equal(toolbar.copyBackground,'rgb(242, 242, 242)');
-  assert.equal(toolbar.copyColor,'rgb(0, 0, 0)');
+  assert.equal(toolbar.copyBackground,'rgb(0, 0, 0)');
+  assert.equal(toolbar.copyColor,'rgb(255, 255, 255)');
   const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height)}));
   assert.deepEqual(copyGlyph,{width:20,height:20});
   const copyGroupCentered=await page.locator('#copy').evaluate(button=>{const label=button.querySelector('strong').getBoundingClientRect(),icon=button.querySelector('.copy-icon').getBoundingClientRect(),box=button.getBoundingClientRect();return Math.abs((label.left+icon.right)/2-(box.left+box.right)/2)<1&&Math.abs((label.top+label.bottom)/2-(icon.top+icon.bottom)/2)<1;});
