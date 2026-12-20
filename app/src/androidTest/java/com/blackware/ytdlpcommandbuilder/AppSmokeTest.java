@@ -111,12 +111,12 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             await("document.querySelectorAll('.notes-group-divider').length===2");
             assertEquals("No literal divider text", "true", js("!document.getElementById('notes').value.includes('- -')"));
             assertEquals("Overlay remains hidden from accessibility tree", "true", js("document.querySelector('.notes-separator-layer').getAttribute('aria-hidden')==='true'"));
-            assertEquals("One tagged link count", "1", js("Array.from(document.querySelectorAll('.notes-group-count')).map(el=>el.textContent).join(',')"));
-            assertEquals("One Reel/Stories section wall", "1", js("document.querySelectorAll('.notes-section-wall').length.toString()"));
-            assertEquals("Section wall has no count badge", "0", js("document.querySelectorAll('.notes-section-wall .notes-group-count').length.toString()"));
-            assertEquals("Section wall line height", "2px", js("getComputedStyle(document.querySelector('.notes-section-wall'),'::before').height"));
-            assertEquals("Section wall adds no extra row", "0", js("document.querySelectorAll('.notes-section-wall-row').length.toString()"));
-            assertEquals("Section wall has no animation", "none", js("getComputedStyle(document.querySelector('.notes-section-wall')).animationName"));
+            assertEquals("One tagged link count", "true", js("Array.from(document.querySelectorAll('.notes-group-count')).map(el=>el.textContent).join(',')==='1'"));
+            assertEquals("One Reel/Stories section wall", "true", js("document.querySelectorAll('.notes-section-wall').length===1"));
+            assertEquals("Section wall has no count badge", "true", js("document.querySelectorAll('.notes-section-wall .notes-group-count').length===0"));
+            assertEquals("Section wall line height", "true", js("getComputedStyle(document.querySelector('.notes-section-wall'),'::before').height==='2px'"));
+            assertEquals("Section wall adds no extra row", "true", js("document.querySelectorAll('.notes-section-wall-row').length===0"));
+            assertEquals("Section wall has no animation", "true", js("getComputedStyle(document.querySelector('.notes-section-wall')).animationName==='none'"));
             assertEquals("true",js("document.getElementById('notesHelp').hidden && document.getElementById('notesInfo').getAttribute('aria-expanded')==='false'"));
             js("document.getElementById('notesInfo').click();true");
             assertEquals("true",js("!document.getElementById('notesHelp').hidden && document.getElementById('notesInfo').getAttribute('aria-expanded')==='true'"));
