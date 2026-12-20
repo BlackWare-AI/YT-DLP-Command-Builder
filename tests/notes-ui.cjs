@@ -103,7 +103,7 @@ async function reloadWithState(page,state,key) {
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
    assert.deepEqual(notesTypography,{font:'15px',line:'18px'});
    const actionStyles=await page.evaluate(()=>{
-    const notes=document.getElementById('notes'),copy=document.getElementById('copy');
+    const notes=document.getElementById('notesBtn'),copy=document.getElementById('copy');
     const pseudo=el=>getComputedStyle(el,'::after');
     return {notesBorder:getComputedStyle(notes).borderTopWidth,copyBorder:getComputedStyle(copy).borderTopWidth,
      notesUnderline:pseudo(notes).backgroundColor,notesColor:getComputedStyle(notes).color,
