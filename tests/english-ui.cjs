@@ -275,6 +275,8 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
    assert.equal(hintFits,true,'English Frame + SClip hint must fit on one line at '+width+' px');
    const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height)}));
    assert.deepEqual(copyGlyph,{width:20,height:20});
+   const iconParity=await page.evaluate(()=>{const a=document.querySelector('#notesBtn .notes-icon'),b=document.querySelector('#copy .copy-icon');return ['viewBox','width','height','stroke-width','stroke-linecap','stroke-linejoin'].every(k=>a.getAttribute(k)===b.getAttribute(k))&&a.querySelector('rect').outerHTML===b.querySelector('rect').outerHTML&&b.querySelectorAll('path').length===0;});
+   assert.equal(iconParity,true,'Copy icon must be an exact Link Notes outline with no inner lines');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    const labelFits=await page.locator('#modes [data-value=av]').evaluate(el=>{const r=document.createRange();r.selectNodeContents(el.querySelector('strong'));return r.getBoundingClientRect().right<=el.querySelector('.mode-symbol').getBoundingClientRect().left;});
    const actionRow=await page.evaluate(()=>{const grid=document.getElementById('modes').getBoundingClientRect(),notes=document.getElementById('notesBtn').getBoundingClientRect(),copy=document.getElementById('copy').getBoundingClientRect();return Math.abs(notes.top-copy.top)<1&&Math.abs(notes.width-copy.width)<1&&Math.abs(notes.height-copy.height)<1&&Math.abs(notes.left-grid.left)<1&&Math.abs(copy.right-grid.right)<1&&notes.top>=grid.bottom;});assert.equal(actionRow,true);
