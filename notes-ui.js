@@ -73,7 +73,7 @@ window.NotesUI={attach(editor,options={}) {
           event.preventDefault();event.stopPropagation();
           const copied=group.urls.join('\n');
           if(onCopy) Promise.resolve(onCopy(copied,item.text,group.urls.length)).catch(()=>{});
-          else if(navigator.clipboard?.writeText) navigator.clipboard.writeText(copied).catch(()=>{});
+          else if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copied).catch(()=>{});
         });
       } else {
         chip.setAttribute('aria-hidden','true');
