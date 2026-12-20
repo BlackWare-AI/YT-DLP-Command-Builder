@@ -262,9 +262,8 @@ main>section.setup:first-child{padding-top:8px}
 
 
 /* v1.3.8: requested Link Notes typography, true divider rows and AMOLED actions. */
-.notes-content .notes-field textarea{font-size:15px;line-height:18px}
-#engines .engine-group button,#modes .mode-grid button,
-#engines .engine-group button.active,#modes .mode-grid button.active{border-color:transparent}
+.notes-content textarea{font-size:15px;line-height:18px}
+.engine-group button,.mode-grid button,.engine-group button.active,.mode-grid button.active{border-color:transparent!important}
 .action-buttons>#notesBtn,.action-buttons>#copy{position:relative;border:0!important;outline:none}
 .action-buttons>#notesBtn::after,.action-buttons>#copy::after{
   content:"";position:absolute;left:50%;bottom:7px;width:32px;height:3px;
