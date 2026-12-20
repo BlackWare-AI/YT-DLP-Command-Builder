@@ -380,7 +380,10 @@ async function reloadWithState(page,state,key) {
   const placeholder=await page.getAttribute('#links','placeholder');
   assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.match(placeholder,/Tam adres veya stories\/\.\.\. \/ reel\/\.\.\//);assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.doesNotMatch(placeholder,/https?:/);
   assert.equal(await page.locator('.link-help').count(),0);
-  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'112px');
+  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'122px');
+  await page.setViewportSize({width:320,height:844});
+  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'140px');
+  await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(96, 96, 96)');
   const surfaces=await page.evaluate(()=>Array.from(document.querySelectorAll('main section,main section button,main section input,main section textarea')).filter(el=>el.id!=='copy').map(el=>getComputedStyle(el).backgroundColor));
   assert.ok(surfaces.every(color=>color==='rgb(0, 0, 0)'));
