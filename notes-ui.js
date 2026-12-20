@@ -12,7 +12,7 @@ window.NotesUI={attach(editor,options={}) {
     if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;return;}
     const value=editor.value,hasRoute=routeCandidate.test(value);
     const groups=hasRoute?Builder.noteSeparatorGroups(value):[];
-     const style=getComputedStyle(editor);
+    const style=getComputedStyle(editor);
     const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
     measuredValue=value;measuredGeometry=geometry;overlay.replaceChildren();lastScrollTop=null;overlay.style.transform='';
@@ -48,7 +48,7 @@ window.NotesUI={attach(editor,options={}) {
       }else{
         if(operation.afterEnd&&!/[\r\n]$/.test(value))mirror.append(document.createTextNode('\n'));
         const marker=document.createElement('span');marker.textContent='\u200b';mirror.append(marker);
-        markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap});previous=operation.offset;
+        markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
       }
     }
     mirror.append(document.createTextNode(value.slice(previous)));document.body.append(mirror);
