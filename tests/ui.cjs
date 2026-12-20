@@ -441,7 +441,7 @@ async function reloadWithState(page,state,key) {
       settings:{engine:'normal',mode:'av',extraCommands:''},
       links:'https://instagram.com/reel/source/ https://instagram.com/stories/target/123',
       cuts:[],history:[],
-      notes:'reel/legacy.reel V\n\nstories/legacy.story/123 V1s\nV1s',
+      notes:'reel/legacyreel V\n\nstories/legacy.story/123 V1s\nV1s',
       notesDailyHistory:[],selection:{only:'',after:'',before:''}
     };
     localStorage.setItem('builder.state',JSON.stringify(legacy));
@@ -461,26 +461,26 @@ async function reloadWithState(page,state,key) {
   assert.ok(tabLayout.clear.right<tabLayout.tabs.left&&tabLayout.tabs.right<tabLayout.paste.left,'Stories/Reel selector must sit between the original trash and paste controls');
   await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacy.reel V');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V');
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V');
-  await fillField(splitPage,'#notes','reel/legacy.reel V\nreel/new.clip V4S');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V');
+  await fillField(splitPage,'#notes','reel/legacyreel V\nreel/newclip V4S');
   await splitPage.click('#notesTabStories');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacy.reel V\n\nreel/new.clip V4S');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\n\nreel/new.clip V4S');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V\n\nreel/newclip V4S');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S');
   await splitPage.click('#notesClose');
   await splitPage.reload();
   await splitPage.click('#notesBtn');
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true','last selected note section must be restored');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\n\nreel/new.clip V4S');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S');
   let splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
-  assert.equal(splitState.notesReels,'reel/legacy.reel V\n\nreel/new.clip V4S');
+  assert.equal(splitState.notesReels,'reel/legacyreel V\n\nreel/newclip V4S');
   assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   assert.equal(splitState.activeNotesTab,'reels');
-  assert.ok(splitState.notes.includes('reel/legacy.reel'));
+  assert.ok(splitState.notes.includes('reel/legacyreel'));
   assert.ok(splitState.notes.includes('stories/legacy.story'));
   // Clear and paste actions are scoped to the selected note section.
   await splitPage.click('#notesClear');
