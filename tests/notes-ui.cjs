@@ -191,6 +191,8 @@ async function reloadWithState(page,state,key) {
     const data=new DataTransfer();data.setData('text/plain',text);
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },paste);
+   const immediatelyPasted=await page.inputValue('#notes');
+   assert.equal(immediatelyPasted,'reel/B S\\n\\nreel/D V1s\\n\\nstories/user.a/1 V\\nstories/user.c/3 V');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
     assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
@@ -209,9 +211,17 @@ async function reloadWithState(page,state,key) {
    const groupGapStyle=await page.locator('.notes-group-divider:not(.notes-section-wall)').first().evaluate(el=>({
     dividerHeight:el.getBoundingClientRect().height,
     lineHeight:getComputedStyle(document.getElementById('notes')).lineHeight,
-    emptyRow:document.getElementById('notes').value.split('\\n').some((line,index,all)=>!line.trim()&&index>0&&index<all.length-1)
+    emptyRow:document.getElementById('notes').value.split('\n').some((line,index,all)=>!line.trim()&&index>0&&index<all.length-1)
    }));
    assert.deepEqual(groupGapStyle,{dividerHeight:18,lineHeight:'18px',emptyRow:true});
+   const groupDividerAlignment=await page.evaluate(()=>{
+    const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider:not(.notes-section-wall)');
+    const lines=editor.value.split('\\n'),row=lines.findIndex((line,index)=>!line.trim()&&index>0&&index<lines.length-1);
+    const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
+    const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+row*parseFloat(style.lineHeight);
+    return {actual:divider.getBoundingClientRect().top,expected};
+   });
+   assert.ok(Math.abs(groupDividerAlignment.actual-groupDividerAlignment.expected)<=2,JSON.stringify(groupDividerAlignment));
    assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
