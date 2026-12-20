@@ -63,6 +63,7 @@ public final class StateStoreTest extends InstrumentationTestCase {
         assertTrue(store.save(base.toString()));awaitBackup(base.toString());
         byte[] archive=java.nio.file.Files.readAllBytes(new File(directory,"builder-state.json").toPath());
         assertTrue(store.saveDraft(draft("latest typed notes")));
+        store.flushDrafts();
         assertTrue(java.util.Arrays.equals(archive,java.nio.file.Files.readAllBytes(new File(directory,"builder-state.json").toPath())));
         store=new DurableStateStore(directory,preferences);
         JSONObject recovered=new JSONObject(store.read());
@@ -86,6 +87,7 @@ public final class StateStoreTest extends InstrumentationTestCase {
     }
     public void testInterruptedDraftWriteKeepsPreviousEdit() throws Exception {
         assertTrue(store.save(payload("base")));assertTrue(store.saveDraft(draft("last durable edit")));
+        store.flushDrafts();
         AtomicFile file=new AtomicFile(new File(directory,"builder-draft.json"));
         FileOutputStream out=file.startWrite();out.write('{');out.close();
         assertEquals("last durable edit",new JSONObject(new DurableStateStore(directory,preferences).read()).getString("notes"));
