@@ -458,7 +458,7 @@ test('tagged Stories and Reel groups receive one automatic empty row per format 
  ];
  for(const item of cases) {
   const text=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\n');
-  const expected=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\n');
+  const expected=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\n')+'\n';
   const spaced=B.spaceNoteGroups(text);
   assert.equal(spaced,expected,item.kind);
   assert.equal(B.spaceNoteGroups(spaced),spaced,item.kind+' idempotence');
@@ -472,7 +472,7 @@ test('tagged Stories and Reel groups receive one automatic empty row per format 
 
 test('format dividers use reserved blank rows while section walls keep their own row',()=>{
  const adjacent=B.spaceNoteGroups('reel/first V\nreel/second S\nreel/third S');
- assert.equal(adjacent,'reel/first V\n\nreel/second S\nreel/third S');
+ assert.equal(adjacent,'reel/first V\n\nreel/second S\nreel/third S\n');
  const adjacentGroups=B.noteSeparatorGroups(adjacent);
  assert.equal(adjacentGroups[0].blankRow,true);
  assert.equal(adjacentGroups[0].gap,undefined);
@@ -486,7 +486,7 @@ test('format dividers use reserved blank rows while section walls keep their own
 test('the final tagged notes group reserves an empty row for its closing divider',()=>{
  const value='stories/end/1 V\nreel/end2 V';
  const spaced=B.spaceNoteGroups(value);
- assert.equal(spaced,value+'\\n');
+ assert.equal(spaced,value+'\n');
  assert.deepEqual(B.noteSeparatorGroups(spaced),[{offset:spaced.length,count:2,afterEnd:false,blankRow:true}]);
  assert.equal(B.spaceNoteGroups(spaced),spaced);
 });
