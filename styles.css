@@ -12,7 +12,7 @@ header{padding:12px 2px 8px;margin-top:10px}
 
 .mode-grid .mode-symbol{white-space:nowrap}
 
-.copy-action{margin-bottom:14px}.copy-action .primary{margin-top:0}.copy-action #status{margin:7px 4px 0}.links-input{position:relative}.links-input textarea{display:block;min-height:112px;padding:10px 14px 54px;line-height:1.4}.paste-button{position:absolute;right:8px;bottom:8px;width:44px;height:44px;padding:10px;display:flex;align-items:center;justify-content:center;background:#151515;color:#ccc;border-radius:10px}
+.copy-action{margin-bottom:14px}.copy-action .primary{margin-top:0}.copy-action #status{margin:7px 4px 0}.links-input{position:relative}.links-input textarea{display:block;min-height:122px;padding:10px 14px 54px;line-height:1.4}.paste-button{position:absolute;right:8px;bottom:8px;width:44px;height:44px;padding:10px;display:flex;align-items:center;justify-content:center;background:#151515;color:#ccc;border-radius:10px}
 
 .item-section{border-color:#292929}.item-inputs input:placeholder-shown{background:#070707;border-color:#292929;color:#888}.item-section.has-selection{border-color:#555}.item-section.has-selection #itemBadge{color:#ddd}.item-inputs label{font-size:10px;margin-top:0}.backup-button{width:100%;margin:0 0 4px;background:#151515}
 
@@ -278,7 +278,7 @@ main>section.setup:first-child{padding-top:8px}
 .engine-group button:not(.active),.mode-grid button:not(.active),.frame-time-grid button:not(.active){color:#888}
 .engine-group button:not(.active) small,.mode-grid button:not(.active) small{color:#888}
 
-@media(max-width:380px){.links-input textarea{min-height:128px}}
+@media(max-width:380px){.links-input textarea{min-height:140px}}
 /* Link-entry outlines mirror Link Notes: dashed while empty, solid once text exists. */
 .links-input{border:1px solid #333;border-radius:12px;overflow:hidden}
 .links-input:has(#links:placeholder-shown){border-style:dashed}
