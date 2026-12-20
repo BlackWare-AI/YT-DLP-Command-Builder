@@ -192,7 +192,7 @@ async function reloadWithState(page,state,key) {
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },paste);
    const immediatelyPasted=await page.inputValue('#notes');
-   assert.equal(immediatelyPasted,'reel/B S\\n\\nreel/D V1s\\n\\nstories/user.a/1 V\\nstories/user.c/3 V');
+   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
     assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
@@ -216,7 +216,7 @@ async function reloadWithState(page,state,key) {
    assert.deepEqual(groupGapStyle,{dividerHeight:18,lineHeight:'18px',emptyRow:true});
    const groupDividerAlignment=await page.evaluate(()=>{
     const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider:not(.notes-section-wall)');
-    const lines=editor.value.split('\\n'),row=lines.findIndex((line,index)=>!line.trim()&&index>0&&index<lines.length-1);
+    const lines=editor.value.split('\n'),row=lines.findIndex((line,index)=>!line.trim()&&index>0&&index<lines.length-1);
     const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
     const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+row*parseFloat(style.lineHeight);
     return {actual:divider.getBoundingClientRect().top,expected};
