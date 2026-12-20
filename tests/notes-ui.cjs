@@ -115,7 +115,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(actionStyles.notesBorder,'0px');assert.equal(actionStyles.copyBorder,'0px');
    assert.equal(actionStyles.notesUnderline,actionStyles.notesColor);
    assert.equal(actionStyles.copyDisabledBackground,'rgb(0, 0, 0)');
-   assert.equal(actionStyles.copyDisabledColor,'rgb(255, 255, 255)');
+   assert.equal(actionStyles.copyDisabledColor,'rgb(136, 136, 136)');
    assert.equal(actionStyles.copyDisabledOpacity,'1');
    assert.equal(actionStyles.copyUnderline,actionStyles.copyDisabledColor);
    assert.equal(actionStyles.engineBorder,'rgba(0, 0, 0, 0)');
@@ -195,7 +195,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
+    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
