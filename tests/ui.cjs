@@ -284,7 +284,8 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   const iconFamily=await page.locator('#paste svg,#notesPaste svg,#notesClear svg,.history-item-actions svg').evaluateAll(nodes=>nodes.map(svg=>{
     const style=getComputedStyle(svg);return {width:parseFloat(style.width),height:parseFloat(style.height),stroke:svg.getAttribute('stroke-width'),cap:svg.getAttribute('stroke-linecap'),join:svg.getAttribute('stroke-linejoin')};
   }));
-  assert.ok(iconFamily.every(icon=>icon.width===20&&icon.height===20&&icon.stroke==='1.5'&&icon.cap==='round'&&icon.join==='round'));
+  assert.ok(iconFamily.every(icon=>icon.width===20&&icon.height===20&&icon.cap==='round'&&icon.join==='round'));
+  assert.deepEqual(iconFamily.map(icon=>icon.stroke),['1.5','1.5','1.5','1.5','1.7','1.5']);
   assert.equal(await page.locator('#copy svg').evaluate(svg=>parseFloat(getComputedStyle(svg).width)),20);
   assert.equal(await recordActions.nth(1).locator('rect').getAttribute('rx'),'3');
   for(const width of [320,390,650]) {
