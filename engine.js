@@ -207,9 +207,8 @@
       if(before<0 || after>=lines.length || !noteLink(lines[before]) || !noteLink(lines[after])) return true;
       return noteCategory(lines[before])!==noteCategory(lines[after]);
     });
-    // Different format-tag groups are adjacent; do not inject an empty editor row.
-    // The Reels/Stories section boundary above remains the only reserved blank row.
-    // Give every change of format tag its own real empty editor row.
+    // Reserve one empty row for each format-tag change; the section boundary above
+    // already owns its row, so adjacent Reels/Stories transitions are not duplicated.
     // Existing section-boundary rows are reused rather than duplicated.
     const result=[];let tag=null;
     for(const line of rows) {
