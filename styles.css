@@ -286,3 +286,55 @@ main>section.setup:first-child{padding-top:8px}
 .links-input textarea{border:0!important;border-radius:11px;outline:0}
 .add-link input:placeholder-shown{border-style:dashed}
 .add-link input:not(:placeholder-shown){border-style:solid}
+
+
+/* Semantic color normalization: preserve the current palette, unify by purpose. */
+:root{
+  --color-text-primary:#f2f2f2;
+  --color-text-secondary:#aaa;
+  --color-text-muted:#888;
+  --color-text-placeholder:#606060;
+  --color-surface-base:#000;
+  --color-surface-raised:#0a0a0a;
+  --color-surface-selected:#1a1a1a;
+  --color-border-default:#303030;
+  --color-border-strong:#555;
+  --color-accent:#f2f2f2;
+}
+/* One muted tone for secondary, inactive and explanatory text. */
+.eyebrow,.step,.tag,.muted,.engine-group small,.mode-grid small,
+.link-index,.link-meta small,.link-row button,.quiet,.headings,
+.check small,.footer,.history-tabs button,.notes-heading-tools #notesStatus,
+.notes-info-button,.notes-help,.engine-visibility-toggle,
+.history-day>summary,.daily-note-item summary{
+  color:var(--color-text-muted);
+}
+/* Secondary labels retain their existing brighter hierarchy. */
+h1 span,label,.badge,.check,.history-item p,#history h3{
+  color:var(--color-text-secondary);
+}
+/* Standard outlines and separators share one subtle border color. */
+.step,.badge,button,input,textarea,select,dialog,.history-item,
+.daily-note-item,.history-day,.notes-field,.links-input,.notes-help,
+.history-actions>button,.history-tabs button,.notes-info-button,
+.engine-visibility-toggle{
+  border-color:var(--color-border-default);
+}
+/* Strong state boundaries use one distinct value. */
+.item-section.has-selection,.notes-info-button[aria-expanded="true"],
+#notesBtn{border-color:var(--color-border-strong)}
+/* Raised utility surfaces share one background; primary surfaces remain AMOLED black. */
+.confirm-dialog,.notes-help,.footer-help,dialog:not(.notes-dialog){
+  background:var(--color-surface-raised);
+}
+/* Selected controls share the same selected-surface tone. */
+.engine-group button.active,.mode-grid button.active,
+.history-tabs button.active,.frame-time-grid button.active,
+.notes-info-button[aria-expanded="true"]{
+  background:var(--color-surface-selected);
+}
+/* Keep the established high-contrast primary text and action treatment. */
+:root,body{color:var(--color-text-primary)}
+.primary,#copy.copy-mode,#checkUpdate.update-available{
+  background:var(--color-accent);border-color:var(--color-accent);
+}
