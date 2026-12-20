@@ -107,9 +107,16 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V') && state.notesDailyHistory[0].notes.includes('reel/Archive S')"));
             js("document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V7';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V7') && state.notesDailyHistory[0].notes.includes('reel/Archive S') && state.notesDailyHistory[0].notes.split('archive.user/1').length===2"));
-            js("document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));true");
+            js("document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));notesView.refreshNow();true");
             await("document.querySelectorAll('.notes-group-divider').length===2");
-            assertEquals("true",js("!document.getElementById('notes').value.includes('- -') && document.querySelector('.notes-separator-layer').getAttribute('aria-hidden')==='true' && Array.from(document.querySelectorAll('.notes-group-count')).map(el=>el.textContent).join(',')==='1' && document.querySelectorAll('.notes-section-wall').length===1 && document.querySelectorAll('.notes-section-wall .notes-group-count').length===0 && getComputedStyle(document.querySelector('.notes-section-wall'),'::before').height==='2px' && document.querySelectorAll('.notes-section-wall-row').length===0 && getComputedStyle(document.querySelector('.notes-section-wall')).animationName==='none'"));
+            assertEquals("No literal divider text", "true", js("!document.getElementById('notes').value.includes('- -')"));
+            assertEquals("Overlay remains hidden from accessibility tree", "true", js("document.querySelector('.notes-separator-layer').getAttribute('aria-hidden')==='true'"));
+            assertEquals("One tagged link count", "1", js("Array.from(document.querySelectorAll('.notes-group-count')).map(el=>el.textContent).join(',')"));
+            assertEquals("One Reel/Stories section wall", "1", js("document.querySelectorAll('.notes-section-wall').length.toString()"));
+            assertEquals("Section wall has no count badge", "0", js("document.querySelectorAll('.notes-section-wall .notes-group-count').length.toString()"));
+            assertEquals("Section wall line height", "2px", js("getComputedStyle(document.querySelector('.notes-section-wall'),'::before').height"));
+            assertEquals("Section wall adds no extra row", "0", js("document.querySelectorAll('.notes-section-wall-row').length.toString()"));
+            assertEquals("Section wall has no animation", "none", js("getComputedStyle(document.querySelector('.notes-section-wall')).animationName"));
             assertEquals("true",js("document.getElementById('notesHelp').hidden && document.getElementById('notesInfo').getAttribute('aria-expanded')==='false'"));
             js("document.getElementById('notesInfo').click();true");
             assertEquals("true",js("!document.getElementById('notesHelp').hidden && document.getElementById('notesInfo').getAttribute('aria-expanded')==='true'"));
