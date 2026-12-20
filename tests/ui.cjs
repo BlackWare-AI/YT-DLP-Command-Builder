@@ -379,7 +379,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
   const placeholder=await page.getAttribute('#links','placeholder');
-  assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.match(placeholder,/Tam adres veya stories\/\.\.\. \/ reel\/\.\.\//);assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.match(placeholder,/stories\\/kullanıcı\\/123\\//);assert.match(placeholder,/reel\\/ABC\\//);assert.doesNotMatch(placeholder,/https?:/);
+  assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.match(placeholder,/Tam adres veya stories\/\.\.\. \/ reel\/\.\.\//);assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.ok(placeholder.includes('stories/kullanıcı/123/'));assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);
   assert.equal(await page.locator('.link-help').count(),0);
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'148px');
   await page.setViewportSize({width:320,height:844});
