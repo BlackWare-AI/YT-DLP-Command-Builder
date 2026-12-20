@@ -364,8 +364,10 @@ async function reloadWithState(page,state,key) {
   assert.equal(toolbar.notes.height,toolbar.mode.height);
   assert.equal(toolbar.copyBackground,'rgb(0, 0, 0)');
   assert.equal(toolbar.copyColor,'rgb(136, 136, 136)');
-  const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height)}));
-  assert.deepEqual(copyGlyph,{width:20,height:20});
+  const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height),strokeWidth:getComputedStyle(svg).strokeWidth,viewBox:svg.getAttribute('viewBox'),rect:svg.querySelector('rect').getAttribute('x')+','+svg.querySelector('rect').getAttribute('y')+','+svg.querySelector('rect').getAttribute('width')+','+svg.querySelector('rect').getAttribute('height')+','+svg.querySelector('rect').getAttribute('rx'),paths:svg.querySelectorAll('path').length}));
+  assert.deepEqual(copyGlyph,{width:20,height:20,strokeWidth:'1.7px',viewBox:'0 0 24 24',rect:'5,3,14,18,3',paths:0});
+  const notesGlyph=await page.locator('#notesBtn .notes-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height),strokeWidth:getComputedStyle(svg).strokeWidth,rect:svg.querySelector('rect').getAttribute('x')+','+svg.querySelector('rect').getAttribute('y')+','+svg.querySelector('rect').getAttribute('width')+','+svg.querySelector('rect').getAttribute('height')+','+svg.querySelector('rect').getAttribute('rx')}));
+  assert.deepEqual({width:copyGlyph.width,height:copyGlyph.height,strokeWidth:copyGlyph.strokeWidth,rect:copyGlyph.rect},{...notesGlyph});
   const copyGroupCentered=await page.locator('#copy').evaluate(button=>{const label=button.querySelector('strong').getBoundingClientRect(),icon=button.querySelector('.copy-icon').getBoundingClientRect(),box=button.getBoundingClientRect();return Math.abs((label.left+icon.right)/2-(box.left+box.right)/2)<1&&Math.abs((label.top+label.bottom)/2-(icon.top+icon.bottom)/2)<1;});
   assert.equal(copyGroupCentered,true);
   const migrated=await page.evaluate(()=>{const old={schema:2,settings:{mode:'frame'},history:[{mode:'frame',snapshot:{schema:2,settings:{mode:'frame'}}}]};migrateStateSchema(old);return {schema:old.schema,mode:old.settings.mode,historyMode:old.history[0].mode,snapshotSchema:old.history[0].snapshot.schema,snapshotMode:old.history[0].snapshot.settings.mode};});
@@ -376,7 +378,9 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
   const placeholder=await page.getAttribute('#links','placeholder');
-  assert.match(placeholder,/stories\/kullanıcı\/123\//);assert.match(placeholder,/reel\/ABC\//);assert.doesNotMatch(placeholder,/https?:/);
+  assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.match(placeholder,/Tam adres veya stories\/\.\.\. \/ reel\/\.\.\//);assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.doesNotMatch(placeholder,/https?:/);
+  assert.equal(await page.locator('.link-help').count(),0);
+  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'112px');
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(96, 96, 96)');
   const surfaces=await page.evaluate(()=>Array.from(document.querySelectorAll('main section,main section button,main section input,main section textarea')).filter(el=>el.id!=='copy').map(el=>getComputedStyle(el).backgroundColor));
   assert.ok(surfaces.every(color=>color==='rgb(0, 0, 0)'));
