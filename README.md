@@ -25,7 +25,7 @@ Add your links, select an engine and download mode, then copy the command into T
 
 ## APK editions
 
-Both editions are published under **v1.3.7** in this repository: `YT-DLP-Command-Builder-v1.3.7.apk` (TR) and `YT-DLP-Command-Builder-v1.3.7-EN.apk` (EN). They use separate Android application IDs and local storage, so they can be installed together. Existing Turkish installations update in place.
+Both editions are published under **v1.3.8** in this repository: `YT-DLP-Command-Builder-v1.3.8.apk` (TR) and `YT-DLP-Command-Builder-v1.3.8-EN.apk` (EN). They use separate Android application IDs and local storage, so they can be installed together. Existing Turkish installations update in place.
 
 ## Our goal
 
@@ -41,7 +41,7 @@ Make yt-dlp easier to use on Android while keeping users in control. The app foc
 - **Video segments:** add multiple start/end ranges, including ranges that end at the end of a video.
 - **Audio artwork:** optionally embed available thumbnails in audio files.
 - **Advanced settings:** customize download and cookies paths, request delays, and overwrite behavior.
-- **Link Notes:** a full-screen AMOLED notepad slides in from the left. The header shows the number of Instagram links. A standalone Instagram username is converted to its Story account URL in both the notes and main link field; recognized format annotations such as `V1s` remain text. Paste/query cleanup preserves surrounding format notes. A confirmed clear action removes only the current notes; operation history and archived daily notes remain intact. Notes and drafts are persisted locally. Tag groups are separated by a single visual row of spaced dashes. When distinct groups are adjacent, a temporary 3 px vertical spacing reserve appears and returns to normal when the groups merge; no divider or spacing is added to saved text or clipboard copies.
+- **Link Notes:** a full-screen AMOLED notepad slides in from the left. The header shows the number of Instagram links. A standalone Instagram username is converted to its Story account URL in both the notes and main link field; recognized format annotations such as `V1s` remain text. Paste/query cleanup preserves surrounding format notes. A confirmed clear action removes only the current notes; operation history and archived daily notes remain intact. Notes and drafts are persisted locally. Different format-tag groups are separated by one automatically inserted empty row, with the visual divider centered in that row. Reels and Stories retain their own section divider.
 - **Command preview and copy:** inspect the complete shell command before using it.
 - **Local history:** switch between copied-command history and a separate Notes Log. Only Link Notes feed this archive. Cleaned links and annotations accumulate in one record per local day, without duplicate URLs. The latest annotation wins when the same URL is edited; existing tag grouping orders the record. Deleting current notes does not delete archived entries. A short debounce, note closure, background/exit and launch checks archive edits; a ten-minute check remains as a fallback. Saved draft edit dates allow recovery after interruption across midnight. Unchanged records are not rewritten.
 - **History TXT export:** Export history includes command records, the daily Notes Log and current Link Notes under separate headings.
@@ -108,7 +108,7 @@ The repository contains the Android project, shared web interface, tests, and Gi
 - Debug build: `.github/workflows/android.yml`
 - Release workflow: `.github/workflows/release.yml`
 - Package: `com.blackware.ytdlpcommandbuilder`
-- Current documented version: `1.3.7`
+- Current documented version: `1.3.8`
 
 To build locally, use JDK 17, Android SDK 35, and the project's Gradle configuration:
 
