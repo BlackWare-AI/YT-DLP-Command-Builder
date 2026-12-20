@@ -483,11 +483,12 @@ test('format dividers use reserved blank rows while section walls keep their own
  assert.equal(section[0].wall,true);
  assert.equal(section[0].blankRow,true);
 });
-test('the final tagged notes group receives a visual closing divider',()=>{
+test('the final tagged notes group reserves an empty row for its closing divider',()=>{
  const value='stories/end/1 V\nreel/end2 V';
- assert.deepEqual(B.noteSeparatorGroups(value),[{offset:value.length,count:2,afterEnd:true}]);
- const withBlank=value+'\n';
- assert.deepEqual(B.noteSeparatorGroups(withBlank),[{offset:withBlank.length,count:2,afterEnd:false}]);
+ const spaced=B.spaceNoteGroups(value);
+ assert.equal(spaced,value+'\\n');
+ assert.deepEqual(B.noteSeparatorGroups(spaced),[{offset:spaced.length,count:2,afterEnd:false,blankRow:true}]);
+ assert.equal(B.spaceNoteGroups(spaced),spaced);
 });
 test('visual tag ranges highlight only short A/S/V labels immediately after valid Instagram links',()=>{
  const value=[
