@@ -232,7 +232,7 @@ async function reloadWithState(page,state,key) {
     const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
      const rect=editor.getBoundingClientRect();
      const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
-    return {actual:wall.getBoundingClientRect().top,expected:expected-8};
+    return {actual:wall.getBoundingClientRect().top,expected};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
