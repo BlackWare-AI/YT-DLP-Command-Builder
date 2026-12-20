@@ -363,7 +363,7 @@ async function reloadWithState(page,state,key) {
   assert.deepEqual(toolbar.notes,toolbar.copy);
   assert.equal(toolbar.notes.height,toolbar.mode.height);
   assert.equal(toolbar.copyBackground,'rgb(0, 0, 0)');
-  assert.equal(toolbar.copyColor,'rgb(255, 255, 255)');
+  assert.equal(toolbar.copyColor,'rgb(136, 136, 136)');
   const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height)}));
   assert.deepEqual(copyGlyph,{width:20,height:20});
   const copyGroupCentered=await page.locator('#copy').evaluate(button=>{const label=button.querySelector('strong').getBoundingClientRect(),icon=button.querySelector('.copy-icon').getBoundingClientRect(),box=button.getBoundingClientRect();return Math.abs((label.left+icon.right)/2-(box.left+box.right)/2)<1&&Math.abs((label.top+label.bottom)/2-(icon.top+icon.bottom)/2)<1;});
@@ -380,7 +380,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(96, 96, 96)');
   const surfaces=await page.evaluate(()=>Array.from(document.querySelectorAll('main section,main section button,main section input,main section textarea')).filter(el=>el.id!=='copy').map(el=>getComputedStyle(el).backgroundColor));
   assert.ok(surfaces.every(color=>color==='rgb(0, 0, 0)'));
-  assert.deepEqual(await page.locator('#copy').evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,color:s.color,opacity:s.opacity};}),{background:'rgb(0, 0, 0)',color:'rgb(255, 255, 255)',opacity:'1'});
+  assert.deepEqual(await page.locator('#copy').evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,color:s.color,opacity:s.opacity};}),{background:'rgb(0, 0, 0)',color:'rgb(136, 136, 136)',opacity:'1'});
   for(const selector of ['#copy','#copy .mode-symbol','#paste']) assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.screenshot({path:path.join(root,'test-results/amoled-116.png'),fullPage:true});
@@ -406,14 +406,14 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\n');
   await page.evaluate(()=>navigator.clipboard.writeText('https://www.instagram.com/hilaalats?psln=abc== V4S'));
   await page.click('#notesPaste');
-  await page.waitForFunction(()=>document.getElementById('notes').value.endsWith('/hilaalats V4S'));
-  assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\nstories/hilaalats V4S');
+  await page.waitForFunction(()=>document.getElementById('notes').value.endsWith('/hilaalats V4S\\n'));
+  assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\nstories/hilaalats V4S\n');
   // Paste into an existing line, replacing only the selected text.
   await page.locator('#notes').evaluate(el=>{el.focus();el.setSelectionRange(0,6);});
   await page.evaluate(()=>navigator.clipboard.writeText('Yeni'));
   await page.click('#notesPaste');
   await page.waitForFunction(()=>document.getElementById('notes').value.startsWith('Yeni not'));
-  assert.equal(await page.inputValue('#notes'),'Yeni not V4S\n\n\n\nstories/hilaalats V4S');
+  assert.equal(await page.inputValue('#notes'),'Yeni not V4S\n\n\n\nstories/hilaalats V4S\n');
   // Standard Android/browser paste follows the same path and preserves annotations.
   await page.locator('#notes').evaluate(el=>{
     el.setSelectionRange(el.value.length,el.value.length);
@@ -466,11 +466,11 @@ async function reloadWithState(page,state,key) {
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V');
   await fillField(splitPage,'#notes','reel/legacyreel V\nreel/newclip V4S');
   await splitPage.click('#notesTabStories');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
-  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S\n');
+  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S\n');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V\n\nreel/newclip V4S');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V\n\nreel/newclip V4S\n');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S\n');
   await splitPage.click('#notesClose');
   await splitPage.reload();
   await splitPage.click('#notesBtn');
