@@ -261,5 +261,15 @@ main>section.setup:first-child{padding-top:8px}
 #notesDialog .notes-inline-tag.notes-tag-copy:active{background:#e5e5e5;color:#000}
 
 
-/* Reserve real vertical space only while adjacent tagged groups need a divider. */
-.notes-content textarea.notes-tag-group-spacing{line-height:23px}
+/* v1.3.8: requested Link Notes typography, true divider rows and AMOLED actions. */
+.notes-content textarea{font-size:15px;line-height:18px}
+.engine-group button,.mode-grid button,.engine-group button.active,.mode-grid button.active{border-color:transparent!important}
+.action-buttons>#notesBtn,.action-buttons>#copy{position:relative;border:0!important;outline:none}
+.action-buttons>#notesBtn::after,.action-buttons>#copy::after{
+  content:"";position:absolute;left:50%;bottom:7px;width:32px;height:3px;
+  border-radius:999px;background:currentColor;transform:translateX(-50%);
+}
+.action-buttons>#notesBtn{background:#000;color:#fff}
+.action-buttons #copy.copy-mode:disabled{
+  background:#000!important;color:#fff!important;border-color:transparent!important;opacity:1;
+}

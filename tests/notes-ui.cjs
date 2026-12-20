@@ -100,6 +100,26 @@ async function reloadWithState(page,state,key) {
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
    await page.click('#notesBtn');
+   const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
+   assert.deepEqual(notesTypography,{font:'15px',line:'18px'});
+   const actionStyles=await page.evaluate(()=>{
+    const notes=document.getElementById('notesBtn'),copy=document.getElementById('copy');
+    const pseudo=el=>getComputedStyle(el,'::after');
+    return {notesBorder:getComputedStyle(notes).borderTopWidth,copyBorder:getComputedStyle(copy).borderTopWidth,
+     notesUnderline:pseudo(notes).backgroundColor,notesColor:getComputedStyle(notes).color,
+     copyDisabledBackground:getComputedStyle(copy).backgroundColor,copyDisabledColor:getComputedStyle(copy).color,
+     copyDisabledOpacity:getComputedStyle(copy).opacity,copyUnderline:pseudo(copy).backgroundColor,
+     engineBorder:getComputedStyle(document.querySelector('.engine-group button')).borderTopColor,
+     modeBorder:getComputedStyle(document.querySelector('.mode-grid button')).borderTopColor};
+   });
+   assert.equal(actionStyles.notesBorder,'0px');assert.equal(actionStyles.copyBorder,'0px');
+   assert.equal(actionStyles.notesUnderline,actionStyles.notesColor);
+   assert.equal(actionStyles.copyDisabledBackground,'rgb(0, 0, 0)');
+   assert.equal(actionStyles.copyDisabledColor,'rgb(255, 255, 255)');
+   assert.equal(actionStyles.copyDisabledOpacity,'1');
+   assert.equal(actionStyles.copyUnderline,actionStyles.copyDisabledColor);
+   assert.equal(actionStyles.engineBorder,'rgba(0, 0, 0, 0)');
+   assert.equal(actionStyles.modeBorder,'rgba(0, 0, 0, 0)');
    assert.equal(await page.locator('#notesStatus').evaluate(el=>el.closest('.notes-heading-tools')!==null),true);
    assert.equal(await page.locator('#notesInfo').evaluate(el=>el.closest('.notes-heading-tools')!==null),true);
    assert.equal(await page.locator('.notes-status-row').count(),0);
@@ -171,9 +191,11 @@ async function reloadWithState(page,state,key) {
     const data=new DataTransfer();data.setData('text/plain',text);
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },paste);
+   const immediatelyPasted=await page.inputValue('#notes');
+   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-    assert.equal(shown,'reel/B S\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
+    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
@@ -184,15 +206,22 @@ async function reloadWithState(page,state,key) {
    assert.equal(await taggedDivider.locator('svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
    assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'0 7');
    assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'2.5');
-   assert.equal(await page.locator('.notes-tag-group-gap').count(),1);
+   assert.equal(await page.locator('.notes-tag-group-gap').count(),0);
    assert.equal(await page.locator('.notes-section-wall.notes-tag-group-gap').count(),0);
-   const groupGapStyle=await page.locator('.notes-tag-group-gap').evaluate(el=>({
-    before:getComputedStyle(el,'::before').content,
+   const groupGapStyle=await page.locator('.notes-group-divider:not(.notes-section-wall)').first().evaluate(el=>({
     dividerHeight:el.getBoundingClientRect().height,
     lineHeight:getComputedStyle(document.getElementById('notes')).lineHeight,
-    enabled:document.getElementById('notes').classList.contains('notes-tag-group-spacing')
+    emptyRow:document.getElementById('notes').value.split('\n').some((line,index,all)=>!line.trim()&&index>0&&index<all.length-1)
    }));
-   assert.deepEqual(groupGapStyle,{before:'none',dividerHeight:23,lineHeight:'23px',enabled:true});
+   assert.deepEqual(groupGapStyle,{dividerHeight:18,lineHeight:'18px',emptyRow:true});
+   const groupDividerAlignment=await page.evaluate(()=>{
+    const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider:not(.notes-section-wall)');
+    const lines=editor.value.split('\n'),row=lines.findIndex((line,index)=>!line.trim()&&index>0&&index<lines.length-1);
+    const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
+    const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+row*parseFloat(style.lineHeight);
+    return {actual:divider.getBoundingClientRect().top,expected};
+   });
+   assert.ok(Math.abs(groupDividerAlignment.actual-groupDividerAlignment.expected)<=2,JSON.stringify(groupDividerAlignment));
    assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
@@ -203,7 +232,7 @@ async function reloadWithState(page,state,key) {
     const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
      const rect=editor.getBoundingClientRect();
      const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
-    return {actual:wall.getBoundingClientRect().top,expected:expected-8};
+    return {actual:wall.getBoundingClientRect().top,expected};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
    const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
@@ -228,8 +257,8 @@ async function reloadWithState(page,state,key) {
    ]);
    if(edition==='en') assert.match(await page.textContent('#notesStatus'),/Copied V group · 2 links/);
    else assert.match(await page.textContent('#notesStatus'),/grubu kopyalandı · 2 bağlantı/);
-   assert.equal(await page.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),true);
-   assert.equal(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'23px');
+   assert.equal(await page.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
+   assert.equal(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
    const log=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
@@ -326,13 +355,15 @@ async function reloadWithState(page,state,key) {
      document.querySelectorAll('.notes-tag-group-gap').length===0);
    assert.equal(await visual.inputValue('#notes'),'reel/single V');
    assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
-   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'20px');
+   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    await visual.fill('#notes','reel/first V\nreel/second S');
+   await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
-     document.querySelectorAll('.notes-tag-group-gap').length===1 &&
-     document.getElementById('notes').classList.contains('notes-tag-group-spacing'));
-   assert.equal(await visual.inputValue('#notes'),'reel/first V\nreel/second S');
-   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'23px');
+     document.querySelectorAll('.notes-tag-group-gap').length===0 &&
+     !document.getElementById('notes').classList.contains('notes-tag-group-spacing') &&
+     document.getElementById('notes').value==='reel/first V\n\nreel/second S');
+   assert.equal(await visual.inputValue('#notes'),'reel/first V\n\nreel/second S');
+   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);

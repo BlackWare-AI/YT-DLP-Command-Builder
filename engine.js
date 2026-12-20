@@ -207,12 +207,16 @@
       if(before<0 || after>=lines.length || !noteLink(lines[before]) || !noteLink(lines[after])) return true;
       return noteCategory(lines[before])!==noteCategory(lines[after]);
     });
-    // Different format-tag groups are adjacent; do not inject an empty editor row.
-    // The Reels/Stories section boundary above remains the only reserved blank row.
+    // Reserve one empty row for each format-tag change; the section boundary above
+    // already owns its row, so adjacent Reels/Stories transitions are not duplicated.
+    // Existing section-boundary rows are reused rather than duplicated.
     const result=[];let tag=null;
     for(const line of rows) {
       const next=noteFormatTag(line);
-      if(next!==null) tag=next;
+      if(next!==null) {
+        if(tag!==null && next!==tag && result.length && result[result.length-1].trim()) result.push('');
+        tag=next;
+      }
       result.push(line);
     }
     return result.join('\n');
@@ -227,6 +231,7 @@
       if(sectionBoundary || tagBoundary) {
         if(blank!==null || tagBoundary) {
           const group={offset:blank!==null ? blank : position,count};
+          if(blank!==null) group.blankRow=true;
           if(sectionBoundary) group.wall=true;
           else if(tagBoundary && blank===null) group.gap=true;
           groups.push(group);

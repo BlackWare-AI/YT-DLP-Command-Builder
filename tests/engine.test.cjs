@@ -451,34 +451,37 @@ test('daily notes accumulate unique cleaned links, retain deletions and update a
  assert.equal(B.parseUrls(B.mergeDailyNotes('stories/User.A/1 V','stories/user.a/1 S')).length,1);
  assert.equal(B.mergeDailyNotes('','reel/Ab V7 (kesit özel)\nAçıklama ?kalsın'),'reel/Ab V7');
 });
-test('tagged Stories and Reel groups have no automatically inserted blank editor rows',()=>{
+test('tagged Stories and Reel groups receive one automatic empty row per format boundary',()=>{
  const cases=[
   {kind:'Reel',links:['reel/DgpzFhfhKaz V7','reel/DgsfHGZO5WD V','reel/Dgyt84YBNMk','reel/Dg-losjsT5o','reel/DgvbOFhIkoL S']},
   {kind:'Stories',links:['stories/first.story/1 V7','stories/second.story/2 V','stories/third.story/3','stories/fourth.story/4','stories/fifth.story/5 S']}
  ];
  for(const item of cases) {
   const text=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\n');
-  const expected=item.links.join('\n');
+  const expected=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\n');
   const spaced=B.spaceNoteGroups(text);
   assert.equal(spaced,expected,item.kind);
   assert.equal(B.spaceNoteGroups(spaced),spaced,item.kind+' idempotence');
   assert.equal(B.noteSeparatorGroups(spaced).map(group=>group.count).join(','),'1,3,1',item.kind+' group counts');
+  assert.ok(B.noteSeparatorGroups(spaced).slice(0,2).every(group=>group.blankRow),item.kind+' divider rows');
   assert.deepEqual(B.parseUrls(spaced),B.parseUrls(text),item.kind+' URL preservation');
  }
  assert.equal(B.noteFormatTag('reel/extended V+S'),'v+s');
  assert.equal(B.noteFormatTag('stories/extended SClip'),'sclip');
 });
 
-
-test('temporary visual spacing is limited to adjacent tagged-group boundaries',()=>{
- const adjacent=B.noteSeparatorGroups('reel/first V\nreel/second S\nreel/third S');
- assert.equal(adjacent[0].gap,true);
- assert.equal(adjacent[1].gap,undefined);
+test('format dividers use reserved blank rows while section walls keep their own row',()=>{
+ const adjacent=B.spaceNoteGroups('reel/first V\nreel/second S\nreel/third S');
+ assert.equal(adjacent,'reel/first V\n\nreel/second S\nreel/third S');
+ const adjacentGroups=B.noteSeparatorGroups(adjacent);
+ assert.equal(adjacentGroups[0].blankRow,true);
+ assert.equal(adjacentGroups[0].gap,undefined);
+ assert.equal(adjacentGroups[1].gap,undefined);
  const separated=B.noteSeparatorGroups('reel/first V\n\nreel/second S');
- assert.equal(separated[0].gap,undefined);
- const section=B.noteSeparatorGroups('reel/first V\nstories/second S');
+ assert.equal(separated[0].blankRow,true);
+ const section=B.noteSeparatorGroups(B.spaceNoteGroups('reel/first V\nstories/second S'));
  assert.equal(section[0].wall,true);
- assert.equal(section[0].gap,undefined);
+ assert.equal(section[0].blankRow,true);
 });
 test('the final tagged notes group receives a visual closing divider',()=>{
  const value='stories/end/1 V\nreel/end2 V';

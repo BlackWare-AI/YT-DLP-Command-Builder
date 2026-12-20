@@ -687,7 +687,10 @@ $('notes').oninput=e=>{
     /^(?:insertLineBreak|insertParagraph|delete.*|historyUndo|historyRedo)$/.test(inputType) ||
     /[\s\r\n]/.test(e.data||'');
   if(!e.isComposing && structuralEdit) {
-    const editor=$('notes'),position=editor.selectionStart;
+    const editor=$('notes');
+    // Restore a real empty row as soon as a new tag group or section boundary is completed.
+    if(Builder.spaceNoteGroups(editor.value)!==editor.value) {cleanNoteUrls();return;}
+    const position=editor.selectionStart;
     const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
     const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
     const line=editor.value.slice(lineStart,lineEnd);
@@ -832,6 +835,7 @@ function switchNotesTab(tab) {
         const previous=state.activeNotesTab;
         state.activeNotesTab=next;
         editor.value=state[activeNotesField()] || '';
+        cleanNoteUrls();
         renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
         if(!save()) {
           state.activeNotesTab=previous;

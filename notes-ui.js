@@ -12,7 +12,6 @@ window.NotesUI={attach(editor,options={}) {
     if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;return;}
     const value=editor.value,hasRoute=routeCandidate.test(value);
     const groups=hasRoute?Builder.noteSeparatorGroups(value):[];
-    editor.classList.toggle('notes-tag-group-spacing',groups.some(group=>group.gap));
     const style=getComputedStyle(editor);
     const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
@@ -35,7 +34,7 @@ window.NotesUI={attach(editor,options={}) {
         operations.push({kind:'tag',offset:tag.start,end:tag.end,text:tag.text});
         tagCursor++;
       } else {
-        operations.push({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall,gap:group.gap});
+        operations.push({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall,gap:group.gap,blankRow:group.blankRow});
         groupCursor++;
       }
     }
@@ -49,13 +48,13 @@ window.NotesUI={attach(editor,options={}) {
       }else{
         if(operation.afterEnd&&!/[\r\n]$/.test(value))mirror.append(document.createTextNode('\n'));
         const marker=document.createElement('span');marker.textContent='\u200b';mirror.append(marker);
-        markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap});previous=operation.offset;
+        markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
       }
     }
     mirror.append(document.createTextNode(value.slice(previous)));document.body.append(mirror);
     const mirrorRect=mirror.getBoundingClientRect();
     const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
-    const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
+    const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,blankRow:item.blankRow,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
     mirror.remove();
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     const overlayNodes=document.createDocumentFragment();
@@ -102,7 +101,8 @@ window.NotesUI={attach(editor,options={}) {
       dashSvg.append(dashLine);divider.append(dashSvg);
       const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.
-      const dividerTop=item.top-(item.wall?8:halfLine+1);
+      // A real empty editor row gives the divider a full line-height slot.
+      const dividerTop=item.blankRow ? item.top : item.top-(item.wall?8:halfLine+1);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:dividerTop+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.append(count);}

@@ -720,19 +720,47 @@ function cleanNoteUrls() {
   const start=mapPosition(editor.selectionStart),end=mapPosition(editor.selectionEnd);
   editor.value=cleaned;editor.setSelectionRange(Math.min(start,cleaned.length),Math.min(end,cleaned.length));saveNotes();return true;
 }
+let noteNativePastePending=false,noteNativePasteFrame=0;
+function clearPendingNotePaste() {
+  noteNativePastePending=false;
+  if(noteNativePasteFrame) cancelAnimationFrame(noteNativePasteFrame);
+  noteNativePasteFrame=0;
+}
+function normalizePastedNotesNow() {
+  clearPendingNotePaste();
+  if(!cleanNoteUrls()) saveNotes();
+}
+function scheduleNativeNotePasteNormalization() {
+  noteNativePastePending=true;
+  if(noteNativePasteFrame) cancelAnimationFrame(noteNativePasteFrame);
+  noteNativePasteFrame=requestAnimationFrame(()=> {
+    noteNativePasteFrame=requestAnimationFrame(()=> {
+      noteNativePasteFrame=0;
+      if(noteNativePastePending) normalizePastedNotesNow();
+    });
+  });
+}
 $('notes').addEventListener('beforeinput',e=>{
+  if(/^insertFromPaste/.test(e.inputType||'')) scheduleNativeNotePasteNormalization();
   if(e.inputType==='deleteByCut' || $('notes').selectionStart!==$('notes').selectionEnd) flushNotesDailyLog();
 });
 $('notes').oninput=e=>{
-  if(e.inputType==='insertFromPaste' && cleanNoteUrls())return;
+  const inputType=e.inputType||'';
+  // Android WebView may expose paste as beforeinput plus insertReplacementText.
+  if(noteNativePastePending || /^insertFromPaste/.test(inputType)) {
+    normalizePastedNotesNow();
+    return;
+  }
   // Defer expensive route checks until a structural boundary. Character-by-character
   // URL/tag entry must not repeatedly parse or normalize the complete note.
-  const inputType=e.inputType||'';
   const structuralEdit=e.inputType==='insertFromPaste' ||
     /^(?:insertLineBreak|insertParagraph|delete.*|historyUndo|historyRedo)$/.test(inputType) ||
     /[\s\r\n]/.test(e.data||'');
   if(!e.isComposing && structuralEdit) {
-    const editor=$('notes'),position=editor.selectionStart;
+    const editor=$('notes');
+    // Restore a real empty row as soon as a new tag group or section boundary is completed.
+    if(Builder.spaceNoteGroups(editor.value)!==editor.value) {cleanNoteUrls();return;}
+    const position=editor.selectionStart;
     const lineStart=Math.max(editor.value.lastIndexOf('\n',position-1),editor.value.lastIndexOf('\r',position-1))+1;
     const lineEndRaw=editor.value.indexOf('\n',position),lineEnd=lineEndRaw<0?editor.value.length:lineEndRaw;
     const line=editor.value.slice(lineStart,lineEnd);
@@ -764,8 +792,11 @@ function insertNoteText(text) {
   if(!cleanNoteUrls()) saveNotes();
 }
 $('notes').addEventListener('paste',e=>{
-  if(!e.clipboardData) return;
-  e.preventDefault();insertNoteText(e.clipboardData.getData('text/plain'));
+  const text=e.clipboardData && e.clipboardData.getData('text/plain');
+  if(!text) {scheduleNativeNotePasteNormalization();return;}
+  e.preventDefault();
+  clearPendingNotePaste();
+  insertNoteText(text);
 });
 // Keep the text selection when pressing the in-editor clipboard button.
 $('notesPaste').addEventListener('pointerdown',e=>e.preventDefault());

@@ -362,8 +362,8 @@ async function reloadWithState(page,state,key) {
   const toolbar=await page.evaluate(()=>{const a=document.getElementById('notesBtn').getBoundingClientRect(),b=document.getElementById('copy').getBoundingClientRect(),m=document.querySelector('#modes button').getBoundingClientRect();return {notes:{width:a.width,height:a.height},copy:{width:b.width,height:b.height},mode:{height:m.height},copyBackground:getComputedStyle(document.getElementById('copy')).backgroundColor,copyColor:getComputedStyle(document.getElementById('copy')).color};});
   assert.deepEqual(toolbar.notes,toolbar.copy);
   assert.equal(toolbar.notes.height,toolbar.mode.height);
-  assert.equal(toolbar.copyBackground,'rgb(242, 242, 242)');
-  assert.equal(toolbar.copyColor,'rgb(0, 0, 0)');
+  assert.equal(toolbar.copyBackground,'rgb(0, 0, 0)');
+  assert.equal(toolbar.copyColor,'rgb(255, 255, 255)');
   const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height)}));
   assert.deepEqual(copyGlyph,{width:20,height:20});
   const copyGroupCentered=await page.locator('#copy').evaluate(button=>{const label=button.querySelector('strong').getBoundingClientRect(),icon=button.querySelector('.copy-icon').getBoundingClientRect(),box=button.getBoundingClientRect();return Math.abs((label.left+icon.right)/2-(box.left+box.right)/2)<1&&Math.abs((label.top+label.bottom)/2-(icon.top+icon.bottom)/2)<1;});
@@ -380,7 +380,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(96, 96, 96)');
   const surfaces=await page.evaluate(()=>Array.from(document.querySelectorAll('main section,main section button,main section input,main section textarea')).filter(el=>el.id!=='copy').map(el=>getComputedStyle(el).backgroundColor));
   assert.ok(surfaces.every(color=>color==='rgb(0, 0, 0)'));
-  assert.deepEqual(await page.locator('#copy').evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,color:s.color,opacity:s.opacity};}),{background:'rgb(242, 242, 242)',color:'rgb(0, 0, 0)',opacity:'0.4'});
+  assert.deepEqual(await page.locator('#copy').evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,color:s.color,opacity:s.opacity};}),{background:'rgb(0, 0, 0)',color:'rgb(255, 255, 255)',opacity:'1'});
   for(const selector of ['#copy','#copy .mode-symbol','#paste']) assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.screenshot({path:path.join(root,'test-results/amoled-116.png'),fullPage:true});
@@ -441,7 +441,7 @@ async function reloadWithState(page,state,key) {
       settings:{engine:'normal',mode:'av',extraCommands:''},
       links:'https://instagram.com/reel/source/ https://instagram.com/stories/target/123',
       cuts:[],history:[],
-      notes:'reel/legacy.reel V\n\nstories/legacy.story/123 V1s\nV1s',
+      notes:'reel/legacyreel V\n\nstories/legacy.story/123 V1s\nV1s',
       notesDailyHistory:[],selection:{only:'',after:'',before:''}
     };
     localStorage.setItem('builder.state',JSON.stringify(legacy));
@@ -461,26 +461,26 @@ async function reloadWithState(page,state,key) {
   assert.ok(tabLayout.clear.right<tabLayout.tabs.left&&tabLayout.tabs.right<tabLayout.paste.left,'Stories/Reel selector must sit between the original trash and paste controls');
   await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacy.reel V');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V');
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V');
-  await fillField(splitPage,'#notes','reel/legacy.reel V\nreel/new.clip V4S');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V');
+  await fillField(splitPage,'#notes','reel/legacyreel V\nreel/newclip V4S');
   await splitPage.click('#notesTabStories');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
-  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
+  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacy.reel V\nreel/new.clip V4S');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V\n\nreel/newclip V4S');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S');
   await splitPage.click('#notesClose');
   await splitPage.reload();
   await splitPage.click('#notesBtn');
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true','last selected note section must be restored');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V\nreel/new.clip V4S');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S');
   let splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
-  assert.equal(splitState.notesReels,'reel/legacy.reel V\nreel/new.clip V4S');
-  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
+  assert.equal(splitState.notesReels,'reel/legacyreel V\n\nreel/newclip V4S');
+  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   assert.equal(splitState.activeNotesTab,'reels');
-  assert.ok(splitState.notes.includes('reel/legacy.reel'));
+  assert.ok(splitState.notes.includes('reel/legacyreel'));
   assert.ok(splitState.notes.includes('stories/legacy.story'));
   // Clear and paste actions are scoped to the selected note section.
   await splitPage.click('#notesClear');
