@@ -115,7 +115,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(actionStyles.notesBorder,'0px');assert.equal(actionStyles.copyBorder,'0px');
    assert.equal(actionStyles.notesUnderline,actionStyles.notesColor);
    assert.equal(actionStyles.copyDisabledBackground,'rgb(0, 0, 0)');
-   assert.equal(actionStyles.copyDisabledColor,'rgb(255, 255, 255)');
+   assert.equal(actionStyles.copyDisabledColor,'rgb(136, 136, 136)');
    assert.equal(actionStyles.copyDisabledOpacity,'1');
    assert.equal(actionStyles.copyUnderline,actionStyles.copyDisabledColor);
    assert.equal(actionStyles.engineBorder,'rgba(0, 0, 0, 0)');
@@ -192,10 +192,10 @@ async function reloadWithState(page,state,key) {
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },paste);
    const immediatelyPasted=await page.inputValue('#notes');
-   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
+   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V');
+    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
@@ -361,8 +361,8 @@ async function reloadWithState(page,state,key) {
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0 &&
      !document.getElementById('notes').classList.contains('notes-tag-group-spacing') &&
-     document.getElementById('notes').value==='reel/first V\n\nreel/second S');
-   assert.equal(await visual.inputValue('#notes'),'reel/first V\n\nreel/second S');
+     document.getElementById('notes').value==='reel/first V\n\nreel/second S\n');
+   assert.equal(await visual.inputValue('#notes'),'reel/first V\n\nreel/second S\n');
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
@@ -444,7 +444,7 @@ async function reloadWithState(page,state,key) {
     await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A');
+     'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A\n');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     await visual.waitForFunction(()=>{
@@ -459,7 +459,7 @@ async function reloadWithState(page,state,key) {
     await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'reel/first V+S\nreel/second SClip\nreel/third A');
+     'reel/first V+S\nreel/second SClip\nreel/third A\n');
    }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';

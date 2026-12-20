@@ -271,5 +271,16 @@ main>section.setup:first-child{padding-top:8px}
 }
 .action-buttons>#notesBtn{background:#000;color:#fff}
 .action-buttons #copy.copy-mode:disabled{
-  background:#000!important;color:#fff!important;border-color:transparent!important;opacity:1;
+  background:#000!important;color:#888!important;border-color:transparent!important;opacity:1;
 }
+
+/* Match the inactive Stories/Reel tone across home-screen choices. */
+.engine-group button:not(.active),.mode-grid button:not(.active),.frame-time-grid button:not(.active){color:#888}
+.engine-group button:not(.active) small,.mode-grid button:not(.active) small{color:#888}
+
+/* Link-entry outlines mirror Link Notes: dashed while empty, solid once text exists. */
+.links-input{border:1px solid #333;border-radius:12px;overflow:hidden}
+.links-input:has(#links:placeholder-shown){border-style:dashed}
+.links-input textarea{border:0!important;border-radius:11px;outline:0}
+.add-link input:placeholder-shown{border-style:dashed}
+.add-link input:not(:placeholder-shown){border-style:solid}

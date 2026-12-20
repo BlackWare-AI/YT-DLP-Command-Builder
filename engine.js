@@ -219,6 +219,10 @@
       }
       result.push(line);
     }
+    // Keep one real empty editor row after the final tagged link group so its
+    // closing divider occupies the same reserved row as every other group.
+    while(result.length && !result[result.length-1].trim()) result.pop();
+    if(result.length && noteFormatTag(result[result.length-1])!==null) result.push('');
     return result.join('\n');
   }
   function noteSeparatorGroups(text) {
@@ -248,11 +252,11 @@
     }
     // For the final group, ignore extra empty rows and anchor the divider
     // to the first blank row immediately after the last non-empty line.
-    if(tag!==null) groups.push({
-      offset:terminalBlank!==null ? terminalBlank : source.length,
-      count,
-      afterEnd:terminalBlank===null
-    });
+    if(tag!==null) {
+      const group={offset:terminalBlank!==null ? terminalBlank : source.length,count,afterEnd:terminalBlank===null};
+      if(terminalBlank!==null) group.blankRow=true;
+      groups.push(group);
+    }
     return groups;
   }
   function noteSeparatorOffsets(text) {
