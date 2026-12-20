@@ -109,8 +109,8 @@ async function reloadWithState(page,state,key) {
      notesUnderline:pseudo(notes).backgroundColor,notesColor:getComputedStyle(notes).color,
      copyDisabledBackground:getComputedStyle(copy).backgroundColor,copyDisabledColor:getComputedStyle(copy).color,
      copyDisabledOpacity:getComputedStyle(copy).opacity,copyUnderline:pseudo(copy).backgroundColor,
-     engineBorder:getComputedStyle(document.querySelector('#engines button[data-value]')).borderTopColor,
-     modeBorder:getComputedStyle(document.querySelector('#modes button[data-value]')).borderTopColor};
+     engineBorder:getComputedStyle(document.querySelector('.engine-group button')).borderTopColor,
+     modeBorder:getComputedStyle(document.querySelector('.mode-grid button')).borderTopColor};
    });
    assert.equal(actionStyles.notesBorder,'0px');assert.equal(actionStyles.copyBorder,'0px');
    assert.equal(actionStyles.notesUnderline,actionStyles.notesColor);
@@ -355,13 +355,15 @@ async function reloadWithState(page,state,key) {
      document.querySelectorAll('.notes-tag-group-gap').length===0);
    assert.equal(await visual.inputValue('#notes'),'reel/single V');
    assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
-   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'20px');
+   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    await visual.fill('#notes','reel/first V\nreel/second S');
+   await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
-     document.querySelectorAll('.notes-tag-group-gap').length===1 &&
-     document.getElementById('notes').classList.contains('notes-tag-group-spacing'));
-   assert.equal(await visual.inputValue('#notes'),'reel/first V\nreel/second S');
-   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'23px');
+     document.querySelectorAll('.notes-tag-group-gap').length===0 &&
+     !document.getElementById('notes').classList.contains('notes-tag-group-spacing') &&
+     document.getElementById('notes').value==='reel/first V\n\nreel/second S');
+   assert.equal(await visual.inputValue('#notes'),'reel/first V\n\nreel/second S');
+   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
