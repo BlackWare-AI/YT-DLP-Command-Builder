@@ -835,6 +835,7 @@ function switchNotesTab(tab) {
         const previous=state.activeNotesTab;
         state.activeNotesTab=next;
         editor.value=state[activeNotesField()] || '';
+        cleanNoteUrls();
         renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
         if(!save()) {
           state.activeNotesTab=previous;
