@@ -459,12 +459,12 @@ async function reloadWithState(page,state,key) {
     return {clear:{left:clear.left,right:clear.right},tabs:{left:tabs.left,right:tabs.right},paste:{left:paste.left,right:paste.right}};
   });
   assert.ok(tabLayout.clear.right<tabLayout.tabs.left&&tabLayout.tabs.right<tabLayout.paste.left,'Stories/Reel selector must sit between the original trash and paste controls');
-  await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
+  await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacy.reel V');
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacy.reel V');
-  await fillField(splitPage,'#notes','reel/legacy.reel V\n\nreel/new.clip V4S');
+  await fillField(splitPage,'#notes','reel/legacy.reel V\nreel/new.clip V4S');
   await splitPage.click('#notesTabStories');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
   assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
