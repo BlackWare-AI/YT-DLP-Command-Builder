@@ -753,7 +753,6 @@ $('notes').oninput=e=>{
   }
   // Defer expensive route checks until a structural boundary. Character-by-character
   // URL/tag entry must not repeatedly parse or normalize the complete note.
-  const inputType=e.inputType||'';
   const structuralEdit=e.inputType==='insertFromPaste' ||
     /^(?:insertLineBreak|insertParagraph|delete.*|historyUndo|historyRedo)$/.test(inputType) ||
     /[\s\r\n]/.test(e.data||'');
