@@ -25,6 +25,17 @@ async function reloadWithState(page,state,key) {
  await seedStateOnNextNavigation(page,state,key);
  await page.reload();
 }
+async function seedPrimaryStateOnNextNavigation(page,state,key) {
+ const raw=JSON.stringify(state);
+ await page.addInitScript(({raw,key})=>{
+  if(sessionStorage.getItem(key)==='1')return;
+  localStorage.removeItem('builder.state.backup');
+  localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');
+  localStorage.setItem('builder.state',raw);
+  sessionStorage.setItem(key,'1');
+ },{raw,key});
+ await page.reload();
+}
 (async()=>{
  const server=http.createServer((req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
@@ -638,9 +649,8 @@ async function reloadWithState(page,state,key) {
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(root,'test-results/phone.png'),fullPage:true});
   assert.deepEqual(errors,[]);
   console.log('PASS: UI modes, cuts, validation, persistence, clipboard, deduplication, history edit/delete/export and 320–760 px layouts');
-  await page.evaluate(()=>localStorage.removeItem('builder.state.backup'));
-  await page.evaluate(()=>localStorage.setItem('builder.state',JSON.stringify({settings:{mode:'video',audioFormat:'mp3'},links:'https://instagram.com/reel/abc/',cuts:[],history:[]})));
-  await page.reload();assert.equal(await page.getAttribute('#modes [data-value=av]','aria-pressed'),'true');
+  await seedPrimaryStateOnNextNavigation(page,{settings:{mode:'video',audioFormat:'mp3'},links:'https://instagram.com/reel/abc/',cuts:[],history:[]},'fixture-legacy-video-mode');
+  assert.equal(await page.getAttribute('#modes [data-value=av]','aria-pressed'),'true');
   await page.click('#modes [data-value=audio]');assert.match(await page.textContent('#output'),/--audio-format best/);
   assert.equal(await page.locator('#audioFormat').count(),0);
   await page.click('#checkUpdate');
