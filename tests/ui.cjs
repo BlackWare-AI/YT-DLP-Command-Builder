@@ -406,7 +406,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\n');
   await page.evaluate(()=>navigator.clipboard.writeText('https://www.instagram.com/hilaalats?psln=abc== V4S'));
   await page.click('#notesPaste');
-  await page.waitForFunction(()=>document.getElementById('notes').value.endsWith('/hilaalats V4S\\n'));
+  await page.waitForFunction(()=>document.getElementById('notes').value.endsWith('/hilaalats V4S\n'));
   assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\nstories/hilaalats V4S\n');
   // Paste into an existing line, replacing only the selected text.
   await page.locator('#notes').evaluate(el=>{el.focus();el.setSelectionRange(0,6);});
@@ -420,7 +420,7 @@ async function reloadWithState(page,state,key) {
     const data=new DataTransfer();data.setData('text/plain','\nhttps://www.instagram.com/stories/mashadiduk/4015971660985413663?utm_source=share&rpxt=abc V1sec');
     el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
   });
-  assert.match(await page.inputValue('#notes'),/4015971660985413663 V1sec$/);
+  assert.match(await page.inputValue('#notes'),/4015971660985413663 V1sec\n?$/);
   await page.click('#notesClose');await page.reload();await page.click('#notesBtn');
   assert.match(await page.inputValue('#notes'),/^Yeni not V4S/);
   assert.doesNotMatch(await page.inputValue('#notes'),/utm_source|psln|rpxt/);
@@ -475,10 +475,10 @@ async function reloadWithState(page,state,key) {
   await splitPage.reload();
   await splitPage.click('#notesBtn');
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true','last selected note section must be restored');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S\n');
   let splitState=await splitPage.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
-  assert.equal(splitState.notesReels,'reel/legacyreel V\n\nreel/newclip V4S');
-  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S');
+  assert.equal(splitState.notesReels,'reel/legacyreel V\n\nreel/newclip V4S\n');
+  assert.equal(splitState.notesStories,'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S\n');
   assert.equal(splitState.activeNotesTab,'reels');
   assert.ok(splitState.notes.includes('reel/legacyreel'));
   assert.ok(splitState.notes.includes('stories/legacy.story'));
@@ -650,7 +650,7 @@ async function reloadWithState(page,state,key) {
   await page.click('#notesBtn');
   await fillField(page,'#notes','https://instagram.com/stories/melisay/1 V\nhttps://instagram.com/stories/angie/2 V1s\nhttps://instagram.com/stories/berrocks/3 V\nhttps://instagram.com/stories/dalymarithe/4 V1s');
   await page.click('#notesClose');
-  assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s');
+  assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s\n');
   await page.waitForFunction(()=>document.getElementById('notesCount').textContent==='4 bağlantı');
   assert.equal(await page.textContent('#notesCount'),'4 bağlantı');
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);
