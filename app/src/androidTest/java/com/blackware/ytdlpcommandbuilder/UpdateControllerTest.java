@@ -45,6 +45,11 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
     }
     private void await() throws Exception { boolean completed=done.await(30,TimeUnit.SECONDS);assertTrue(status.get(),completed); }
     private JSONObject metadata(String digest) throws Exception { return metadata(VERSION,digest); }
+    private String nextPatchVersion() {
+        int separator=VERSION.lastIndexOf('.');
+        if(separator<0) return VERSION+".1";
+        return VERSION.substring(0,separator+1)+(Integer.parseInt(VERSION.substring(separator+1))+1);
+    }
     private JSONObject metadata(String version,String digest) throws Exception {
         String name="YT-DLP-Command-Builder-v"+version+(BuildConfig.ENGLISH_EDITION ? "-EN.apk" : ".apk");
         String url="https://github.com/BlackWare-AI/YT-DLP-Command-Builder/releases/download/v"+version+"/"+name;
@@ -59,12 +64,12 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
         assertEquals(0,UpdateController.compareVersions("1.1.3","1.1.3"));
         assertTrue(UpdateController.compareVersions("1.10.0","1.9.99")>0);
         assertTrue(UpdateController.compareVersions("1.0.9","1.1.0")<0);
-        JSONObject upgrade=metadata("1.2.7",digest);
+        String nextVersion=nextPatchVersion();
+        JSONObject upgrade=metadata(nextVersion,digest);
         UpdateController.Release next=UpdateController.parse(upgrade);
-        assertNotNull("A published v1.2.7 asset must be accepted",next);
-        assertEquals("1.2.7",next.version);
-        assertTrue("An installed v1.2.5 APK must recognize v1.2.7 as newer",UpdateController.compareVersions(next.version,"1.2.5")>0);
-        assertTrue("An installed v1.2.6 APK must recognize v1.2.7 as newer",UpdateController.compareVersions(next.version,"1.2.6")>0);
+        assertNotNull("A published next-patch asset must be accepted",next);
+        assertEquals(nextVersion,next.version);
+        assertTrue("The next patch must be newer than the installed app",UpdateController.compareVersions(next.version,VERSION)>0);
         JSONObject asset=json.getJSONArray("assets").getJSONObject(0);
         asset.put("browser_download_url","https://evil.example/update.apk"); assertNull(UpdateController.parse(json));
         json=metadata(digest);json.put("prerelease",true);assertNull(UpdateController.parse(json));
@@ -77,17 +82,18 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
         launch();
         String digest=new String(new char[64]).replace('\0','a');
         byte[] unsuitable=metadata(VERSION,"bad-hash").toString().getBytes(StandardCharsets.UTF_8);
+        String nextVersion=nextPatchVersion();
         byte[] releases=new JSONArray()
-            .put(metadata("1.2.6",digest))
-            .put(metadata("1.2.7",digest))
-            .put(metadata("9.0.0",digest).put("prerelease",true))
+            .put(metadata(VERSION,digest))
+            .put(metadata(nextVersion,digest))
+            .put(metadata("99.0.0",digest).put("prerelease",true))
             .toString().getBytes(StandardCharsets.UTF_8);
         java.util.concurrent.atomic.AtomicInteger fallbackRequests=new java.util.concurrent.atomic.AtomicInteger();
         setup(address->{
             if(UpdateController.RELEASES.equals(address)) return new ByteArrayInputStream(unsuitable);
             if(UpdateController.RELEASES_FALLBACK.equals(address)) {fallbackRequests.incrementAndGet();return new ByteArrayInputStream(releases);}
             throw new java.io.IOException("Unexpected URL");
-        },UiText.get(activity,"Güncelleme mevcut: 1.2.7","Update available: 1.2.7"));
+        },UiText.get(activity,"Güncelleme mevcut: "+nextVersion,"Update available: "+nextVersion));
         main(()->controller.check());await();getInstrumentation().waitForIdleSync();
         assertEquals(1,fallbackRequests.get());
         assertNotNull(offer());
