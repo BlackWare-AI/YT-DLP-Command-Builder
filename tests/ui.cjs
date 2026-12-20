@@ -358,6 +358,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#modes [data-value=frame_sclip] small').textContent(),'Kısa kesit ve kare');
   assert.deepEqual(await page.locator('#modes [data-value=frame_sclip] svg').evaluate(svg=>({width:svg.getAttribute('width'),height:svg.getAttribute('height')})),{width:'24',height:'24'});
   assert.equal(await page.locator('#notesBtn').innerText(),'Link Notları');
+  const actionTypography=await page.evaluate(()=>{const a=getComputedStyle(document.querySelector('#notesBtn span')),b=getComputedStyle(document.querySelector('#copy strong'));return ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing'].every(k=>a[k]===b[k]);});assert.equal(actionTypography,true,'Copy label typography must match Link Notes');
   assert.equal(await page.locator('#notesBtn svg').count(),1);
   const toolbar=await page.evaluate(()=>{const a=document.getElementById('notesBtn').getBoundingClientRect(),b=document.getElementById('copy').getBoundingClientRect(),m=document.querySelector('#modes button').getBoundingClientRect();return {notes:{width:a.width,height:a.height},copy:{width:b.width,height:b.height},mode:{height:m.height},copyBackground:getComputedStyle(document.getElementById('copy')).backgroundColor,copyColor:getComputedStyle(document.getElementById('copy')).color};});
   assert.deepEqual(toolbar.notes,toolbar.copy);
@@ -378,11 +379,11 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
   const placeholder=await page.getAttribute('#links','placeholder');
-  assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.match(placeholder,/Tam adres veya stories\/\.\.\. \/ reel\/\.\.\//);assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.doesNotMatch(placeholder,/https?:/);
+  assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.match(placeholder,/Tam adres veya stories\/\.\.\. \/ reel\/\.\.\//);assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.match(placeholder,/stories\\/kullanıcı\\/123\\//);assert.match(placeholder,/reel\\/ABC\\//);assert.doesNotMatch(placeholder,/https?:/);
   assert.equal(await page.locator('.link-help').count(),0);
-  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'122px');
+  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'148px');
   await page.setViewportSize({width:320,height:844});
-  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'140px');
+  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'166px');
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(96, 96, 96)');
   const surfaces=await page.evaluate(()=>Array.from(document.querySelectorAll('main section,main section button,main section input,main section textarea')).filter(el=>el.id!=='copy').map(el=>getComputedStyle(el).backgroundColor));
