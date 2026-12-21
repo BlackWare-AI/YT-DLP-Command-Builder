@@ -615,6 +615,22 @@ async function reloadWithState(page,state,key) {
     return document.querySelector('.notes-group-divider').getBoundingClientRect().top;
    });
    assert.ok(Math.abs(terminalLayout.actual-oneTrailingRow)<=0.5,JSON.stringify({terminalLayout,oneTrailingRow}));
+   // The final Story link inherits the group's earlier tag; its closing divider
+   // must still receive a real empty row even when the last URL has no repeated tag.
+   await terminalPage.fill('#notes','stories/first.story/1 V\\nstories/second.story/2');
+   await terminalPage.locator('#notes').blur();
+   await terminalPage.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1);
+   const storyTerminal=await terminalPage.evaluate(()=>{
+    const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider');
+    const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
+    const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
+    return {value:editor.value,actual:divider.getBoundingClientRect().top,
+     expected:rect.top+borderTop+paddingTop+2*lineHeight,
+     groups:Builder.noteSeparatorGroups(editor.value)};
+   });
+   assert.equal(storyTerminal.value,'stories/first.story/1 V\\nstories/second.story/2\\n');
+   assert.ok(Math.abs(storyTerminal.actual-storyTerminal.expected)<=2,JSON.stringify(storyTerminal));
+   assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length-1,count:2,afterEnd:false,blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
    await terminalContext.close();
    assert.deepEqual(errors,[]);await context.close();
