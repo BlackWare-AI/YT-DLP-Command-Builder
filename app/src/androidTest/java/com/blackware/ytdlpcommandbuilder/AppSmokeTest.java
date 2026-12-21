@@ -110,7 +110,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             js("document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));notesView.refreshNow();true");
             await("document.querySelectorAll('.notes-group-divider').length===2");
             assertEquals("No literal divider text", "true", js("!document.getElementById('notes').value.includes('- -')"));
-            assertEquals("Overlay remains hidden from accessibility tree", "true", js("document.querySelector('.notes-separator-layer').getAttribute('aria-hidden')==='true'"));
+            assertEquals("Divider decoration remains hidden from accessibility tree", "true", js("Array.from(document.querySelectorAll('.notes-group-divider')).every(el=>el.getAttribute('aria-hidden')==='true')"));
             assertEquals("One tagged link count", "true", js("Array.from(document.querySelectorAll('.notes-group-count')).map(el=>el.textContent).join(',')==='1'"));
             assertEquals("One Reel/Stories section wall", "true", js("document.querySelectorAll('.notes-section-wall').length===1"));
             assertEquals("Section wall has no count badge", "true", js("document.querySelectorAll('.notes-section-wall .notes-group-count').length===0"));
