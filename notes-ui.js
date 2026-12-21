@@ -38,7 +38,7 @@ window.NotesUI={attach(editor,options={}) {
         operations.push({kind:'tag',offset:tag.start,end:tag.end,text:tag.text});
         tagCursor++;
       } else {
-        operations.push({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall,gap:group.gap,blankRow:group.blankRow});
+        operations.push({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall,gap:group.gap,blankRow:group.blankRow,section:group.section});
         groupCursor++;
       }
     }
@@ -51,6 +51,7 @@ window.NotesUI={attach(editor,options={}) {
         mirror.appendChild(marker);tagMarkers.push({marker,text:operation.text,start:operation.offset});previous=operation.end;
       }else{
         if(operation.afterEnd&&!/[\r\n]$/.test(value))mirror.appendChild(document.createTextNode('\n'));
+        if(operation.section==='stories'&&operation.blankRow)mirror.appendChild(document.createTextNode('\n'));
         const marker=document.createElement('span');marker.textContent='\u200b';mirror.appendChild(marker);
         markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
       }
