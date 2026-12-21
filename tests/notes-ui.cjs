@@ -629,7 +629,7 @@ async function reloadWithState(page,state,key) {
    },oneTrailingRow);
    assert.equal(storyTerminal.value,'stories/first.story/1 V\nstories/second.story/2\n');
    assert.ok(Math.abs(storyTerminal.actual-storyTerminal.expected)<=2,JSON.stringify(storyTerminal));
-   assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length-1,count:2,afterEnd:false,blankRow:true}]);
+   assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length-1,count:2,afterEnd:false,section:'stories',blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
    await terminalContext.close();
    assert.deepEqual(errors,[]);await context.close();
