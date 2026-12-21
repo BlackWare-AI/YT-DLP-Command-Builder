@@ -574,7 +574,7 @@ async function reloadWithState(page,state,key) {
     const data=new DataTransfer();data.setData('text/plain',text);
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },'https://www.instagram.com/stories/yeni/3');
-   assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3');
+   assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3\n');
    assert.deepEqual(boundaryErrors,[]);
    await boundaryContext.close();
     // Typing a Reels URL after an existing Story immediately moves it above the wall.
