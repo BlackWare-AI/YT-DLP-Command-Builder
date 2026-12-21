@@ -51,15 +51,14 @@ window.NotesUI={attach(editor,options={}) {
         mirror.appendChild(marker);tagMarkers.push({marker,text:operation.text,start:operation.offset});previous=operation.end;
       }else{
         if(operation.afterEnd&&!/[\r\n]$/.test(value))mirror.appendChild(document.createTextNode('\n'));
-        if(operation.section==='stories'&&operation.blankRow)mirror.appendChild(document.createTextNode('\n'));
         const marker=document.createElement('span');marker.textContent='\u200b';mirror.appendChild(marker);
-        markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
+        markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow,section:operation.section});previous=operation.offset;
       }
     }
     mirror.appendChild(document.createTextNode(value.slice(previous)));document.body.appendChild(mirror);
     const mirrorRect=mirror.getBoundingClientRect();
     const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
-    const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,blankRow:item.blankRow,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
+    const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,blankRow:item.blankRow,section:item.section,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
     mirror.parentNode.removeChild(mirror);
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     const overlayNodes=document.createDocumentFragment();
@@ -107,7 +106,7 @@ window.NotesUI={attach(editor,options={}) {
       const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.
       // A real empty editor row gives the divider a full line-height slot.
-      const dividerTop=item.blankRow ? item.top : item.top-(item.wall?8:halfLine+1);
+      const dividerTop=item.blankRow ? item.top+(item.section==='stories'?parseFloat(style.lineHeight):0) : item.top-(item.wall?8:halfLine+1);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:dividerTop+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.appendChild(count);}
