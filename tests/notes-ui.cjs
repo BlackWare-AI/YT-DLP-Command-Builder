@@ -495,10 +495,10 @@ async function reloadWithState(page,state,key) {
     ]);
     assert.equal(tabDesign.lines.filter(line=>line.selected).length,1);
     assert.deepEqual(tabDesign.lines.map(line=>line.color),tabDesign.lines.map(line=>line.selected?'rgb(242, 242, 242)':'rgb(136, 136, 136)'));
-    await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
+    await visual.fill('#notes','stories/first.story/4017147113884118209 V+S\n\nstories/second.story/4017147113884118210 SClip\n\nstories/third.story/3 A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A\n');
+     'stories/first.story/4017147113884118209 V+S\n\nstories/second.story/4017147113884118210 SClip\n\nstories/third.story/3 A\n');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     await visual.waitForFunction(()=>{
@@ -574,7 +574,7 @@ async function reloadWithState(page,state,key) {
     const data=new DataTransfer();data.setData('text/plain',text);
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },'https://www.instagram.com/stories/yeni/3');
-   assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3');
+   assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3\n');
    assert.deepEqual(boundaryErrors,[]);
    await boundaryContext.close();
     // Typing a Reels URL after an existing Story immediately moves it above the wall.
@@ -615,6 +615,22 @@ async function reloadWithState(page,state,key) {
     return document.querySelector('.notes-group-divider').getBoundingClientRect().top;
    });
    assert.ok(Math.abs(terminalLayout.actual-oneTrailingRow)<=0.5,JSON.stringify({terminalLayout,oneTrailingRow}));
+   // The final Story link inherits the group's earlier tag; its closing divider
+   // must still receive a real empty row even when the last URL has no repeated tag.
+   await terminalPage.locator('.notes-group-divider').first().evaluate(el=>{el.dataset.storyTerminalStale='1';});
+   await terminalPage.fill('#notes','stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210');
+   await terminalPage.locator('#notes').blur();
+   await terminalPage.waitForFunction(()=>{const divider=document.querySelector('.notes-group-divider');return !!divider&&divider.dataset.storyTerminalStale!=='1';});
+   const storyTerminal=await terminalPage.evaluate(oneTrailingRow=>{
+    const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider');
+    const lineHeight=parseFloat(getComputedStyle(editor).lineHeight);
+    return {value:editor.value,actual:divider.getBoundingClientRect().top,
+     expected:oneTrailingRow+lineHeight,
+     groups:Builder.noteSeparatorGroups(editor.value)};
+   },oneTrailingRow);
+   assert.equal(storyTerminal.value,'stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210\n');
+   assert.ok(Math.abs(storyTerminal.actual-storyTerminal.expected)<=2,JSON.stringify(storyTerminal));
+   assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length,count:2,afterEnd:false,blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
    await terminalContext.close();
    assert.deepEqual(errors,[]);await context.close();

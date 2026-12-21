@@ -454,7 +454,7 @@ test('daily notes accumulate unique cleaned links, retain deletions and update a
 test('tagged Stories and Reel groups receive one automatic empty row per format boundary',()=>{
  const cases=[
   {kind:'Reel',links:['reel/DgpzFhfhKaz V7','reel/DgsfHGZO5WD V','reel/Dgyt84YBNMk','reel/Dg-losjsT5o','reel/DgvbOFhIkoL S']},
-  {kind:'Stories',links:['stories/first.story/1 V7','stories/second.story/2 V','stories/third.story/3','stories/fourth.story/4','stories/fifth.story/5 S']}
+  {kind:'Stories',links:['stories/first.story/4017147113884118209 V7','stories/second.story/4017147113884118210 V','stories/third.story/3','stories/fourth.story/4','stories/fifth.story/5 S']}
  ];
  for(const item of cases) {
   const text=[item.links[0],'',...item.links.slice(1,4),'',item.links[4]].join('\n');
@@ -477,6 +477,13 @@ test('format dividers use reserved blank rows while section walls keep their own
  assert.equal(adjacentGroups[0].blankRow,true);
  assert.equal(adjacentGroups[0].gap,undefined);
  assert.equal(adjacentGroups[1].gap,undefined);
+ const storyTerminal=B.spaceNoteGroups('stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210');
+ assert.equal(storyTerminal,'stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210\n',
+  'The final Story link inherits its group tag and needs a real closing divider row');
+ assert.deepEqual(B.noteSeparatorGroups(storyTerminal),[{offset:storyTerminal.length,count:2,afterEnd:false,blankRow:true}]);
+ const reelTerminal=B.spaceNoteGroups('reel/Abcdef12345 V\nreel/Ghijkl67890 V');
+ assert.equal(reelTerminal,'reel/Abcdef12345 V\nreel/Ghijkl67890 V\n');
+ assert.deepEqual(B.noteSeparatorGroups(reelTerminal),[{offset:reelTerminal.length,count:2,afterEnd:false,blankRow:true}]);
  const separated=B.noteSeparatorGroups('reel/first V\n\nreel/second S');
  assert.equal(separated[0].blankRow,true);
  const section=B.noteSeparatorGroups(B.spaceNoteGroups('reel/first V\nstories/second S'));
