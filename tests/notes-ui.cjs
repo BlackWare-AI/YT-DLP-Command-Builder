@@ -625,7 +625,7 @@ async function reloadWithState(page,state,key) {
     const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
     const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
     return {value:editor.value,actual:divider.getBoundingClientRect().top,
-     expected:rect.top+borderTop+paddingTop+2*lineHeight,
+     expected:oneTrailingRow+lineHeight,
      groups:Builder.noteSeparatorGroups(editor.value)};
    });
    assert.equal(storyTerminal.value,'stories/first.story/1 V\nstories/second.story/2\n');
