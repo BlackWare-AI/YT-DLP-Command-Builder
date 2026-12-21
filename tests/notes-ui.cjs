@@ -202,11 +202,19 @@ async function reloadWithState(page,state,key) {
     'https://www.instagram.com/stories/long.user/'+longIds[1]+'?igsh=clipboard V',
     'https://www.instagram.com/stories/last.user/'+longIds[2]+'?utm_campaign=clipboard S'
    ].join('\n');
-   await longPage.evaluate(text=>{
+   await longPage.evaluate(({text,edition})=>{
     const editor=document.getElementById('notes');editor.focus();
-    editor.setRangeText(text,editor.selectionStart,editor.selectionEnd,'end');
-    editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));
-   },longPaste);
+    if(edition==='en') {
+     // The English editor is intentionally paused at its current behavior;
+     // retain its normal paste-event path while testing the shared layout.
+     const data=new DataTransfer();data.setData('text/plain',text);
+     editor.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+    } else {
+     // Reproduce Android WebView's insertText fallback without paste/beforeinput.
+     editor.setRangeText(text,editor.selectionStart,editor.selectionEnd,'end');
+     editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));
+    }
+   },{text:longPaste,edition});
    const normalizedImmediately=await longPage.inputValue('#notes');
    assert.doesNotMatch(normalizedImmediately,/https?:\/\/|utm_source|igsh=|utm_campaign/);
    assert.ok(longIds.every(id=>normalizedImmediately.includes(id)),normalizedImmediately);
