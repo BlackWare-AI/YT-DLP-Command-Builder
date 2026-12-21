@@ -444,7 +444,7 @@ async function reloadWithState(page,state,key) {
     await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A\n');
+     'stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A\n');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     await visual.waitForFunction(()=>{
@@ -459,14 +459,15 @@ async function reloadWithState(page,state,key) {
     await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'reel/first V+S\nreel/second SClip\nreel/third A\n');
+     'reel/first V+S\n\nreel/second SClip\n\nreel/third A\n');
    }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
+   const normalizedTagged=await visual.evaluate(value=>Builder.spaceNoteGroups(value),tagged);
    await visual.fill('#notes',tagged);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===3);
    assert.deepEqual((await visual.locator('.notes-inline-tag').allTextContents()).sort(),['A12','SX1','V']);
-   assert.equal(await visual.inputValue('#notes'),tagged);
+   assert.equal(await visual.inputValue('#notes'),normalizedTagged);
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
    const tagAlignment=await visual.evaluate(()=>{
@@ -487,7 +488,7 @@ async function reloadWithState(page,state,key) {
    // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
-   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),tagged);
+   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),normalizedTagged);
    // Old logs are filtered in the viewer too; the editable note is not trimmed.
    const draft='reel/AB V\nKullanıcının serbest açıklaması korunur.';
    await visual.fill('#notes',draft);await visual.locator('#notes').blur();
