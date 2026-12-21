@@ -240,7 +240,7 @@ async function reloadWithState(page,state,key) {
    assert.ok(longLayout.dividers[0]>longLayout.tags[1],JSON.stringify(longLayout));
    assert.ok(longLayout.dividers[1]>longLayout.tags[2],JSON.stringify(longLayout));
    await longContext.close();
-   const paste='https://instagram.com/stories/user.a/1?utm_source=x V\\nreel/B S\\nstories/user.c/3 V\\nreel/D V1s';
+   const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
    await page.evaluate(text=>{
     const data=new DataTransfer();data.setData('text/plain',text);
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
