@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const native = window.Android;
 const notesView=NotesUI.attach($('notes'),{onCopy:copyTaggedNoteGroup});
-let notesArchiveTimer=0, notesLogFailed=false;
+let notesArchiveTimer=0, notesLogFailed=false,notesEditorSnapshot='';
 let state, storageError = '', copying = false;
 function validState(v) {
   return v && typeof v.settings==='object' && v.settings && !Array.isArray(v.settings) &&
@@ -292,7 +292,7 @@ function preview() {
   }
 }
 function hydrate() {
-  $('links').value=state.links; $('newLink').value=state.newLink; $('notes').value=state[activeNotesField()] || '';
+  $('links').value=state.links; $('newLink').value=state.newLink; $('notes').value=state[activeNotesField()] || '';notesEditorSnapshot=$('notes').value;
   renderNotesTabs();
   $('extraCommands').value=state.settings.extraCommands || '';
   $('frameCustomTime').value=state.settings.frameCustomTime || '';
@@ -625,6 +625,7 @@ $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='
 $('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.3.0',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
+  notesEditorSnapshot=$('notes').value;
   state[activeNotesField()]=$('notes').value;
   state.notesDraftDate=localDateKey(new Date());
   noteSavePending=true;scheduleSave();clearTimeout(notesArchiveTimer);notesArchiveTimer=setTimeout(flushNotesDailyLog,700);
@@ -632,7 +633,7 @@ function saveNotes() {
 }
 function cleanNoteUrls() {
   const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanManualNotes(raw));
-  if(raw===cleaned) {notesView.render();return false;}
+  if(raw===cleaned) {notesEditorSnapshot=raw;notesView.render();return false;}
   const mapPosition=position=>{
     const lineStart=Math.max(raw.lastIndexOf('\n',position-1),raw.lastIndexOf('\r',position-1))+1;
     const lineEndRaw=raw.indexOf('\n',position),lineEnd=lineEndRaw<0?raw.length:lineEndRaw;
@@ -673,11 +674,30 @@ $('notes').addEventListener('beforeinput',e=>{
   if(/^insertFromPaste/.test(e.inputType||'')) scheduleNativeNotePasteNormalization();
   if(e.inputType==='deleteByCut' || $('notes').selectionStart!==$('notes').selectionEnd) flushNotesDailyLog();
 });
+function insertedNoteText(previous,next) {
+  let start=0;
+  while(start<previous.length && start<next.length && previous[start]===next[start]) start++;
+  let suffix=0;
+  while(suffix<previous.length-start && suffix<next.length-start &&
+      previous[previous.length-1-suffix]===next[next.length-1-suffix]) suffix++;
+  return next.slice(start,next.length-suffix);
+}
+function isPastedInstagramContent(previous,next) {
+  if(next===previous) return false;
+  const inserted=insertedNoteText(previous,next);
+  // Some Android WebView/IME clipboard paths report insertText instead of
+  // insertFromPaste and omit the paste event. Detect a complete route in the
+  // actual value difference without running the cleaner for normal keystrokes.
+  return inserted.length>=8 && Builder.parseNoteUrls(inserted,true).length>0;
+}
 $('notes').oninput=e=>{
-  const inputType=e.inputType||'';
-  // Android WebView can report clipboard insertion through paste, beforeinput,
-  // or an alternate inputType. Only pasted content gets the full-note cleanup.
-  if(noteNativePastePending || /^insertFromPaste/.test(inputType)) {
+  const inputType=e.inputType||'',editor=$('notes');
+  const previousValue=notesEditorSnapshot,currentValue=editor.value;
+  // Android WebView may report clipboard insertion as insertText and skip
+  // both the paste event and insertFromPaste inputType. Compare the value
+  // delta so pasted Instagram routes are cleaned before focus changes.
+  if(noteNativePastePending || /^insertFromPaste/.test(inputType) ||
+      (!e.isComposing && isPastedInstagramContent(previousValue,currentValue))) {
     normalizePastedNotesNow();
     return;
   }
@@ -742,7 +762,7 @@ $('notesClear').onclick=async()=>{
   const field=activeNotesField(),section=state.activeNotesTab==='reels' ? 'Reel' : 'Stories';
   if(!await askConfirm('Seçili '+section+' notları tamamen silinsin mi? Not Günlüğü ve işlem geçmişi korunur.',{title:section+' notlarını temizle',accept:'Bölümü sil',bottom:true})) return;
   if(!flushNotesDailyLog()) return;
-  const old=state[field];state[field]='';syncCombinedLinkNotes();$('notes').value='';
+  const old=state[field];state[field]='';syncCombinedLinkNotes();$('notes').value='';notesEditorSnapshot='';
   if(!save()) {state[field]=old;syncCombinedLinkNotes();$('notes').value=old;renderNotesCount(true);$('notesStatus').textContent=$('status').textContent;return;}
   renderNotesCount(true);
   $('notesStatus').textContent=section+' notları silindi · Günlük kayıtlar korundu';
