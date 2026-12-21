@@ -763,7 +763,7 @@ $('notesClear').onclick=async()=>{
   if(!await askConfirm('Seçili '+section+' notları tamamen silinsin mi? Not Günlüğü ve işlem geçmişi korunur.',{title:section+' notlarını temizle',accept:'Bölümü sil',bottom:true})) return;
   if(!flushNotesDailyLog()) return;
   const old=state[field];state[field]='';syncCombinedLinkNotes();$('notes').value='';notesEditorSnapshot='';
-  if(!save()) {state[field]=old;syncCombinedLinkNotes();$('notes').value=old;renderNotesCount(true);$('notesStatus').textContent=$('status').textContent;return;}
+  if(!save()) {state[field]=old;syncCombinedLinkNotes();$('notes').value=old;notesEditorSnapshot=old;renderNotesCount(true);$('notesStatus').textContent=$('status').textContent;return;}
   renderNotesCount(true);
   $('notesStatus').textContent=section+' notları silindi · Günlük kayıtlar korundu';
 };
