@@ -531,7 +531,7 @@ async function reloadWithState(page,state,key) {
     await orderingPage.fill('#notes','stories/first.story/1 SR');
     await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed_later VR');
     const ordered=await orderingPage.inputValue('#notes');
-    assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR$/);
+    assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR\n$/);
     await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
     assert.equal(await orderingPage.locator('.notes-section-wall').count(),1);
     assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),0);
