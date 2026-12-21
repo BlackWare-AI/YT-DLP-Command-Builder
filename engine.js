@@ -222,7 +222,7 @@
     // Keep one real empty editor row after the final tagged link group so its
     // closing divider occupies the same reserved row as every other group.
     while(result.length && !result[result.length-1].trim()) result.pop();
-    if(result.length && noteFormatTag(result[result.length-1])!==null) result.push('');
+    if(result.length && tag!==null && noteCategory(result[result.length-1])!==null) result.push('');
     return result.join('\n');
   }
   function noteSeparatorGroups(text) {
