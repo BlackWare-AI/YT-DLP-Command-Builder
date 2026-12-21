@@ -197,17 +197,17 @@ async function reloadWithState(page,state,key) {
     'https://www.instagram.com/stories/long.user/'+longId+'?utm_source=clipboard V',
     'https://www.instagram.com/stories/long.user/'+longId+'?igsh=clipboard V',
     'https://www.instagram.com/stories/last.user/'+longId+'?utm_campaign=clipboard S'
-   ].join('\\n');
+   ].join('\n');
    await longPage.evaluate(text=>{
     const editor=document.getElementById('notes');editor.focus();
     editor.setRangeText(text,editor.selectionStart,editor.selectionEnd,'end');
     editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));
    },longPaste);
    const normalizedImmediately=await longPage.inputValue('#notes');
-   assert.doesNotMatch(normalizedImmediately,/https?:\\/\\/|utm_source|igsh=|utm_campaign/);
+   assert.doesNotMatch(normalizedImmediately,/https?:\/\/|utm_source|igsh=|utm_campaign/);
    assert.equal((normalizedImmediately.match(new RegExp(longId,'g'))||[]).length,3);
-   assert.equal( (normalizedImmediately.match(/\\sV(?:\\s|$)/g)||[]).length,2);
-   assert.match(normalizedImmediately,/\\sS(?:\\s|$)/);
+   assert.equal( (normalizedImmediately.match(/\sV(?:\s|$)/g)||[]).length,2);
+   assert.match(normalizedImmediately,/\sS(?:\s|$)/);
    assert.equal(await longPage.locator('#notes').evaluate(el=>el===document.activeElement),true);
    await longPage.clock.runFor(800);
    const longLayout=await longPage.evaluate(()=>{
