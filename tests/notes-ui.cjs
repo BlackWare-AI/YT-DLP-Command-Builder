@@ -550,7 +550,7 @@ async function reloadWithState(page,state,key) {
     if(!divider) throw new Error('Expected a final visual divider for a tagged Reel note');
     const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
     const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
-    const expected=rect.top+borderTop+paddingTop+lineHeight-8;
+    const expected=rect.top+borderTop+paddingTop+lineHeight;
     return {actual:divider.getBoundingClientRect().top,expected,count:document.querySelectorAll('.notes-group-divider').length};
    },terminalText);
    assert.equal(terminalLayout.count,1);
