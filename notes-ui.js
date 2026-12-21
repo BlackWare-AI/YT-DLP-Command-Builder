@@ -103,7 +103,7 @@ window.NotesUI={attach(editor,options={}) {
       const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.
       // A real empty editor row gives the divider a full line-height slot.
-      const dividerTop=item.blankRow ? item.top : item.top-(item.wall?8:halfLine+1);
+      const dividerTop=item.blankRow ? item.top-halfLine+1 : item.top-(item.wall?8:halfLine+1);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:dividerTop+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.appendChild(count);}
