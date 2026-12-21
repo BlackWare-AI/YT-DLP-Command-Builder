@@ -483,7 +483,7 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   await splitPage.click('#notesTabReels');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n');
   await fillField(splitPage,'#notes','reel/legacyreel V\nreel/newclip V4S');
   await splitPage.click('#notesTabStories');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
