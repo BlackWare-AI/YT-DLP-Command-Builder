@@ -620,14 +620,13 @@ async function reloadWithState(page,state,key) {
    await terminalPage.fill('#notes','stories/first.story/1 V\nstories/second.story/2');
    await terminalPage.locator('#notes').blur();
    await terminalPage.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1);
-   const storyTerminal=await terminalPage.evaluate(()=>{
+   const storyTerminal=await terminalPage.evaluate(oneTrailingRow=>{
     const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider');
-    const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
-    const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
+    const lineHeight=parseFloat(getComputedStyle(editor).lineHeight);
     return {value:editor.value,actual:divider.getBoundingClientRect().top,
      expected:oneTrailingRow+lineHeight,
      groups:Builder.noteSeparatorGroups(editor.value)};
-   });
+   },oneTrailingRow);
    assert.equal(storyTerminal.value,'stories/first.story/1 V\nstories/second.story/2\n');
    assert.ok(Math.abs(storyTerminal.actual-storyTerminal.expected)<=2,JSON.stringify(storyTerminal));
    assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length-1,count:2,afterEnd:false,blankRow:true}]);
