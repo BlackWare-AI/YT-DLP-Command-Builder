@@ -3,7 +3,8 @@
 window.NotesUI={attach(editor,options={}) {
   const onCopy=options.onCopy,isEnglish=document.documentElement.lang==='en';
   const layer=document.createElement('div'),overlay=document.createElement('div');
-  layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.append(overlay);editor.after(layer);
+  layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.appendChild(overlay);editor.parentNode.insertBefore(layer,editor.nextSibling);
+  function clearOverlay(){while(overlay.firstChild)overlay.removeChild(overlay.firstChild);}
   let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='';
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
   function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;overlay.style.transform=top?'translateY(-'+top+'px)':'';}
@@ -15,7 +16,7 @@ window.NotesUI={attach(editor,options={}) {
     const style=getComputedStyle(editor);
     const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
-    measuredValue=value;measuredGeometry=geometry;overlay.replaceChildren();lastScrollTop=null;overlay.style.transform='';
+    measuredValue=value;measuredGeometry=geometry;clearOverlay();lastScrollTop=null;overlay.style.transform='';
     if(!hasRoute)return;
     const tags=Builder.noteVisualTags(value),copyGroups=Builder.noteTaggedLinkGroups(value,tags);
     if(!groups.length&&!tags.length)return;
@@ -40,22 +41,22 @@ window.NotesUI={attach(editor,options={}) {
     }
     let previous=0;const markers=[],tagMarkers=[];
     for(const operation of operations){
-      mirror.append(document.createTextNode(value.slice(previous,operation.offset)));
+      mirror.appendChild(document.createTextNode(value.slice(previous,operation.offset)));
       if(operation.kind==='tag'){
         const marker=document.createElement('span');marker.textContent=operation.text;
         Object.assign(marker.style,{font:style.font,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing});
-        mirror.append(marker);tagMarkers.push({marker,text:operation.text,start:operation.offset});previous=operation.end;
+        mirror.appendChild(marker);tagMarkers.push({marker,text:operation.text,start:operation.offset});previous=operation.end;
       }else{
-        if(operation.afterEnd&&!/[\r\n]$/.test(value))mirror.append(document.createTextNode('\n'));
-        const marker=document.createElement('span');marker.textContent='\u200b';mirror.append(marker);
+        if(operation.afterEnd&&!/[\r\n]$/.test(value))mirror.appendChild(document.createTextNode('\n'));
+        const marker=document.createElement('span');marker.textContent='\u200b';mirror.appendChild(marker);
         markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
       }
     }
-    mirror.append(document.createTextNode(value.slice(previous)));document.body.append(mirror);
+    mirror.appendChild(document.createTextNode(value.slice(previous)));document.body.appendChild(mirror);
     const mirrorRect=mirror.getBoundingClientRect();
     const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
     const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,blankRow:item.blankRow,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
-    mirror.remove();
+    mirror.parentNode.removeChild(mirror);
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     const overlayNodes=document.createDocumentFragment();
     for(const item of measuredTags){
@@ -73,7 +74,7 @@ window.NotesUI={attach(editor,options={}) {
           event.preventDefault();event.stopPropagation();
           const copied=group.urls.join('\n');
           if(onCopy) Promise.resolve(onCopy(copied,item.text,group.urls.length)).catch(()=>{});
-          else if(navigator.clipboard?.writeText) navigator.clipboard.writeText(copied).catch(()=>{});
+          else if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copied).catch(()=>{});
         });
       } else {
         chip.setAttribute('aria-hidden','true');
@@ -81,7 +82,7 @@ window.NotesUI={attach(editor,options={}) {
       const top=item.rect.top-mirrorRect.top+borderTop-1+(item.rect.height-14)/2;
       const left=item.rect.left-mirrorRect.left+borderLeft-3;
       Object.assign(chip.style,{left:left+'px',top:top+'px',width:(item.rect.width+4)+'px'});
-      overlayNodes.append(chip);
+      overlayNodes.appendChild(chip);
     }
     for(const item of measuredDividers){
       const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'')+(item.gap?' notes-tag-group-gap':'');
@@ -98,18 +99,18 @@ window.NotesUI={attach(editor,options={}) {
       dashLine.setAttribute('stroke-linecap','round');
       // Tagged-group dots are 2.5 px round marks with 7 px center-to-center spacing.
       dashLine.setAttribute('stroke-dasharray',item.wall?'1.5 3':'0 7');
-      dashSvg.append(dashLine);divider.append(dashSvg);
+      dashSvg.appendChild(dashLine);divider.appendChild(dashSvg);
       const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.
       // A real empty editor row gives the divider a full line-height slot.
       const dividerTop=item.blankRow ? item.top : item.top-(item.wall?8:halfLine+1);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:dividerTop+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
-      if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.append(count);}
+      if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.appendChild(count);}
       divider.setAttribute('aria-hidden','true');
-      overlayNodes.append(divider);
+      overlayNodes.appendChild(divider);
     }
-    overlay.replaceChildren(overlayNodes);scroll();
+    clearOverlay();overlay.appendChild(overlayNodes);scroll();
   }
   function render(){
     if(renderTimer)clearTimeout(renderTimer);
@@ -119,7 +120,7 @@ window.NotesUI={attach(editor,options={}) {
     if(renderTimer)clearTimeout(renderTimer);renderTimer=0;
     if(frame)cancelAnimationFrame(frame);frame=0;
     measuredValue=null;measuredGeometry='';
-    overlay.replaceChildren();lastScrollTop=null;overlay.style.transform='';
+    clearOverlay();lastScrollTop=null;overlay.style.transform='';
     measure();
   }
   editor.addEventListener('scroll',scroll,{passive:true});

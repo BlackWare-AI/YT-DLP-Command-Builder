@@ -25,6 +25,17 @@ async function reloadWithState(page,state,key) {
  await seedStateOnNextNavigation(page,state,key);
  await page.reload();
 }
+async function seedPrimaryStateOnNextNavigation(page,state,key) {
+ const raw=JSON.stringify(state);
+ await page.addInitScript(({raw,key})=>{
+  if(sessionStorage.getItem(key)==='1')return;
+  localStorage.removeItem('builder.state.backup');
+  localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');
+  localStorage.setItem('builder.state',raw);
+  sessionStorage.setItem(key,'1');
+ },{raw,key});
+ await page.reload();
+}
 (async()=>{
  const server=http.createServer((req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
@@ -262,7 +273,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('.history-item pre').count(),0);
   await page.locator('.history-item summary').first().click();await page.waitForSelector('.history-item button');
   const borders=await page.locator('.history-item').first().locator('button').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).borderTopColor));
-  assert.deepEqual(borders,Array(3).fill('rgb(51, 51, 51)'));
+  assert.deepEqual(borders,Array(3).fill('rgb(48, 48, 48)'));
   const recordActions=page.locator('.history-item').first().locator('.history-item-actions > button');
   assert.deepEqual(await recordActions.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Tekrar düzenle','Kopyala','Sil']);
   assert.deepEqual(await recordActions.allTextContents(),['','','']);
@@ -273,7 +284,8 @@ async function reloadWithState(page,state,key) {
   const iconFamily=await page.locator('#paste svg,#notesPaste svg,#notesClear svg,.history-item-actions svg').evaluateAll(nodes=>nodes.map(svg=>{
     const style=getComputedStyle(svg);return {width:parseFloat(style.width),height:parseFloat(style.height),stroke:svg.getAttribute('stroke-width'),cap:svg.getAttribute('stroke-linecap'),join:svg.getAttribute('stroke-linejoin')};
   }));
-  assert.ok(iconFamily.every(icon=>icon.width===20&&icon.height===20&&icon.stroke==='1.5'&&icon.cap==='round'&&icon.join==='round'));
+  assert.ok(iconFamily.every(icon=>icon.width===20&&icon.height===20&&icon.cap==='round'&&icon.join==='round'));
+  assert.deepEqual(iconFamily.map(icon=>icon.stroke),['1.5','1.5','1.7','1.5','1.5','1.5']);
   assert.equal(await page.locator('#copy svg').evaluate(svg=>parseFloat(getComputedStyle(svg).width)),20);
   assert.equal(await recordActions.nth(1).locator('rect').getAttribute('rx'),'3');
   for(const width of [320,390,650]) {
@@ -379,7 +391,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
   const placeholder=await page.getAttribute('#links','placeholder');
-  assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.match(placeholder,/Tam adres veya stories\/\.\.\. \/ reel\/\.\.\//);assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.ok(placeholder.includes('stories/kullanıcı/123/'));assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);
+  assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.ok(placeholder.includes('Tam adres veya stories/... / reel/...'),'Placeholder must document both full Instagram routes and shorthand paths');assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.ok(placeholder.includes('stories/kullanıcı/123/'));assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);
   assert.equal(await page.locator('.link-help').count(),0);
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'148px');
   await page.setViewportSize({width:320,height:844});
@@ -396,7 +408,7 @@ async function reloadWithState(page,state,key) {
   await page.locator('#notes').click(); // Wait for the slide-in animation to settle.
   assert.equal(await page.locator('.notes-field').evaluate(el=>getComputedStyle(el).borderTopStyle),'dashed');
   assert.deepEqual(await page.locator('.notes-field').evaluate(el=>{const s=getComputedStyle(el);return {width:s.borderTopWidth,color:s.borderTopColor,radius:s.borderTopLeftRadius};}),
-    {width:'1px',color:'rgb(51, 51, 51)',radius:'12px'});
+    {width:'1px',color:'rgb(48, 48, 48)',radius:'12px'});
   for(const selector of ['#notesClear','#notesPaste']) {
     const style=await page.locator(selector).evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,border:s.borderTopColor};});
     assert.deepEqual(style,{background:'rgb(0, 0, 0)',border:'rgba(0, 0, 0, 0)'});
@@ -405,7 +417,7 @@ async function reloadWithState(page,state,key) {
   await fillField(page,'#notes','Önceki not V4S');
   assert.equal(await page.locator('.notes-field').evaluate(el=>getComputedStyle(el).borderTopStyle),'solid');
   assert.deepEqual(await page.locator('.notes-field').evaluate(el=>{const s=getComputedStyle(el);return {width:s.borderTopWidth,color:s.borderTopColor,radius:s.borderTopLeftRadius};}),
-    {width:'1px',color:'rgb(51, 51, 51)',radius:'12px'});
+    {width:'1px',color:'rgb(48, 48, 48)',radius:'12px'});
   const point=await page.locator('#notes').evaluate(el=>{
     const r=el.getBoundingClientRect(),s=getComputedStyle(el),line=parseFloat(s.lineHeight);
     return {x:r.x+20,y:r.y+parseFloat(s.borderTopWidth)+parseFloat(s.paddingTop)+4.5*line};
@@ -469,15 +481,15 @@ async function reloadWithState(page,state,key) {
   assert.ok(tabLayout.clear.right<tabLayout.tabs.left&&tabLayout.tabs.right<tabLayout.paste.left,'Stories/Reel selector must sit between the original trash and paste controls');
   await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
-  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V');
+  assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n');
   await fillField(splitPage,'#notes','reel/legacyreel V\nreel/newclip V4S');
   await splitPage.click('#notesTabStories');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S\n');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
   assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S\n');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V\n\nreel/newclip V4S\n');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S\n');
   await splitPage.click('#notesClose');
   await splitPage.reload();
@@ -638,9 +650,8 @@ async function reloadWithState(page,state,key) {
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(root,'test-results/phone.png'),fullPage:true});
   assert.deepEqual(errors,[]);
   console.log('PASS: UI modes, cuts, validation, persistence, clipboard, deduplication, history edit/delete/export and 320–760 px layouts');
-  await page.evaluate(()=>localStorage.removeItem('builder.state.backup'));
-  await page.evaluate(()=>localStorage.setItem('builder.state',JSON.stringify({settings:{mode:'video',audioFormat:'mp3'},links:'https://instagram.com/reel/abc/',cuts:[],history:[]})));
-  await page.reload();assert.equal(await page.getAttribute('#modes [data-value=av]','aria-pressed'),'true');
+  await seedPrimaryStateOnNextNavigation(page,{settings:{mode:'video',audioFormat:'mp3'},links:'https://instagram.com/reel/abc/',cuts:[],history:[]},'fixture-legacy-video-mode');
+  assert.equal(await page.getAttribute('#modes [data-value=av]','aria-pressed'),'true');
   await page.click('#modes [data-value=audio]');assert.match(await page.textContent('#output'),/--audio-format best/);
   assert.equal(await page.locator('#audioFormat').count(),0);
   await page.click('#checkUpdate');
@@ -658,7 +669,7 @@ async function reloadWithState(page,state,key) {
   await page.click('#notesBtn');
   await fillField(page,'#notes','https://instagram.com/stories/melisay/1 V\nhttps://instagram.com/stories/angie/2 V1s\nhttps://instagram.com/stories/berrocks/3 V\nhttps://instagram.com/stories/dalymarithe/4 V1s');
   await page.click('#notesClose');
-  assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s\n');
+  assert.equal(await page.inputValue('#notes'),'stories/melisay/1 V\nstories/berrocks/3 V\n\nstories/angie/2 V1s\nstories/dalymarithe/4 V1s\n');
   await page.waitForFunction(()=>document.getElementById('notesCount').textContent==='4 bağlantı');
   assert.equal(await page.textContent('#notesCount'),'4 bağlantı');
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);

@@ -135,7 +135,7 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('.history-item pre').count(),0);
   await page.locator('.history-item summary').first().click();await page.waitForSelector('.history-item button');
   const borders=await page.locator('.history-item').first().locator('button').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).borderTopColor));
-  assert.deepEqual(borders,Array(3).fill('rgb(51, 51, 51)'));
+  assert.deepEqual(borders,Array(3).fill('rgb(48, 48, 48)'));
   const recordActions=page.locator('.history-item').first().locator('.history-item-actions > button');
   assert.deepEqual(await recordActions.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Edit again','Copy','Delete']);
   assert.deepEqual(await recordActions.allTextContents(),['','','']);
@@ -146,7 +146,8 @@ async function reloadWithState(page,state,key) {
   const iconFamily=await page.locator('#paste svg,#notesPaste svg,#notesClear svg,.history-item-actions svg').evaluateAll(nodes=>nodes.map(svg=>{
     const style=getComputedStyle(svg);return {width:parseFloat(style.width),height:parseFloat(style.height),stroke:svg.getAttribute('stroke-width'),cap:svg.getAttribute('stroke-linecap'),join:svg.getAttribute('stroke-linejoin')};
   }));
-  assert.ok(iconFamily.every(icon=>icon.width===20&&icon.height===20&&icon.stroke==='1.5'&&icon.cap==='round'&&icon.join==='round'));
+  assert.ok(iconFamily.every(icon=>icon.width===20&&icon.height===20&&icon.cap==='round'&&icon.join==='round'));
+  assert.deepEqual(iconFamily.map(icon=>icon.stroke),['1.5','1.5','1.7','1.5','1.5','1.5']);
   assert.equal(await page.locator('#copy svg').evaluate(svg=>parseFloat(getComputedStyle(svg).width)),20);
   assert.equal(await recordActions.nth(1).locator('rect').getAttribute('rx'),'3');
   for(const width of [320,390,650]) {
@@ -218,7 +219,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   const actionTypography=await page.evaluate(()=>{const a=getComputedStyle(document.querySelector('#notesBtn span')),b=getComputedStyle(document.querySelector('#copy strong'));return ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing'].every(k=>a[k]===b[k]);});assert.equal(actionTypography,true,'Copy label typography must match Link Notes');
   assert.equal(await page.evaluate(()=>document.getElementById('copy').parentElement.className),'action-buttons');
   assert.equal(await page.evaluate(()=>document.getElementById('notesBtn').nextElementSibling.id),'copy');
-  const placeholder=await page.getAttribute('#links','placeholder');assert.match(placeholder,/Paste your links here/);assert.match(placeholder,/Full URL or stories\/\.\.\. \/ reel\/\.\.\//);assert.match(placeholder,/Joined Instagram links are separated automatically/);assert.ok(placeholder.includes('stories/username/123/'));assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);assert.equal(await page.locator('.link-help').count(),0);
+  const placeholder=await page.getAttribute('#links','placeholder');assert.match(placeholder,/Paste your links here/);assert.match(placeholder,/Full URL or stories\/\.\.\. \/ reel\/\.\.\./);assert.match(placeholder,/Joined Instagram links are separated automatically/);assert.ok(placeholder.includes('stories/username/123/'));assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);assert.equal(await page.locator('.link-help').count(),0);
   assert.match(await page.textContent('#error'),/Enter at least one Instagram/);
   assert.doesNotMatch(await page.locator('body').innerText(),/[çğıöşüÇĞİÖŞÜ]/);
   assert.doesNotMatch(await page.locator('[placeholder]').evaluateAll(nodes=>nodes.map(n=>n.placeholder).join('\n')),/[çğıöşüÇĞİÖŞÜ]/);

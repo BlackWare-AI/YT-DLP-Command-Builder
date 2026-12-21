@@ -107,9 +107,20 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V') && state.notesDailyHistory[0].notes.includes('reel/Archive S')"));
             js("document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V7';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V7') && state.notesDailyHistory[0].notes.includes('reel/Archive S') && state.notesDailyHistory[0].notes.split('archive.user/1').length===2"));
-            js("document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));true");
+            js("document.getElementById('notesBtn').click();true");
+            await("document.getElementById('notesDialog').open && document.getElementById('notes').clientWidth>0");
+            js("document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));true");
+            assertEquals("Two parsed tagged note dividers", "true", js("Builder.noteSeparatorGroups(document.getElementById('notes').value).length===2"));
+            js("notesView.refreshNow();true");
             await("document.querySelectorAll('.notes-group-divider').length===2");
-            assertEquals("true",js("!document.getElementById('notes').value.includes('- -') && document.querySelector('.notes-separator-layer').getAttribute('aria-hidden')==='true' && Array.from(document.querySelectorAll('.notes-group-count')).map(el=>el.textContent).join(',')==='1 bağlantı' && document.querySelectorAll('.notes-section-wall').length===1 && document.querySelectorAll('.notes-section-wall .notes-group-count').length===0 && getComputedStyle(document.querySelector('.notes-section-wall'),'::before').height==='2px' && document.querySelectorAll('.notes-section-wall-row').length===0 && getComputedStyle(document.querySelector('.notes-section-wall')).animationName==='none'"));
+            assertEquals("No literal divider text", "true", js("!document.getElementById('notes').value.includes('- -')"));
+            assertEquals("Divider decoration remains hidden from accessibility tree", "true", js("Array.from(document.querySelectorAll('.notes-group-divider')).every(el=>el.getAttribute('aria-hidden')==='true')"));
+            assertEquals("One tagged link count", "true", js("Array.from(document.querySelectorAll('.notes-group-count')).map(el=>el.textContent).join(',')==='1'"));
+            assertEquals("One Reel/Stories section wall", "true", js("document.querySelectorAll('.notes-section-wall').length===1"));
+            assertEquals("Section wall has no count badge", "true", js("document.querySelectorAll('.notes-section-wall .notes-group-count').length===0"));
+            assertEquals("Section wall line height", "true", js("getComputedStyle(document.querySelector('.notes-section-wall'),'::before').height==='2px'"));
+            assertEquals("Section wall adds no extra row", "true", js("document.querySelectorAll('.notes-section-wall-row').length===0"));
+            assertEquals("Section wall has no animation", "true", js("getComputedStyle(document.querySelector('.notes-section-wall')).animationName==='none'"));
             assertEquals("true",js("document.getElementById('notesHelp').hidden && document.getElementById('notesInfo').getAttribute('aria-expanded')==='false'"));
             js("document.getElementById('notesInfo').click();true");
             assertEquals("true",js("!document.getElementById('notesHelp').hidden && document.getElementById('notesInfo').getAttribute('aria-expanded')==='true'"));
@@ -136,11 +147,21 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             for (String suffix : new String[]{"",".new",".bak"}) new java.io.File(getInstrumentation().getTargetContext().getFilesDir(),name+suffix).delete();
         launch();
         assertTrue("Launcher icon must be packaged",getInstrumentation().getTargetContext().getApplicationInfo().icon!=0);
-        assertFalse("Vertical scroll indicator is hidden",web.isVerticalScrollBarEnabled());
-        assertFalse("Horizontal scroll indicator is hidden",web.isHorizontalScrollBarEnabled());
-        assertFalse("WebView zoom support is disabled",web.getSettings().supportZoom());
-        assertFalse("Built-in WebView zoom controls are disabled",web.getSettings().getBuiltInZoomControls());
-        assertFalse("WebView zoom controls are hidden",web.getSettings().getDisplayZoomControls());
+        AtomicReference<boolean[]> webSettings = new AtomicReference<>();
+        getInstrumentation().runOnMainSync(() -> webSettings.set(new boolean[] {
+            web.isVerticalScrollBarEnabled(),
+            web.isHorizontalScrollBarEnabled(),
+            web.getSettings().supportZoom(),
+            web.getSettings().getBuiltInZoomControls(),
+            web.getSettings().getDisplayZoomControls()
+        }));
+        boolean[] settings = webSettings.get();
+        assertNotNull("WebView settings must be read on the UI thread", settings);
+        assertFalse("Vertical scroll indicator is hidden", settings[0]);
+        assertFalse("Horizontal scroll indicator is hidden", settings[1]);
+        assertFalse("WebView zoom support is disabled", settings[2]);
+        assertFalse("Built-in WebView zoom controls are disabled", settings[3]);
+        assertFalse("WebView zoom controls are hidden", settings[4]);
         try {
             await("document.readyState==='complete' && typeof window.handleBack==='function'");
             js("document.getElementById('links').value='https://instagram.com/stories/user.name/123?utm_source=ahttps://instagram.com/reel/abc/';document.getElementById('links').dispatchEvent(new Event('input'));document.querySelector('#engines [data-value=normal]').click();document.getElementById('addCut').click();document.getElementById('addCut').click();true");

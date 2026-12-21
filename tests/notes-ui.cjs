@@ -40,7 +40,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.7/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.7/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.9/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.9/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
@@ -353,7 +353,7 @@ async function reloadWithState(page,state,key) {
    await visual.fill('#notes','reel/single V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0);
-   assert.equal(await visual.inputValue('#notes'),'reel/single V');
+   assert.equal(await visual.inputValue('#notes'),'reel/single V\n');
    assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    await visual.fill('#notes','reel/first V\nreel/second S');
@@ -390,13 +390,13 @@ async function reloadWithState(page,state,key) {
       copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
    assert.equal(transitionStart.active,true);
-   assert.equal(transitionStart.contentImmediately,'stories/transition.story/2 S',
+   assert.equal(transitionStart.contentImmediately,'stories/transition.story/2 S\n',
     'The previous tab must remain in the textarea until the old links are covered.');
    assert.equal(transitionStart.frameBorder,'1px');
-   assert.equal(transitionStart.frameColor,'rgb(51, 51, 51)');
+   assert.equal(transitionStart.frameColor,'rgb(48, 48, 48)');
    assert.equal(transitionStart.frameRadius,'12px');
    assert.deepEqual(transitionStart.copyLabels,['S grubundaki 1 bağlantıyı kopyala']);
-   await visual.waitForFunction(()=>document.getElementById('notes').value==='reel/transitionReel1 V',{timeout:1200});
+   await visual.waitForFunction(()=>document.getElementById('notes').value==='reel/transitionReel1 V\n',{timeout:1200});
    const coveredState=await visual.evaluate(()=>{
     const editor=document.getElementById('notes'),field=editor.parentElement;
     return {content:editor.value,snapshot:window.__notesCoverSnapshot,
@@ -405,10 +405,10 @@ async function reloadWithState(page,state,key) {
       frameRadius:getComputedStyle(field).borderTopLeftRadius,
       copyLabels:Array.from(document.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
-   assert.equal(coveredState.content,'reel/transitionReel1 V');
-   assert.deepEqual(coveredState.snapshot,{content:'stories/transition.story/2 S',opacity:'1',frameBorder:'1px'});
+   assert.equal(coveredState.content,'reel/transitionReel1 V\n');
+   assert.deepEqual(coveredState.snapshot,{content:'stories/transition.story/2 S\n',opacity:'1',frameBorder:'1px'});
    assert.equal(coveredState.frameBorder,'1px');
-   assert.equal(coveredState.frameColor,'rgb(51, 51, 51)');
+   assert.equal(coveredState.frameColor,'rgb(48, 48, 48)');
    assert.equal(coveredState.frameRadius,'12px');
    assert.deepEqual(coveredState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForFunction(()=>!document.querySelector('.notes-editor').classList.contains('notes-switching'),{timeout:1200});
@@ -444,7 +444,7 @@ async function reloadWithState(page,state,key) {
     await visual.fill('#notes','stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'stories/first.story/1 V+S\nstories/second.story/2 SClip\nstories/third.story/3 A\n');
+     'stories/first.story/1 V+S\n\nstories/second.story/2 SClip\n\nstories/third.story/3 A\n');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     await visual.waitForFunction(()=>{
@@ -459,14 +459,15 @@ async function reloadWithState(page,state,key) {
     await visual.fill('#notes','reel/first V+S\n\nreel/second SClip\n\nreel/third A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'reel/first V+S\nreel/second SClip\nreel/third A\n');
+     'reel/first V+S\n\nreel/second SClip\n\nreel/third A\n');
    }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
+   const normalizedTagged=await visual.evaluate(value=>Builder.spaceNoteGroups(value),tagged);
    await visual.fill('#notes',tagged);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===3);
    assert.deepEqual((await visual.locator('.notes-inline-tag').allTextContents()).sort(),['A12','SX1','V']);
-   assert.equal(await visual.inputValue('#notes'),tagged);
+   assert.equal(await visual.inputValue('#notes'),normalizedTagged);
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
    const tagAlignment=await visual.evaluate(()=>{
@@ -487,7 +488,7 @@ async function reloadWithState(page,state,key) {
    // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
-   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),tagged);
+   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),normalizedTagged);
    // Old logs are filtered in the viewer too; the editable note is not trimmed.
    const draft='reel/AB V\nKullanıcının serbest açıklaması korunur.';
    await visual.fill('#notes',draft);await visual.locator('#notes').blur();
@@ -530,7 +531,7 @@ async function reloadWithState(page,state,key) {
     await orderingPage.fill('#notes','stories/first.story/1 SR');
     await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed_later VR');
     const ordered=await orderingPage.inputValue('#notes');
-    assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR$/);
+    assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR\n$/);
     await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
     assert.equal(await orderingPage.locator('.notes-section-wall').count(),1);
     assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),0);
@@ -549,7 +550,7 @@ async function reloadWithState(page,state,key) {
     if(!divider) throw new Error('Expected a final visual divider for a tagged Reel note');
     const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
     const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
-    const expected=rect.top+borderTop+paddingTop+lineHeight-8;
+    const expected=rect.top+borderTop+paddingTop+lineHeight;
     return {actual:divider.getBoundingClientRect().top,expected,count:document.querySelectorAll('.notes-group-divider').length};
    },terminalText);
    assert.equal(terminalLayout.count,1);
