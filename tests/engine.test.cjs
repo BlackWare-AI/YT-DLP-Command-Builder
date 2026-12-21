@@ -481,7 +481,7 @@ test('format dividers use reserved blank rows while section walls keep their own
  assert.equal(storyTerminal,'stories/first.story/1 V\nstories/second.story/2\n',
   'The final Story link inherits its group tag and needs a real closing divider row');
  assert.deepEqual(B.noteSeparatorGroups(storyTerminal),[{offset:storyTerminal.length,count:2,afterEnd:false,blankRow:true}]);
- const reelTerminal=B.spaceNoteGroups('reel/first.reel/1 V\nreel/secondreel S');
+ const reelTerminal=B.spaceNoteGroups('reel/first.reel/1 V\nreel/secondreel V');
  assert.equal(reelTerminal,'reel/first.reel/1 V\nreel/secondreel S\n');
  assert.deepEqual(B.noteSeparatorGroups(reelTerminal),[{offset:reelTerminal.length,count:2,afterEnd:false,blankRow:true}]);
  const separated=B.noteSeparatorGroups('reel/first V\n\nreel/second S');
