@@ -390,7 +390,7 @@ async function reloadWithState(page,state,key) {
       copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
    assert.equal(transitionStart.active,true);
-   assert.equal(transitionStart.contentImmediately,'stories/transition.story/2 S',
+   assert.equal(transitionStart.contentImmediately,'stories/transition.story/2 S\n',
     'The previous tab must remain in the textarea until the old links are covered.');
    assert.equal(transitionStart.frameBorder,'1px');
    assert.equal(transitionStart.frameColor,'rgb(48, 48, 48)');
