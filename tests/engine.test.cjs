@@ -480,10 +480,10 @@ test('format dividers use reserved blank rows while section walls keep their own
  const storyTerminal=B.spaceNoteGroups('stories/first.story/1 V\nstories/second.story/2');
  assert.equal(storyTerminal,'stories/first.story/1 V\nstories/second.story/2\n',
   'The final Story link inherits its group tag and needs a real closing divider row');
- assert.deepEqual(B.noteSeparatorGroups(storyTerminal),[{offset:storyTerminal.length,count:2,afterEnd:false,blankRow:true}]);
+ assert.deepEqual(B.noteSeparatorGroups(storyTerminal),[{offset:storyTerminal.length,count:2,afterEnd:false,section:'stories',blankRow:true}]);
  const reelTerminal=B.spaceNoteGroups('reel/firstreel V\nreel/secondreel V');
  assert.equal(reelTerminal,'reel/firstreel V\nreel/secondreel V\n');
- assert.deepEqual(B.noteSeparatorGroups(reelTerminal),[{offset:reelTerminal.length,count:2,afterEnd:false,blankRow:true}]);
+ assert.deepEqual(B.noteSeparatorGroups(reelTerminal),[{offset:reelTerminal.length,count:2,afterEnd:false,section:'reels',blankRow:true}]);
  const separated=B.noteSeparatorGroups('reel/first V\n\nreel/second S');
  assert.equal(separated[0].blankRow,true);
  const section=B.noteSeparatorGroups(B.spaceNoteGroups('reel/first V\nstories/second S'));
@@ -494,7 +494,7 @@ test('the final tagged notes group reserves an empty row for its closing divider
  const value='stories/end/1 V\nreel/end2 V';
  const spaced=B.spaceNoteGroups(value);
  assert.equal(spaced,value+'\n');
- assert.deepEqual(B.noteSeparatorGroups(spaced),[{offset:spaced.length,count:2,afterEnd:false,blankRow:true}]);
+ assert.deepEqual(B.noteSeparatorGroups(spaced),[{offset:spaced.length,count:2,afterEnd:false,section:'stories',blankRow:true}]);
  assert.equal(B.spaceNoteGroups(spaced),spaced);
 });
 test('visual tag ranges highlight only short A/S/V labels immediately after valid Instagram links',()=>{
