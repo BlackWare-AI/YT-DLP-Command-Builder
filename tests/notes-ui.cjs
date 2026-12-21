@@ -230,7 +230,7 @@ async function reloadWithState(page,state,key) {
       paddingTop:parseFloat(style.paddingTop),editorTop:rect.top,tags,dividers,
       copyGroups:[...document.querySelectorAll('.notes-group-count')].map(el=>el.textContent)};
    });
-   assert.equal(longLayout.wordBreak,'break-all',JSON.stringify(longLayout));
+   assert.equal(longLayout.wordBreak,'normal',JSON.stringify(longLayout));
    assert.equal(longLayout.overflowWrap,'anywhere',JSON.stringify(longLayout));
    assert.equal(longLayout.tags.length,3,JSON.stringify(longLayout));
    assert.deepEqual(longLayout.copyGroups,['2','1']);
