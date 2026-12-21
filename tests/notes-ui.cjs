@@ -192,11 +192,15 @@ async function reloadWithState(page,state,key) {
    const longPage=await longContext.newPage();
    await longPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
    await longPage.goto(url);await longPage.click('#notesBtn');
-   const longId='4056526678857728912345678901234567890123456789012345';
+   const longIds=[
+    '4056526678857728912345678901234567890123456789012345',
+    '5056526678857728912345678901234567890123456789012345',
+    '6056526678857728912345678901234567890123456789012345'
+   ];
    const longPaste=[
-    'https://www.instagram.com/stories/long.user/'+longId+'?utm_source=clipboard V',
-    'https://www.instagram.com/stories/long.user/'+longId+'?igsh=clipboard V',
-    'https://www.instagram.com/stories/last.user/'+longId+'?utm_campaign=clipboard S'
+    'https://www.instagram.com/stories/long.user/'+longIds[0]+'?utm_source=clipboard V',
+    'https://www.instagram.com/stories/long.user/'+longIds[1]+'?igsh=clipboard V',
+    'https://www.instagram.com/stories/last.user/'+longIds[2]+'?utm_campaign=clipboard S'
    ].join('\n');
    await longPage.evaluate(text=>{
     const editor=document.getElementById('notes');editor.focus();
@@ -205,7 +209,7 @@ async function reloadWithState(page,state,key) {
    },longPaste);
    const normalizedImmediately=await longPage.inputValue('#notes');
    assert.doesNotMatch(normalizedImmediately,/https?:\/\/|utm_source|igsh=|utm_campaign/);
-   assert.equal((normalizedImmediately.match(new RegExp(longId,'g'))||[]).length,3);
+   assert.ok(longIds.every(id=>normalizedImmediately.includes(id)),normalizedImmediately);
    assert.equal( (normalizedImmediately.match(/\sV(?:\s|$)/g)||[]).length,2);
    assert.match(normalizedImmediately,/\sS(?:\s|$)/);
    assert.equal(await longPage.locator('#notes').evaluate(el=>el===document.activeElement),true);
