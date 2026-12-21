@@ -353,7 +353,7 @@ async function reloadWithState(page,state,key) {
    await visual.fill('#notes','reel/single V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0);
-   assert.equal(await visual.inputValue('#notes'),'reel/single V\\n');
+   assert.equal(await visual.inputValue('#notes'),'reel/single V\n');
    assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    await visual.fill('#notes','reel/first V\nreel/second S');
