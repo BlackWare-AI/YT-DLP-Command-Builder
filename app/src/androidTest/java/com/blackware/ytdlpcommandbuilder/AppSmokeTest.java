@@ -110,7 +110,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             js("document.getElementById('notesBtn').click();true");
             await("document.getElementById('notesDialog').open && document.getElementById('notes').clientWidth>0");
             js("document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));true");
-            assertEquals("Two parsed tagged note dividers", "\\"2\\"", js("String(Builder.noteSeparatorGroups(document.getElementById('notes').value).length)"));
+            assertEquals("Two parsed tagged note dividers", "true", js("Builder.noteSeparatorGroups(document.getElementById('notes').value).length===2"));
             js("notesView.refreshNow();true");
             await("document.querySelectorAll('.notes-group-divider').length===2");
             assertEquals("No literal divider text", "true", js("!document.getElementById('notes').value.includes('- -')"));
