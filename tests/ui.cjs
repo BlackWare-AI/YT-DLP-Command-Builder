@@ -481,15 +481,15 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.ok(tabLayout.clear.right<tabLayout.tabs.left&&tabLayout.tabs.right<tabLayout.paste.left,'Stories/Reel selector must sit between the original trash and paste controls');
   await fillField(splitPage,'#notes','stories/legacy.story/123 V1s\nV1s\nstories/new.story/456 S');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
   assert.equal(await splitPage.getAttribute('#notesTabReels','aria-selected'),'true');
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V');
   await fillField(splitPage,'#notes','reel/legacyreel V\nreel/newclip V4S');
   await splitPage.click('#notesTabStories');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && document.getElementById('notes').value==='stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S\n');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
   assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S\n');
   await splitPage.click('#notesTabReels');
-  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='reel/legacyreel V\n\nreel/newclip V4S\n');
+  await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S\n');
   await splitPage.click('#notesClose');
   await splitPage.reload();
