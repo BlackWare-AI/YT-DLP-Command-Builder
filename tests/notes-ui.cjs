@@ -630,7 +630,7 @@ async function reloadWithState(page,state,key) {
    },oneTrailingRow);
    assert.equal(storyTerminal.value,'stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210\n');
    assert.ok(Math.abs(storyTerminal.actual-storyTerminal.expected)<=2,JSON.stringify(storyTerminal));
-   assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length-1,count:2,afterEnd:false,blankRow:true}]);
+   assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length,count:2,afterEnd:false,blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
    await terminalContext.close();
    assert.deepEqual(errors,[]);await context.close();
