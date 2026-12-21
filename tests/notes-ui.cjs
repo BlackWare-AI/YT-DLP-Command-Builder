@@ -393,7 +393,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(transitionStart.contentImmediately,'stories/transition.story/2 S',
     'The previous tab must remain in the textarea until the old links are covered.');
    assert.equal(transitionStart.frameBorder,'1px');
-   assert.equal(transitionStart.frameColor,'rgb(51, 51, 51)');
+   assert.equal(transitionStart.frameColor,'rgb(48, 48, 48)');
    assert.equal(transitionStart.frameRadius,'12px');
    assert.deepEqual(transitionStart.copyLabels,['S grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForFunction(()=>document.getElementById('notes').value==='reel/transitionReel1 V',{timeout:1200});
@@ -408,7 +408,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(coveredState.content,'reel/transitionReel1 V');
    assert.deepEqual(coveredState.snapshot,{content:'stories/transition.story/2 S',opacity:'1',frameBorder:'1px'});
    assert.equal(coveredState.frameBorder,'1px');
-   assert.equal(coveredState.frameColor,'rgb(51, 51, 51)');
+   assert.equal(coveredState.frameColor,'rgb(48, 48, 48)');
    assert.equal(coveredState.frameRadius,'12px');
    assert.deepEqual(coveredState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    await visual.waitForFunction(()=>!document.querySelector('.notes-editor').classList.contains('notes-switching'),{timeout:1200});
