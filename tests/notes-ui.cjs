@@ -396,7 +396,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(transitionStart.frameColor,'rgb(48, 48, 48)');
    assert.equal(transitionStart.frameRadius,'12px');
    assert.deepEqual(transitionStart.copyLabels,['S grubundaki 1 bağlantıyı kopyala']);
-   await visual.waitForFunction(()=>document.getElementById('notes').value==='reel/transitionReel1 V',{timeout:1200});
+   await visual.waitForFunction(()=>document.getElementById('notes').value==='reel/transitionReel1 V\n',{timeout:1200});
    const coveredState=await visual.evaluate(()=>{
     const editor=document.getElementById('notes'),field=editor.parentElement;
     return {content:editor.value,snapshot:window.__notesCoverSnapshot,
@@ -405,8 +405,8 @@ async function reloadWithState(page,state,key) {
       frameRadius:getComputedStyle(field).borderTopLeftRadius,
       copyLabels:Array.from(document.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
-   assert.equal(coveredState.content,'reel/transitionReel1 V');
-   assert.deepEqual(coveredState.snapshot,{content:'stories/transition.story/2 S',opacity:'1',frameBorder:'1px'});
+   assert.equal(coveredState.content,'reel/transitionReel1 V\n');
+   assert.deepEqual(coveredState.snapshot,{content:'stories/transition.story/2 S\n',opacity:'1',frameBorder:'1px'});
    assert.equal(coveredState.frameBorder,'1px');
    assert.equal(coveredState.frameColor,'rgb(48, 48, 48)');
    assert.equal(coveredState.frameRadius,'12px');
