@@ -10,7 +10,6 @@ on:
       - 'engine.js'
       - 'styles.css'
       - 'notes-ui.js'
-      - 'editions/en/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
 permissions:
@@ -70,12 +69,10 @@ jobs:
           sudo apt-get install -y ffmpeg
       - name: Verify generated media commands with real yt-dlp and FFmpeg
         run: python tests/media_integration.py
-      - name: Build minified release
+      - name: Build Turkish minified release
         run: |
           gradle :app:assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release-unsigned.apk unsigned-tr.apk
-          gradle :app:assembleRelease -PappLanguage=en --no-daemon
-          cp app/build/outputs/apk/release/app-release-unsigned.apk unsigned-en.apk
       - name: Sign release APK
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
@@ -87,14 +84,11 @@ jobs:
           set -euo pipefail
           test -n "$SIGNING_KEYSTORE_BASE64" || { echo "::error::Signing secrets required. No debug APK will be published."; exit 1; }
           echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > release.jks
-          for edition in tr en; do
-            suffix=""; if [ "$edition" = en ]; then suffix="-EN"; fi
-            apk="YT-DLP-Command-Builder-v${RELEASE_VERSION}${suffix}.apk"
-            ${ANDROID_HOME}/build-tools/35.0.0/zipalign -f -p 4 "unsigned-${edition}.apk" aligned.apk
-            ${ANDROID_HOME}/build-tools/35.0.0/apksigner sign --ks release.jks --ks-pass env:SIGNING_STORE_PASSWORD --ks-key-alias "$SIGNING_KEY_ALIAS" --key-pass env:SIGNING_KEY_PASSWORD --out "$apk" aligned.apk
-            ${ANDROID_HOME}/build-tools/35.0.0/apksigner verify --verbose "$apk"
-          done
-          rm -f release.jks aligned.apk unsigned-tr.apk unsigned-en.apk
+          apk="YT-DLP-Command-Builder-v${RELEASE_VERSION}.apk"
+          ${ANDROID_HOME}/build-tools/35.0.0/zipalign -f -p 4 unsigned-tr.apk aligned.apk
+          ${ANDROID_HOME}/build-tools/35.0.0/apksigner sign --ks release.jks --ks-pass env:SIGNING_STORE_PASSWORD --ks-key-alias "$SIGNING_KEY_ALIAS" --key-pass env:SIGNING_KEY_PASSWORD --out "$apk" aligned.apk
+          ${ANDROID_HOME}/build-tools/35.0.0/apksigner verify --verbose "$apk"
+          rm -f release.jks aligned.apk unsigned-tr.apk
       - name: Enable KVM for signed APK launch check
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -111,7 +105,6 @@ jobs:
           disable-animations: true
           script: |
             bash tests/release-smoke.sh
-            APP_EDITION=en bash tests/release-smoke.sh
       - name: Keep signed APK and launch evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -119,9 +112,9 @@ jobs:
           name: signed-release-${{ steps.version.outputs.version }}
           path: |
             YT-DLP-Command-Builder-v*.apk
-            release*-ui*.xml
-            release*-screen.png
-            release*-logcat.txt
+            release-ui*.xml
+            release-screen.png
+            release-logcat.txt
           if-no-files-found: error
       - name: Publish GitHub Release
         env:
@@ -131,8 +124,8 @@ jobs:
           set -euo pipefail
           bash .github/scripts/sync-release-tags.sh
           if gh release view "v${RELEASE_VERSION}" >/dev/null 2>&1; then
-            gh release upload "v${RELEASE_VERSION}" "YT-DLP-Command-Builder-v${RELEASE_VERSION}.apk" "YT-DLP-Command-Builder-v${RELEASE_VERSION}-EN.apk" --clobber
+            gh release upload "v${RELEASE_VERSION}" "YT-DLP-Command-Builder-v${RELEASE_VERSION}.apk" --clobber
             gh release edit "v${RELEASE_VERSION}" --notes-file .github/release-notes.md
           else
-            gh release create "v${RELEASE_VERSION}" "YT-DLP-Command-Builder-v${RELEASE_VERSION}.apk" "YT-DLP-Command-Builder-v${RELEASE_VERSION}-EN.apk" --target "$GITHUB_SHA" --title "YT-DLP Command Builder v${RELEASE_VERSION}" --notes-file .github/release-notes.md --latest
+            gh release create "v${RELEASE_VERSION}" "YT-DLP-Command-Builder-v${RELEASE_VERSION}.apk" --target "$GITHUB_SHA" --title "YT-DLP Command Builder v${RELEASE_VERSION}" --notes-file .github/release-notes.md --latest
           fi

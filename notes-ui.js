@@ -14,7 +14,7 @@ window.NotesUI={attach(editor,options={}) {
     const value=editor.value,hasRoute=routeCandidate.test(value);
     const groups=hasRoute?Builder.noteSeparatorGroups(value):[];
     const style=getComputedStyle(editor);
-    const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing].join('\u0000');
+    const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing,style.wordBreak,style.overflowWrap,style.whiteSpace,style.textIndent,style.textAlign,style.direction].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
     measuredValue=value;measuredGeometry=geometry;clearOverlay();lastScrollTop=null;overlay.style.transform='';
     if(!hasRoute)return;
@@ -24,9 +24,12 @@ window.NotesUI={attach(editor,options={}) {
     for(const group of copyGroups) for(const anchor of group.anchors) copyGroupByStart.set(anchor.start,group);
     const mirror=document.createElement('div');
     Object.assign(mirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',boxSizing:'border-box',
-      width:editor.clientWidth+'px',whiteSpace:'pre-wrap',overflowWrap:'break-word',font:style.font,
+      width:editor.clientWidth+'px',whiteSpace:style.whiteSpace,font:style.font,
       lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing,
-      tabSize:style.tabSize,padding:style.padding,border:'0'});
+      tabSize:style.tabSize,padding:style.padding,border:'0',wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,
+      textIndent:style.textIndent,textAlign:style.textAlign,direction:style.direction,
+      fontKerning:style.fontKerning,fontFeatureSettings:style.fontFeatureSettings,
+      fontVariant:style.fontVariant,fontStretch:style.fontStretch,textRendering:style.textRendering});
     const operations=[];let tagCursor=0,groupCursor=0;
     // Both source lists are already ordered by offset; merge them in linear time.
     while(tagCursor<tags.length||groupCursor<groups.length) {

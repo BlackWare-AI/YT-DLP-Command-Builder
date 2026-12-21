@@ -40,7 +40,7 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.9/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.3\.9/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Requires yt-dlp and FFmpeg\. Version 1\.3\.9/:/yt-dlp ve FFmpeg gerekir\. Sürüm 1\.4\.0/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
@@ -186,6 +186,60 @@ async function reloadWithState(page,state,key) {
    const linkPerf=await linkPerfPage.evaluate(()=>({writes:window.__linkWrites,stacks:window.__linkWriteStacks}));
    assert.equal(linkPerf.writes,2,JSON.stringify(linkPerf));
    await linkPerfContext.close();
+   // Android WebView fallback: clipboard text may arrive as one insertText input
+   // with no paste event and no insertFromPaste beforeinput notification.
+   const longContext=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Istanbul'});
+   const longPage=await longContext.newPage();
+   await longPage.clock.install({time:new Date('2026-10-29T12:00:00+03:00')});
+   await longPage.goto(url);await longPage.click('#notesBtn');
+   const longIds=[
+    '4056526678857728912345678901234567890123456789012345',
+    '5056526678857728912345678901234567890123456789012345',
+    '6056526678857728912345678901234567890123456789012345'
+   ];
+   const longPaste=[
+    'https://www.instagram.com/stories/long.user/'+longIds[0]+'?utm_source=clipboard V',
+    'https://www.instagram.com/stories/long.user/'+longIds[1]+'?igsh=clipboard V',
+    'https://www.instagram.com/stories/last.user/'+longIds[2]+'?utm_campaign=clipboard S'
+   ].join('\n');
+   await longPage.evaluate(({text,edition})=>{
+    const editor=document.getElementById('notes');editor.focus();
+    if(edition==='en') {
+     // The English editor is intentionally paused at its current behavior;
+     // retain its normal paste-event path while testing the shared layout.
+     const data=new DataTransfer();data.setData('text/plain',text);
+     editor.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+    } else {
+     // Reproduce Android WebView's insertText fallback without paste/beforeinput.
+     editor.setRangeText(text,editor.selectionStart,editor.selectionEnd,'end');
+     editor.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:text}));
+    }
+   },{text:longPaste,edition});
+   const normalizedImmediately=await longPage.inputValue('#notes');
+   assert.doesNotMatch(normalizedImmediately,/https?:\/\/|utm_source|igsh=|utm_campaign/);
+   assert.ok(longIds.every(id=>normalizedImmediately.includes(id)),normalizedImmediately);
+   assert.equal( (normalizedImmediately.match(/\sV(?:\s|$)/g)||[]).length,2);
+   assert.match(normalizedImmediately,/\sS(?:\s|$)/);
+   assert.equal(await longPage.locator('#notes').evaluate(el=>el===document.activeElement),true);
+   await longPage.clock.runFor(800);
+   const longLayout=await longPage.evaluate(()=>{
+    const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect(),style=getComputedStyle(editor);
+    const tags=[...document.querySelectorAll('.notes-inline-tag.notes-tag-copy')].map(el=>el.getBoundingClientRect().top);
+    const dividers=[...document.querySelectorAll('.notes-group-divider')].map(el=>el.getBoundingClientRect().top);
+    return {wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,lineHeight:parseFloat(style.lineHeight),
+      paddingTop:parseFloat(style.paddingTop),editorTop:rect.top,tags,dividers,
+      copyGroups:[...document.querySelectorAll('.notes-group-count')].map(el=>el.textContent)};
+   });
+   assert.equal(longLayout.wordBreak,'normal',JSON.stringify(longLayout));
+   assert.equal(longLayout.overflowWrap,'anywhere',JSON.stringify(longLayout));
+   assert.equal(longLayout.tags.length,3,JSON.stringify(longLayout));
+   assert.deepEqual(longLayout.copyGroups,['2','1']);
+   const firstTextRow=longLayout.editorTop+longLayout.paddingTop;
+   assert.ok(longLayout.tags.every(top=>top>firstTextRow+longLayout.lineHeight),JSON.stringify(longLayout));
+   assert.equal(longLayout.dividers.length,2,JSON.stringify(longLayout));
+   assert.ok(longLayout.dividers[0]>longLayout.tags[1],JSON.stringify(longLayout));
+   assert.ok(longLayout.dividers[1]>longLayout.tags[2],JSON.stringify(longLayout));
+   await longContext.close();
    const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
    await page.evaluate(text=>{
     const data=new DataTransfer();data.setData('text/plain',text);
