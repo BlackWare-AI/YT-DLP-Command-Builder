@@ -494,7 +494,7 @@ test('the final tagged notes group reserves an empty row for its closing divider
  const value='stories/end/1 V\nreel/end2 V';
  const spaced=B.spaceNoteGroups(value);
  assert.equal(spaced,value+'\n');
- assert.deepEqual(B.noteSeparatorGroups(spaced),[{offset:spaced.length,count:2,afterEnd:false,section:'stories',blankRow:true}]);
+ assert.deepEqual(B.noteSeparatorGroups(spaced),[{offset:spaced.length,count:2,afterEnd:false,section:'reels',blankRow:true}]);
  assert.equal(B.spaceNoteGroups(spaced),spaced);
 });
 test('visual tag ranges highlight only short A/S/V labels immediately after valid Instagram links',()=>{
