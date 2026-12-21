@@ -254,7 +254,7 @@
     // For the final group, ignore extra empty rows and anchor the divider
     // to the first blank row immediately after the last non-empty line.
     if(tag!==null) {
-      const group={offset:terminalBlank!==null ? terminalBlank : source.length,count,afterEnd:terminalBlank===null,section:category};
+      const group={offset:terminalBlank!==null ? terminalBlank : source.length,count,afterEnd:terminalBlank===null};
       if(terminalBlank!==null) group.blankRow=true;
       groups.push(group);
     }
