@@ -447,10 +447,8 @@ function commandChainSummary(result) {
   }
   const urls=(result.urls||[]).map(value=>{
     try {
-      const url=new URL(value),host=url.hostname.replace(/^www\./i,'');
-      const path=url.pathname.replace(/\/+$/,'');
-      const videoId=url.searchParams.get('v');
-      return host+path+(videoId ? '?v='+videoId : '');
+      const url=new URL(value);
+      return url.pathname.replace(/^\/+|\/+$/g,'');
     } catch(e) { return String(value); }
   });
   return motor+' · '+(modes[mode]||mode)+(range ? ' · '+range : '')+'\n'+urls.join(' · ');
@@ -479,10 +477,7 @@ function renderCommandChain() {
     });
     item.addEventListener('cut',event=>{event.preventDefault();remove();});
     wrap.appendChild(item);list.appendChild(wrap);
-    if(index<records.length-1) {
-      const connector=document.createElement('div');connector.className='chain-connector';
-      connector.textContent='&&';connector.setAttribute('aria-hidden','true');list.appendChild(connector);
-    }
+
   });
 }
 function pruneCommandChain() {
