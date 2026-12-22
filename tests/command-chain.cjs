@@ -40,6 +40,10 @@ const root=path.resolve(__dirname,'..');
   await page.keyboard.press('Backspace');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===1);
   assert.equal(await page.locator('.chain-record').count(),1);
+  const historyCount=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length);
+  await page.locator('#chainClear').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),historyCount);
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
   state.commandChain=[{id:'expired',createdAt:Date.now()-3600001,command:'echo expired',summary:'yt-dlp · Audio'}];
   await page.evaluate(value=>{
