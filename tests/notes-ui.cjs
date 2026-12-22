@@ -520,7 +520,7 @@ async function reloadWithState(page,state,key) {
    for(const tag of validFormatTags) assert.equal(Builder.noteFormatTag('reel/tag-check '+tag),tag.toLowerCase(),tag);
    const invalidFormatTags=['X','TEST','AB','SXX','AXX',''];
    for(const tag of invalidFormatTags) assert.equal(Builder.noteFormatTag('reel/tag-check '+tag),null,tag);
-   const strictTagSample='reel/valid-one V\nreel/invalid-one TEST\nreel/invalid-two X\nreel/valid-two SX1';
+   const strictTagSample='reel/valid-one V\nreel/invalid-one TEST\nreel/invalid-two X\nreel/invalid-three AB\nreel/valid-two SX1';
    assert.deepEqual(Builder.noteVisualTags(strictTagSample).map(item=>item.text),['V','SX1']);
    assert.deepEqual(Builder.noteTaggedLinkGroups(strictTagSample).map(group=>group.tag),['v','sx1']);
       // Only compact A/S/V labels immediately after valid Instagram links get white pills.
