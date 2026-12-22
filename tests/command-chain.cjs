@@ -85,8 +85,14 @@ const root=path.resolve(__dirname,'..');
   assert.equal(chainColors.chainButton.background,chainColors.palette.base);
   assert.equal(chainColors.chainButton.color,'rgb(204, 204, 204)');
   const actionPositions=await page.evaluate(()=>{
-   const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-   return {notesClear:rect('#notesClear'),notesPaste:rect('#notesPaste'),chainClear:rect('#chainClear'),chainCopy:rect('#chainCopy'),
+   // The dialogs have different outer widths; compare action insets relative
+   // to each editor rather than absolute viewport coordinates.
+   const rect=(id,parent)=>{
+    const r=document.querySelector(id).getBoundingClientRect(),p=document.querySelector(parent).getBoundingClientRect();
+    return {left:r.left-p.left,right:p.right-r.right,bottom:p.bottom-r.bottom};
+   };
+   return {notesClear:rect('#notesClear','.notes-editor'),notesPaste:rect('#notesPaste','.notes-editor'),
+    chainClear:rect('#chainClear','.chain-editor'),chainCopy:rect('#chainCopy','.chain-editor'),
     notesTrash:getComputedStyle(document.querySelector('#notesClear')).color,
     notesPasteColor:getComputedStyle(document.querySelector('#notesPaste')).color,
     chainLabelDirection:getComputedStyle(document.querySelector('#chainBtn')).flexDirection};
