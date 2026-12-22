@@ -755,8 +755,8 @@ $('copy').onclick=async()=>{
     persist();
     const oldCommandChain=state.commandChain;
     const chainOnly=state.settings.copyAction==='chain';
-    if(!chainOnly) await copyText(result.command);
-    addCommandToChain(result);
+    if(chainOnly) addCommandToChain(result);
+    else await copyText(result.command);
     const oldHistory=state.history, oldLinks=state.links, oldCuts=state.cuts, oldSelection=state.selection, oldSettings=state.settings;
     if (!state.history[0] || state.history[0].command!==result.command) {
       const record={date:new Date().toISOString(),count:result.urls.length,urls:result.urls,
