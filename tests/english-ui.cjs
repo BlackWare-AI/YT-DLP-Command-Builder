@@ -119,6 +119,7 @@ async function reloadWithState(page,state,key) {
   const englishCopyState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
   assert.equal(englishCopyState.commandChain.length,1);
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/ENCLIPBOARD/);
+  await page.evaluate(()=>{const state=JSON.parse(localStorage.getItem('builder.state'));state.history=[];state.commandChain=[];localStorage.setItem('builder.state',JSON.stringify(state));localStorage.setItem('builder.state.backup',JSON.stringify(state));});
   const stateBeforeHistoryFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
   const exportFixture=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
   exportFixture.history=[];
