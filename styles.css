@@ -418,3 +418,10 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 #notesBtn{gap:5px}
 .action-buttons>#chainBtn{gap:5px}
 .action-buttons #copy.copy-mode{gap:5px}
+
+
+/* Reduce the three bottom action buttons by 5px at both vertical edges. */
+.action-buttons>#notesBtn,.action-buttons>#copy,.action-buttons>#chainBtn{
+  height:54px;min-height:54px;margin:5px 0;
+}
+.action-buttons>#notesBtn::after,.action-buttons>#copy::after,.action-buttons>#chainBtn::after{bottom:2px}
