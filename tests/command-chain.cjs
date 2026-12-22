@@ -40,6 +40,7 @@ const root=path.resolve(__dirname,'..');
   assert.deepEqual(chainColors.chainButton,chainColors.notesButton);
   await page.locator('#chainClose').click();
   assert.equal(await page.locator('#copy').isDisabled(),true);
+  const button=await page.locator('#copy').boundingBox();
   await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
   await page.mouse.down();
   await page.waitForTimeout(3150);
