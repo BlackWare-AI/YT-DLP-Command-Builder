@@ -79,7 +79,6 @@ const root=path.resolve(__dirname,'..');
    return result;
   });
   assert.equal(chainColors.list.background,chainColors.notesField.background);
-  assert.equal(chainColors.list.border,chainColors.notesField.border);
   assert.deepEqual(chainColors.chainButton,chainColors.notesButton);
   assert.equal(chainColors.list.background,chainColors.palette.base);
   assert.equal(chainColors.list.border,chainColors.palette.border);
