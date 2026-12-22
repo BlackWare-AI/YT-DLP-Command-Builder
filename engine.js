@@ -270,7 +270,7 @@
   function noteVisualTags(text) {
     const ranges=[];
     const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
-    const pattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV][a-z0-9]{0,2})(?=$|\s|[(:])`,'gi');
+    const pattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|R|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
     let offset=0;
     for(const line of String(text).split(/\r?\n/)) {
       pattern.lastIndex=0;let match;

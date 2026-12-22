@@ -516,9 +516,9 @@ async function reloadWithState(page,state,key) {
      'reel/first V+S\n\nreel/second SClip\n\nreel/third A\n');
    }
    // Compact A/S/V labels are visual copy pills; V+S remains a non-visual format boundary.
-   const validFormatTags=['A','S','V','AX','SX','VX','A12','SX1','V2','SXX','V+S','SClip','VS2s'];
+   const validFormatTags=['A','S','V','AX','SX','VX','A12','SX1','V2','V7','VR','SR','V+S','SClip','VS2s'];
    for(const tag of validFormatTags) assert.equal(Builder.noteFormatTag('reel/tag-check '+tag),tag.toLowerCase(),tag);
-   const invalidFormatTags=['X','TEST','AB',''];
+   const invalidFormatTags=['X','TEST','AB','SXX','AXX',''];
    for(const tag of invalidFormatTags) assert.equal(Builder.noteFormatTag('reel/tag-check '+tag),null,tag);
    const strictTagSample='reel/valid-one V\nreel/invalid-one TEST\nreel/invalid-two X\nreel/valid-two SX1';
    assert.deepEqual(Builder.noteVisualTags(strictTagSample).map(item=>item.text),['V','SX1']);
