@@ -376,7 +376,11 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.equal(toolbar.notes.height,toolbar.copy.height);
   assert.ok(toolbar.copy.width<toolbar.notes.width);
   assert.ok(Math.abs(toolbar.copy.width/toolbar.notes.width-.65)<.01,'Copy button should retain its narrowed 65% width');
-  assert.equal(toolbar.notes.height,toolbar.mode.height);
+  assert.equal(toolbar.notes.height,50);
+   assert.equal(toolbar.copy.height,50);
+   const actionBaseline=await page.evaluate(()=>['#notesBtn','#chainBtn','#copy'].map(selector=>{const el=document.querySelector(selector),line=el.getBoundingClientRect(),decoration=el.getBoundingClientRect(),pseudo=getComputedStyle(el,'::after');return {height:line.height,top:line.top,bottom:line.bottom,underlineBottom:pseudo.bottom,underlineHeight:pseudo.height};}));
+   assert.ok(actionBaseline.every(item=>item.height===50));
+   assert.ok(actionBaseline.every(item=>item.underlineBottom==='0px'&&item.underlineHeight==='3px'));
   assert.equal(toolbar.copyBackground,'rgb(0, 0, 0)');
   assert.equal(toolbar.copyColor,'rgb(136, 136, 136)');
   const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height),strokeWidth:svg.getAttribute('stroke-width'),viewBox:svg.getAttribute('viewBox'),rect:svg.querySelector('rect').getAttribute('x')+','+svg.querySelector('rect').getAttribute('y')+','+svg.querySelector('rect').getAttribute('width')+','+svg.querySelector('rect').getAttribute('height')+','+svg.querySelector('rect').getAttribute('rx'),paths:svg.querySelectorAll('path').length}));
@@ -395,9 +399,9 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   const placeholder=await page.getAttribute('#links','placeholder');
   assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.ok(placeholder.includes('Tam adres veya stories/... / reel/...'),'Placeholder must document both full Instagram routes and shorthand paths');assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.ok(placeholder.includes('stories/kullanıcı/123/'));assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);
   assert.equal(await page.locator('.link-help').count(),0);
-  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'148px');
+  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'130px');
   await page.setViewportSize({width:320,height:844});
-  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'166px');
+  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'148px');
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(96, 96, 96)');
   const surfaces=await page.evaluate(()=>Array.from(document.querySelectorAll('main section,main section button,main section input,main section textarea')).filter(el=>el.id!=='copy').map(el=>getComputedStyle(el).backgroundColor));
