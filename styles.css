@@ -357,7 +357,7 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .chain-connector{height:13px;display:flex;align-items:center;justify-content:center;color:#888;font-size:9px;line-height:13px;font-weight:600;letter-spacing:.4px;-webkit-user-select:none;user-select:none}
 .chain-empty{position:absolute;left:28px;right:28px;top:50%;transform:translateY(-50%);text-align:center;font-size:12px;pointer-events:none}
 .chain-footer{display:flex;align-items:center;justify-content:space-between;padding-top:10px;padding-bottom:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
-.chain-action-button{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:10px;margin:0;border:1px solid transparent;border-radius:10px;background:#151515;color:#ccc}
+.chain-action-button{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:10px;margin:0;border:1px solid transparent;border-radius:10px;background:#000;color:#ccc}
 .chain-action-button svg{display:block;width:20px;height:20px;flex-shrink:0}
 .chain-action-button:disabled{opacity:.32}
 #copy[aria-disabled="true"]{opacity:1;background:#000;color:#888}
