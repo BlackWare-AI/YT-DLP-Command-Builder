@@ -448,7 +448,8 @@ function commandChainSummary(result) {
   const urls=(result.urls||[]).map(value=>{
     try {
       const url=new URL(value);
-      return url.pathname.replace(/^\/+|\/+$/g,'');
+      const parts=url.pathname.split('/').filter(Boolean);
+      return parts.length>1 ? parts.slice(0,2).join('/')+'/...' : (parts[0]||'...')+'/...';
     } catch(e) { return String(value); }
   });
   return motor+' · '+(modes[mode]||mode)+(range ? ' · '+range : '')+'\n'+urls.join(' · ');

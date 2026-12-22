@@ -407,3 +407,14 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
  .action-buttons{grid-template-columns:minmax(0,1fr) 108px minmax(0,.65fr);gap:6px}
  .action-buttons>#chainBtn{width:108px;gap:5px;font-size:12px;padding-left:3px;padding-right:3px}
 }
+
+
+/* Keep the empty multi-link hint compact without changing its text or resize handle. */
+#links:placeholder-shown{min-height:112px;padding-bottom:8px}
+@media(max-width:650px){#links:placeholder-shown{min-height:130px}}
+@media(max-width:380px){#links:placeholder-shown{min-height:148px}}
+
+/* Equal 5px label-to-icon spacing across all three primary actions. */
+#notesBtn{gap:5px}
+.action-buttons>#chainBtn{gap:5px}
+.action-buttons #copy.copy-mode{gap:5px}

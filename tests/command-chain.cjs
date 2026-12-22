@@ -50,10 +50,32 @@ const root=path.resolve(__dirname,'..');
     copyFont:getComputedStyle(document.querySelector('#copy')).fontSize,
     notesIcon:getComputedStyle(document.querySelector('#notesBtn .notes-icon')).width,
     copyIcon:getComputedStyle(document.querySelector('#copy .copy-icon')).width,
-    chainLabel:document.querySelector('#chainBtn').innerText.trim()};
+    chainLabel:document.querySelector('#chainBtn').innerText.trim(),
+    notesGap:getComputedStyle(document.querySelector('#notesBtn')).gap,
+    chainGap:getComputedStyle(document.querySelector('#chainBtn')).gap,
+    copyGap:getComputedStyle(document.querySelector('#copy')).gap,
+    chainSymbolPath:document.querySelector('#chainBtn .notes-icon path')?.getAttribute('d')};
   });
   assert.equal(actionLayout.count,3);
   assert.equal(actionLayout.chainLabel,'Komut Zinciri');
+  assert.equal(actionLayout.notesGap,'5px');
+  assert.equal(actionLayout.chainGap,'5px');
+  assert.equal(actionLayout.copyGap,'5px');
+  assert.equal(actionLayout.chainSymbolPath,'M15.5 6.5H11L8.5 9l2.5 2.5h2l2.5 2.5-2.5 2.5H8.5');
+  const placeholderLayout=await page.locator('#links').evaluate(el=>({
+   placeholder:el.placeholder,minHeight:getComputedStyle(el).minHeight,
+   paddingBottom:getComputedStyle(el).paddingBottom,resize:getComputedStyle(el).resize
+  }));
+  assert.equal(placeholderLayout.placeholder,[
+   'Bağlantılarını buraya topluca yapıştır…',
+   'Tam adres veya stories/... / reel/... · Yapışık Instagram bağlantıları otomatik ayrılır.',
+   '',
+   'stories/kullanıcı/123/',
+   'reel/ABC/'
+  ].join(String.fromCharCode(10)));
+  assert.equal(placeholderLayout.minHeight,'130px');
+  assert.equal(placeholderLayout.paddingBottom,'8px');
+  assert.equal(placeholderLayout.resize,'vertical');
   assert.ok(actionLayout.notes.right<actionLayout.chain.left);
   assert.ok(actionLayout.chain.right<actionLayout.copy.left);
   assert.equal(actionLayout.notes.height,64);
@@ -112,7 +134,7 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#chainClose').click();
 
   await setCopyAction('chain');
-  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINONE/');
+  await page.locator('#links').fill('https://www.instagram.com/stories/ecekoksal/123/');
   await page.waitForFunction(()=>!document.querySelector('#copy').disabled);
   assert.equal(await page.locator('#copy').isDisabled(),false);
   await page.locator('#copy').click();
@@ -135,7 +157,9 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).fontSize),'15px');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).lineHeight),'20px');
   assert.equal(await page.locator('.chain-record-wrap + .chain-record-wrap').first().evaluate(el=>getComputedStyle(el).marginTop),'20px');
-  assert.match(await page.locator('.chain-record').first().textContent(),/reel\/CHAINONE/);
+  assert.ok((await page.locator('.chain-record').first().textContent()).includes('stories/ecekoksal/...'));
+  assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/123/);
+  assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('reel/CHAINTWO/...'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/instagram\.com/);
   const commands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
   await page.locator('#chainCopy').click();
