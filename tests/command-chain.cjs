@@ -42,6 +42,11 @@ const root=path.resolve(__dirname,'..');
    const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};};
    return {count:row.children.length,notes:rect('#notesBtn'),chain:rect('#chainBtn'),copy:rect('#copy'),
     notesFont:getComputedStyle(document.querySelector('#notesBtn')).fontSize,
+    chainFont:getComputedStyle(document.querySelector('#chainBtn')).fontSize,
+    notesFamily:getComputedStyle(document.querySelector('#notesBtn')).fontFamily,
+    chainFamily:getComputedStyle(document.querySelector('#chainBtn')).fontFamily,
+    notesColor:getComputedStyle(document.querySelector('#notesBtn')).color,
+    chainColor:getComputedStyle(document.querySelector('#chainBtn')).color,
     copyFont:getComputedStyle(document.querySelector('#copy')).fontSize,
     notesIcon:getComputedStyle(document.querySelector('#notesBtn .notes-icon')).width,
     copyIcon:getComputedStyle(document.querySelector('#copy .copy-icon')).width,
@@ -55,6 +60,9 @@ const root=path.resolve(__dirname,'..');
   assert.equal(actionLayout.chain.height,64);
   assert.equal(actionLayout.copy.height,64);
   assert.equal(actionLayout.notesFont,'13px');
+  assert.equal(actionLayout.chainFont,actionLayout.notesFont);
+  assert.equal(actionLayout.chainFamily,actionLayout.notesFamily);
+  assert.equal(actionLayout.chainColor,actionLayout.notesColor);
   assert.equal(actionLayout.copyFont,'13px');
   assert.equal(actionLayout.notesIcon,'20px');
   assert.equal(actionLayout.copyIcon,'20px');
