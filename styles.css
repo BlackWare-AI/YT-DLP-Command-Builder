@@ -379,7 +379,7 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .action-buttons>#chainBtn{
   position:relative;box-sizing:border-box;width:116px;height:64px;min-height:64px;margin:0;
   padding:12px 7px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;
-  border:0!important;outline:0;background:#000;color:#eee;
+  border:0!important;outline:0;background:#000;color:#fff;
   font-family:inherit;font-size:13px;font-weight:600;line-height:normal;white-space:nowrap;
 }
 .action-buttons>#chainBtn .notes-icon{display:block;width:20px;height:20px;flex:0 0 20px;stroke-width:1.7}
