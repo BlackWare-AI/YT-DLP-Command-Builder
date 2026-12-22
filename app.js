@@ -400,7 +400,7 @@ function openCommandChain() {
 }
 function closeCommandChain() {
   if($('chainDialog').open) $('chainDialog').close();
-  $('copy').focus();
+  $('chainBtn').focus();
 }
 function addCommandToChain(result) {
   const now=Date.now();
@@ -429,31 +429,7 @@ $('chainClear').onclick=()=>{
   renderCommandChain();
 };
 $('chainCopy').onclick=copyCommandChain;
-let commandChainPressTimer=0,commandChainLongPress=false;
-function cancelCommandChainPress() {
-  if(commandChainPressTimer) clearTimeout(commandChainPressTimer);
-  commandChainPressTimer=0;
-}
-document.addEventListener('pointerdown',event=>{
-  if(copying||commandChainPressTimer) return;
-  if(event.button!==undefined&&event.button!==0) return;
-  const button=$('copy'),rect=button.getBoundingClientRect();
-  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom) return;
-  commandChainLongPress=false;
-  commandChainPressTimer=setTimeout(()=>{
-    commandChainPressTimer=0;commandChainLongPress=true;openCommandChain();
-  },3000);
-},true);
-document.addEventListener('pointerup',()=>{
-  cancelCommandChainPress();
-  if(commandChainLongPress) setTimeout(()=>{commandChainLongPress=false;},0);
-},true);
-document.addEventListener('pointercancel',cancelCommandChainPress,true);
-document.addEventListener('pointermove',event=>{
-  if(!commandChainPressTimer) return;
-  const rect=$('copy').getBoundingClientRect();
-  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom) cancelCommandChainPress();
-},true);
+$('chainBtn').onclick=openCommandChain;
 
 async function copyTaggedNoteGroup(text,tag,count) {
   try {await copyText(text);$('notesStatus').textContent=tag+' grubu kopyalandı · '+count+' bağlantı';}
@@ -675,7 +651,6 @@ document.addEventListener('focusout',e=>{
 document.addEventListener('change',e=>{if(e.target && e.target.id!=='notes') flushPreview();});
 $('addCut').onclick=()=>{state.cuts.push({start:'0',end:'1'}); renderCuts(); save(); preview();};
 $('copy').onclick=async()=>{
-  if(commandChainLongPress) {commandChainLongPress=false;return;}
   if(copying) return;
   const result=preview(); if (!result) return;
   const snapshot=JSON.parse(JSON.stringify({schema:3,settings:state.settings,links:state.links,cuts:state.cuts,selection:state.selection}));
