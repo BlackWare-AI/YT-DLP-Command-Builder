@@ -17,6 +17,18 @@ const root=path.resolve(__dirname,'..');
   const context=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
   const page=await context.newPage();
   await page.goto('http://127.0.0.1:'+server.address().port);
+  const iconLayout=await page.evaluate(()=>{
+   const dimensions=id=>{const b=document.querySelector(id),s=b.querySelector('svg');return {button:b.getBoundingClientRect().width,buttonHeight:b.getBoundingClientRect().height,iconWidth:s.getBoundingClientRect().width,iconHeight:s.getBoundingClientRect().height,path:s.innerHTML};};
+   return {chainCopy:dimensions('#chainCopy'),mainCopy:dimensions('#copy'),chainClear:dimensions('#chainClear'),notesClear:dimensions('#notesClear'),animation:getComputedStyle(document.querySelector('#chainDialog')).animationName};
+  });
+  assert.equal(iconLayout.chainCopy.iconWidth,iconLayout.mainCopy.iconWidth);
+  assert.equal(iconLayout.chainCopy.iconHeight,iconLayout.mainCopy.iconHeight);
+  assert.equal(iconLayout.chainCopy.path,iconLayout.mainCopy.path);
+  assert.equal(iconLayout.chainClear.iconWidth,iconLayout.notesClear.iconWidth);
+  assert.equal(iconLayout.chainClear.iconHeight,iconLayout.notesClear.iconHeight);
+  assert.equal(iconLayout.chainClear.path,iconLayout.notesClear.path);
+  assert.equal(iconLayout.chainCopy.button,44);
+  assert.equal(iconLayout.chainClear.button,44);
   await page.locator('#links').fill('https://www.instagram.com/reel/CHAINONE/');
   await page.locator('#copy').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===1);
@@ -24,34 +36,62 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#links').fill('https://www.instagram.com/reel/CHAINTWO/');
   await page.locator('#copy').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===2);
+  // Repeating an identical command must create a second independent chain entry.
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINTWO/');
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===3);
+  const savedCommands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
+  assert.equal(savedCommands[1],savedCommands[2]);
   const button=await page.locator('#copy').boundingBox();
   await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
   await page.mouse.down();
   await page.waitForTimeout(3150);
   await page.mouse.up();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
-  assert.equal(await page.locator('.chain-record').count(),2);
-  assert.equal(await page.locator('#chainCount').textContent(),'2 komut');
+  assert.equal(await page.locator('.chain-record').count(),3);
+  assert.equal(await page.locator('#chainCount').textContent(),'3 komut');
   const commands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
   await page.locator('#chainCopy').click();
   const clipboard=await page.evaluate(()=>navigator.clipboard.readText());
   assert.equal(clipboard,commands.join(' && '));
-  await page.locator('.chain-record').first().click();
+  // Removing even one selected character removes the entire command block.
+  await page.locator('.chain-record').first().evaluate(el=>{
+   el.focus();
+   const range=document.createRange();
+   range.setStart(el.firstChild,0);range.setEnd(el.firstChild,1);
+   const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+  });
   await page.keyboard.press('Backspace');
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===1);
-  assert.equal(await page.locator('.chain-record').count(),1);
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===2);
+  assert.equal(await page.locator('.chain-record').count(),2);
   const historyCount=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length);
   await page.locator('#chainClear').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),historyCount);
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
-  state.commandChain=[{id:'expired',createdAt:Date.now()-3600001,command:'echo expired',summary:'yt-dlp · Audio'}];
+  const now=Date.now();
+  state.commandChain=[
+   {id:'expired',createdAt:now-3600001,command:'echo expired',summary:'yt-dlp · Audio'},
+   {id:'fresh',createdAt:now-1000,command:'echo fresh',summary:'yt-dlp · Audio'}
+  ];
   await page.evaluate(value=>{
    localStorage.setItem('builder.state',JSON.stringify(value));
    localStorage.setItem('builder.state.backup',JSON.stringify(value));
   },state);
   await page.reload();
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===1);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain[0].id),'fresh');
+  // SClip has a fixed one-second range even though the builder omits cuts from its result metadata.
+  await page.locator('#modes button[data-value="still"]').click();
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINCLIP/');
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===2);
+  await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(3150);
+  await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
+  assert.match(await page.locator('.chain-record').last().textContent(),/SClip · 00:00–00:01/);
   console.log('Command Chain browser tests passed.');
  } finally {
   await browser.close();
