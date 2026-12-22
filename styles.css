@@ -371,3 +371,34 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 @media(prefers-reduced-motion:reduce){.command-chain-dialog[open]{animation:none}}
 
 .chain-empty{-webkit-user-select:none;user-select:none}
+
+
+/* Command Chain controls mirror Link Notes without adding a new visual language. */
+.action-buttons{grid-template-columns:minmax(0,1fr) 116px minmax(0,.65fr)}
+.action-buttons>#chainBtn{
+  box-sizing:border-box;width:116px;height:64px;min-height:64px;margin:0;padding:5px 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:0!important;outline:0;background:#000;color:#fff;
+  font-size:13px;font-weight:600;line-height:15px;white-space:normal;text-align:center;
+}
+.action-buttons>#chainBtn .notes-icon{display:block;width:20px;height:20px;flex:0 0 20px;stroke-width:1.7}
+.action-buttons>#chainBtn::after{
+  content:"";position:absolute;left:50%;bottom:7px;width:32px;height:3px;
+  border-radius:999px;background:currentColor;transform:translateX(-50%);
+}
+.action-buttons>#chainBtn{position:relative}
+.action-buttons #copy.copy-mode{padding:8px 4px;gap:6px}
+.chain-editor{position:relative;display:flex;flex:1;min-height:0;flex-direction:column}
+.chain-field{position:relative;flex:1;min-height:0;overflow:hidden;border:1px dashed #333;border-radius:12px;background:#000;box-shadow:none}
+.chain-field:has(.chain-record){border-style:solid}
+.chain-list{position:absolute;inset:0;min-height:0;overflow:auto;border:0;border-radius:11px;background:#000;padding:8px 8px 64px}
+.chain-empty{z-index:3;left:28px;right:28px;top:50%;transform:translateY(-50%);text-align:center}
+.chain-editor>.notes-clear-button,.chain-editor>.paste-button{z-index:7}
+.chain-editor>.notes-clear-button{background:var(--color-surface-base);color:var(--color-text-secondary);border:1px solid transparent;border-radius:10px}
+.chain-editor>.paste-button{background:var(--color-surface-base);color:#ccc;border:1px solid transparent;border-radius:10px}
+.command-chain-dialog{background:#000!important;color:#f2f2f2}
+.command-chain-content{background:#000}
+@media(max-width:350px){
+ .action-buttons{grid-template-columns:minmax(0,1fr) 108px minmax(0,.65fr);gap:6px}
+ .action-buttons>#chainBtn{width:108px;font-size:13px}
+}
