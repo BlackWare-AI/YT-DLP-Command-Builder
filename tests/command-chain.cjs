@@ -17,7 +17,7 @@ const root=path.resolve(__dirname,'..');
   const context=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
   const page=await context.newPage();
   await page.goto('http://127.0.0.1:'+server.address().port);
-  await page.evaluate(()=>document.querySelector('#chainDialog').showModal());
+  await page.evaluate(()=>{document.querySelector('#notesDialog').show();document.querySelector('#chainDialog').showModal();});
   const iconLayout=await page.evaluate(()=>{
    const dimensions=id=>{const b=document.querySelector(id),s=b.querySelector('svg'),style=getComputedStyle(s);return {button:b.getBoundingClientRect().width,buttonHeight:b.getBoundingClientRect().height,iconWidth:style.width,iconHeight:style.height,path:s.innerHTML};};
    return {chainCopy:dimensions('#chainCopy'),mainCopy:dimensions('#copy'),chainClear:dimensions('#chainClear'),notesClear:dimensions('#notesClear'),animation:getComputedStyle(document.querySelector('#chainDialog')).animationName};
@@ -33,7 +33,9 @@ const root=path.resolve(__dirname,'..');
   const chainColors=await page.evaluate(()=>{
    const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {background:s.backgroundColor,color:s.color,border:s.borderTopColor};};
    const list=style('#chainList'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
-   return {list,notesField,chainButton,notesButton};
+   const result={list,notesField,chainButton,notesButton};
+   document.querySelector('#notesDialog').close();
+   return result;
   });
   assert.equal(chainColors.list.background,chainColors.notesField.background);
   assert.equal(chainColors.list.border,chainColors.notesField.border);
