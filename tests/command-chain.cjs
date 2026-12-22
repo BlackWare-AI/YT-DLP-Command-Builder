@@ -50,6 +50,7 @@ const root=path.resolve(__dirname,'..');
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
   assert.equal(await page.locator('.chain-record').count(),3);
   assert.equal(await page.locator('#chainCount').textContent(),'3 komut');
+  assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).fontSize),'15px');
   const commands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
   await page.locator('#chainCopy').click();
   const clipboard=await page.evaluate(()=>navigator.clipboard.readText());
