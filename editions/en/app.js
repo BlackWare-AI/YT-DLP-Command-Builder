@@ -409,7 +409,7 @@ function hydrate() {
   $('links').value=state.links; $('newLink').value=state.newLink; $('notes').value=state.notes;
   $('frameCustomTime').value=state.settings.frameCustomTime || '';
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
-  for (const key of ['folder','cookies','requests','min','max','thumb','overwrite'])
+  for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','copyAction'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
   renderButtons(); renderCuts(); renderNotesCount(true); preview(); renderCommandChain();
 }
@@ -689,9 +689,10 @@ function showHistoryPanel(panel) {
   $('notesLogTab').classList.toggle('active',notes);$('notesLogTab').setAttribute('aria-selected',String(notes));
   if(notes) showNotesDailyHistory(); else showHistory();
 }
-for (const key of ['folder','cookies','requests','min','max','thumb','overwrite']) {
+for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','copyAction']) {
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); preview(); };
 }
+$('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();};
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
   const b=e.target.closest('button[data-value]'); if (!b) return;
   state.settings[key]=b.dataset.value; save(); renderButtons(); preview();
