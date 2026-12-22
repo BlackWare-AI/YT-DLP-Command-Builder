@@ -400,7 +400,7 @@ function preview() {
   } catch(e) {
     const urls=Builder.parseUrls(state.links,true);
     renderLinks(urls);renderSelection(urls);
-    $('error').textContent=t(e.message); $('output').textContent=''; $('copy').disabled=copying; $('copy').setAttribute('aria-disabled','true');
+    $('error').textContent=t(e.message); $('output').textContent=''; $('copy').disabled=true; $('copy').setAttribute('aria-disabled','true');
     $('commandCount').textContent='—';$('commandTitle').textContent=t('Komut');
     return null;
   }
