@@ -425,3 +425,11 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
   height:40px;min-height:40px;margin:-0.5px 0;
 }
 .action-buttons>#notesBtn::after,.action-buttons>#copy::after,.action-buttons>#chainBtn::after{bottom:0px}
+
+
+/* Move only action-button labels and icons upward; preserve button geometry and underlines. */
+.action-buttons>#notesBtn>span,.action-buttons>#notesBtn>svg,
+.action-buttons>#chainBtn>span,.action-buttons>#chainBtn>svg,
+.action-buttons>#copy>strong,.action-buttons>#copy>.mode-symbol{
+  transform:translateY(-5px);
+}
