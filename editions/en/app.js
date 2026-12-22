@@ -763,7 +763,7 @@ $('copy').onclick=async()=>{
         engine:result.settings.engine,mode:result.settings.mode,command:result.command,snapshot};
       state.history=[record,...state.history];
     }
-    // Do not erase text added while the asynchronous clipboard operation ran.
+    // Do not erase text added while the command was being processed.
     if(state.links===snapshot.links) state.links='';
     if(JSON.stringify(state.cuts)===JSON.stringify(snapshot.cuts)) state.cuts=[];
     if(JSON.stringify(state.selection)===JSON.stringify(snapshot.selection)) state.selection={only:'',after:'',before:''};
@@ -775,10 +775,10 @@ $('copy').onclick=async()=>{
       state.history=oldHistory; state.links=oldLinks; state.cuts=oldCuts; state.selection=oldSelection;
       state.settings=oldSettings;
       state.commandChain=oldCommandChain;
-      throw Error(t('Komut kopyalandı, kayıt tamamlanamadı; bağlantılar korundu: ')+t(e.message));
+      throw Error((chainOnly ? commandChainMessage('Komut zincire eklendi, kayıt tamamlanamadı; bağlantılar korundu: ','Command added to chain, but saving failed; links were kept: ') : commandChainMessage('Komut kopyalandı, kayıt tamamlanamadı; bağlantılar korundu: ','Command copied, but saving failed; links were kept: '))+t(e.message));
     }
     hydrate();renderCommandChain();
-    $('status').textContent=t('Komut kopyalandı · Geçmişte kayıtlı');
+    $('status').textContent=chainOnly ? commandChainMessage('Komut zincire eklendi · Geçmişte kayıtlı','Command added to chain · Saved in history') : commandChainMessage('Komut kopyalandı · Geçmişte kayıtlı','Command copied · Saved in history');
   } catch(e) { $('status').textContent=t(e.message); }
   finally {copying=false;preview();}
 };
