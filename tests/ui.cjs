@@ -373,7 +373,9 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   const actionTypography=await page.evaluate(()=>{const a=getComputedStyle(document.querySelector('#notesBtn span')),b=getComputedStyle(document.querySelector('#copy strong'));return ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing'].every(k=>a[k]===b[k]);});assert.equal(actionTypography,true,'Copy label typography must match Link Notes');
   assert.equal(await page.locator('#notesBtn svg').count(),1);
   const toolbar=await page.evaluate(()=>{const a=document.getElementById('notesBtn').getBoundingClientRect(),b=document.getElementById('copy').getBoundingClientRect(),m=document.querySelector('#modes button').getBoundingClientRect();return {notes:{width:a.width,height:a.height},copy:{width:b.width,height:b.height},mode:{height:m.height},copyBackground:getComputedStyle(document.getElementById('copy')).backgroundColor,copyColor:getComputedStyle(document.getElementById('copy')).color};});
-  assert.deepEqual(toolbar.notes,toolbar.copy);
+  assert.equal(toolbar.notes.height,toolbar.copy.height);
+  assert.ok(toolbar.copy.width<toolbar.notes.width);
+  assert.ok(Math.abs(toolbar.copy.width/toolbar.notes.width-.65)<.01,'Copy button should retain its narrowed 65% width');
   assert.equal(toolbar.notes.height,toolbar.mode.height);
   assert.equal(toolbar.copyBackground,'rgb(0, 0, 0)');
   assert.equal(toolbar.copyColor,'rgb(136, 136, 136)');
