@@ -82,6 +82,9 @@ async function reloadWithState(page,state,key) {
 
   assert.equal(await page.getAttribute('html','lang'),'en');
   assert.equal(await page.locator('#languageBtn').count(),0);
+  assert.equal(await page.locator('#chainBtn').innerText(),'Command Chain');
+  assert.equal(await page.locator('#chainBtn svg').count(),1);
+  assert.doesNotMatch(await page.textContent('#settingsPanel'),/3-second hold/i);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   await page.click('#settingsBtn');
   assert.equal(await page.locator('#copyAction').inputValue(),'clipboard');
@@ -104,6 +107,10 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.evaluate(()=>window.handleBack()),true);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'false');
+  await page.locator('#chainBtn').click();
+  assert.equal(await page.locator('#chainDialog').evaluate(el=>el.open),true);
+  await page.locator('#chainClose').click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'chainBtn');
   await page.locator('#modes button[data-value="still"]').click();
   await page.evaluate(()=>navigator.clipboard.writeText('KEEP-EN-CLIPBOARD'));
   await page.fill('#links','https://www.instagram.com/reel/ENCHAINONLY/');
