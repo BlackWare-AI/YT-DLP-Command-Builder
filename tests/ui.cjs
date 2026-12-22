@@ -386,7 +386,7 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   const migrated=await page.evaluate(()=>{const old={schema:2,settings:{mode:'frame'},history:[{mode:'frame',snapshot:{schema:2,settings:{mode:'frame'}}}]};migrateStateSchema(old);return {schema:old.schema,mode:old.settings.mode,historyMode:old.history[0].mode,snapshotSchema:old.history[0].snapshot.schema,snapshotMode:old.history[0].snapshot.settings.mode};});
   assert.deepEqual(migrated,{schema:3,mode:'frame_sclip',historyMode:'frame_sclip',snapshotSchema:3,snapshotMode:'frame_sclip'});
   assert.equal(await page.evaluate(()=>document.getElementById('copy').parentElement.className),'action-buttons');
-  assert.equal(await page.evaluate(()=>document.getElementById('notesBtn').nextElementSibling.id),'copy');
+  assert.equal(await page.evaluate(()=>document.getElementById('notesBtn').nextElementSibling.id),'chainBtn');
   assert.equal(await page.evaluate(()=>document.getElementById('modeHint').nextElementSibling.className),'copy-action');
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
