@@ -401,7 +401,8 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   const surfaces=await page.evaluate(()=>Array.from(document.querySelectorAll('main section,main section button,main section input,main section textarea')).filter(el=>el.id!=='copy').map(el=>getComputedStyle(el).backgroundColor));
   assert.ok(surfaces.every(color=>color==='rgb(0, 0, 0)'));
   assert.deepEqual(await page.locator('#copy').evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,color:s.color,opacity:s.opacity};}),{background:'rgb(0, 0, 0)',color:'rgb(136, 136, 136)',opacity:'1'});
-  for(const selector of ['#copy','#copy .mode-symbol','#paste']) assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('#copy').evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(136, 136, 136)');
+  for(const selector of ['#copy .mode-symbol','#paste']) assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.screenshot({path:path.join(root,'test-results/amoled-116.png'),fullPage:true});
   await page.click('#notesBtn');
