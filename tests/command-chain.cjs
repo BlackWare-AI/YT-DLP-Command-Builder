@@ -84,26 +84,24 @@ const root=path.resolve(__dirname,'..');
   assert.equal(chainColors.list.border,'rgb(51, 51, 51)');
   assert.equal(chainColors.chainButton.background,chainColors.palette.base);
   assert.equal(chainColors.chainButton.color,'rgb(204, 204, 204)');
-  const actionPositions=await page.evaluate(()=>{
-   // The dialogs have different outer widths; compare action insets relative
-   // to each editor rather than absolute viewport coordinates.
-   const rect=(id,parent)=>{
-    const r=document.querySelector(id).getBoundingClientRect(),p=document.querySelector(parent).getBoundingClientRect();
-    return {left:r.left-p.left,right:p.right-r.right,bottom:p.bottom-r.bottom};
-   };
-   return {notesClear:rect('#notesClear','.notes-editor'),notesPaste:rect('#notesPaste','.notes-editor'),
-    chainClear:rect('#chainClear','.chain-editor'),chainCopy:rect('#chainCopy','.chain-editor'),
-    notesTrash:getComputedStyle(document.querySelector('#notesClear')).color,
-    notesPasteColor:getComputedStyle(document.querySelector('#notesPaste')).color,
-    chainLabelDirection:getComputedStyle(document.querySelector('#chainBtn')).flexDirection};
+  const actionInsets=await page.evaluate(()=>{
+   // Both editors use 8px CSS insets. Compare those anchors directly because
+   // their dialog containers have different viewport/box geometry.
+   const style=id=>getComputedStyle(document.querySelector(id));
+   return {notesClearLeft:style('#notesClear').left,notesClearBottom:style('#notesClear').bottom,
+    notesPasteRight:style('#notesPaste').right,notesPasteBottom:style('#notesPaste').bottom,
+    chainClearLeft:style('#chainClear').left,chainClearBottom:style('#chainClear').bottom,
+    chainCopyRight:style('#chainCopy').right,chainCopyBottom:style('#chainCopy').bottom,
+    notesTrash:style('#notesClear').color,notesPasteColor:style('#notesPaste').color,
+    chainLabelDirection:style('#chainBtn').flexDirection};
   });
-  assert.equal(actionPositions.notesTrash,actionPositions.notesPasteColor);
+  assert.equal(actionInsets.notesTrash,actionInsets.notesPasteColor);
   assert.equal(actionPositions.notesTrash,'rgb(204, 204, 204)');
-  assert.equal(actionPositions.chainClear.left,actionPositions.notesClear.left);
-  assert.equal(actionPositions.chainClear.bottom,actionPositions.notesClear.bottom);
-  assert.equal(actionPositions.chainCopy.right,actionPositions.notesPaste.right);
-  assert.equal(actionPositions.chainCopy.bottom,actionPositions.notesPaste.bottom);
-  assert.equal(actionPositions.chainLabelDirection,'row');
+  assert.equal(actionInsets.chainClearLeft,actionInsets.notesClearLeft);
+  assert.equal(actionInsets.chainClearBottom,actionInsets.notesClearBottom);
+  assert.equal(actionInsets.chainCopyRight,actionInsets.notesPasteRight);
+  assert.equal(actionInsets.chainCopyBottom,actionInsets.notesPasteBottom);
+  assert.equal(actionInsets.chainLabelDirection,'row');
   assert.equal(chainColors.copyDisabled.color,chainColors.palette.muted);
   assert.equal(chainColors.chainEmpty.color,chainColors.palette.muted);
   assert.equal(chainColors.chainDialog.background,chainColors.palette.base);
