@@ -249,7 +249,8 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.match(await page.locator('#modes [data-value=frame_sclip] svg').evaluate(svg=>svg.innerHTML),/M5 19h18/);
   const actionTypography=await page.evaluate(()=>{const a=getComputedStyle(document.querySelector('#notesBtn span')),b=getComputedStyle(document.querySelector('#copy strong'));return ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing'].every(k=>a[k]===b[k]);});assert.equal(actionTypography,true,'Copy label typography must match Link Notes');
   assert.equal(await page.evaluate(()=>document.getElementById('copy').parentElement.className),'action-buttons');
-  assert.equal(await page.evaluate(()=>document.getElementById('notesBtn').nextElementSibling.id),'copy');
+  assert.equal(await page.evaluate(()=>document.getElementById('notesBtn').nextElementSibling.id),'chainBtn');
+  assert.equal(await page.evaluate(()=>document.getElementById('chainBtn').nextElementSibling.id),'copy');
   const placeholder=await page.getAttribute('#links','placeholder');assert.match(placeholder,/Paste your links here/);assert.match(placeholder,/Full URL or stories\/\.\.\. \/ reel\/\.\.\./);assert.match(placeholder,/Joined Instagram links are separated automatically/);assert.ok(placeholder.includes('stories/username/123/'));assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);assert.equal(await page.locator('.link-help').count(),0);
   assert.match(await page.textContent('#error'),/Enter at least one Instagram/);
   assert.doesNotMatch(await page.locator('body').innerText(),/[çğıöşüÇĞİÖŞÜ]/);
@@ -312,7 +313,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
    assert.equal(iconParity,true,'Copy icon must be an exact Link Notes outline with no inner lines');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    const labelFits=await page.locator('#modes [data-value=av]').evaluate(el=>{const r=document.createRange();r.selectNodeContents(el.querySelector('strong'));return r.getBoundingClientRect().right<=el.querySelector('.mode-symbol').getBoundingClientRect().left;});
-   const actionRow=await page.evaluate(()=>{const grid=document.getElementById('modes').getBoundingClientRect(),notes=document.getElementById('notesBtn').getBoundingClientRect(),copy=document.getElementById('copy').getBoundingClientRect();return Math.abs(notes.top-copy.top)<1&&Math.abs(notes.width-copy.width)<1&&Math.abs(notes.height-copy.height)<1&&Math.abs(notes.left-grid.left)<1&&Math.abs(copy.right-grid.right)<1&&notes.top>=grid.bottom;});assert.equal(actionRow,true);
+   const actionRow=await page.evaluate(()=>{const grid=document.getElementById('modes').getBoundingClientRect(),notes=document.getElementById('notesBtn').getBoundingClientRect(),chain=document.getElementById('chainBtn').getBoundingClientRect(),copy=document.getElementById('copy').getBoundingClientRect();return Math.abs(notes.height-chain.height)<1&&Math.abs(chain.height-copy.height)<1&&Math.abs(notes.left-grid.left)<1&&Math.abs(copy.right-grid.right)<1&&notes.right<chain.left&&chain.right<copy.left&&notes.top>=grid.bottom&&Math.abs(notes.top-chain.top)<1&&Math.abs(chain.top-copy.top)<1&&copy.width<notes.width;});assert.equal(actionRow,true,'English three-button action row must align and keep Copy narrower than Link Notes');
    assert.equal(labelFits,true,'English AV label must not overlap its icon at '+width+' px');
    await page.locator('.app-footer-header').screenshot({path:path.join(root,'test-results/fixed-en-footer-'+width+'.png')});
   }

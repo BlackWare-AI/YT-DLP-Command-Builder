@@ -351,7 +351,7 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .command-chain-dialog{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:16px;border:0;border-radius:0;background:var(--color-surface-base);color:var(--color-text-primary);overflow:hidden}
 .command-chain-dialog[open]{animation:command-chain-enter .22s ease-out}
 .command-chain-content{display:flex;flex-direction:column;height:100%;min-height:0}
-.command-chain-content .chain-topbar{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:4px}
+.command-chain-content .chain-topbar{position:relative;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:4px}
 .command-chain-content .chain-topbar h2{flex:1;min-width:0;white-space:nowrap}
 .command-chain-content .chain-topbar #chainCount{flex:0 0 auto}
 .command-chain-content .chain-topbar #chainClose{flex:0 0 42px}
