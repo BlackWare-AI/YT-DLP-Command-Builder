@@ -29,6 +29,15 @@ const root=path.resolve(__dirname,'..');
   assert.equal(iconLayout.chainClear.path,iconLayout.notesClear.path);
   assert.equal(iconLayout.chainCopy.button,44);
   assert.equal(iconLayout.chainClear.button,44);
+  const chainColors=await page.evaluate(()=>{
+   const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {background:s.backgroundColor,color:s.color,border:s.borderTopColor};};
+   const list=style('#chainList'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
+   return {list,notesField,chainButton,notesButton,connector:getComputedStyle(document.querySelector('.chain-connector')||document.createElement('div')).color};
+  });
+  assert.equal(chainColors.list.background,chainColors.notesField.background);
+  assert.equal(chainColors.list.border,chainColors.notesField.border);
+  assert.deepEqual(chainColors.chainButton,chainColors.notesButton);
+
   await page.locator('#links').fill('https://www.instagram.com/reel/CHAINONE/');
   await page.locator('#copy').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===1);
