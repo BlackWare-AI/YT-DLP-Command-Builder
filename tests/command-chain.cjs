@@ -63,7 +63,6 @@ const root=path.resolve(__dirname,'..');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===3);
   const savedCommands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
   assert.equal(savedCommands[1],savedCommands[2]);
-  const button=await page.locator('#copy').boundingBox();
   await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
   await page.mouse.down();
   await page.waitForTimeout(3150);
