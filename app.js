@@ -331,6 +331,8 @@ function commandChainSummary(result) {
   let range='';
   if(Array.isArray(result.cuts)&&result.cuts.length) {
     range=result.cuts.map(c=>formatChainTime(c.start)+'–'+formatChainTime(c.end)).join(', ');
+  } else if(mode==='still') {
+    range=formatChainTime('0')+'–'+formatChainTime('1');
   } else if(mode==='frame'||mode==='frame_sclip') {
     const frame=settings.frameTime==='custom' ? settings.frameCustomTime : '0.5';
     range=formatChainTime(frame);
