@@ -66,7 +66,13 @@ const root=path.resolve(__dirname,'..');
    placeholder:el.placeholder,minHeight:getComputedStyle(el).minHeight,
    paddingBottom:getComputedStyle(el).paddingBottom,resize:getComputedStyle(el).resize
   }));
-  assert.equal(placeholderLayout.placeholder,'Bağlantılarını buraya topluca yapıştır…\\nTam adres veya stories/... / reel/... · Yapışık Instagram bağlantıları otomatik ayrılır.\\n\\nstories/kullanıcı/123/\\nreel/ABC/');
+  assert.equal(placeholderLayout.placeholder,[
+   'Bağlantılarını buraya topluca yapıştır…',
+   'Tam adres veya stories/... / reel/... · Yapışık Instagram bağlantıları otomatik ayrılır.',
+   '',
+   'stories/kullanıcı/123/',
+   'reel/ABC/'
+  ].join(String.fromCharCode(10)));
   assert.equal(placeholderLayout.minHeight,'130px');
   assert.equal(placeholderLayout.paddingBottom,'8px');
   assert.equal(placeholderLayout.resize,'vertical');
@@ -151,9 +157,9 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).fontSize),'15px');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).lineHeight),'20px');
   assert.equal(await page.locator('.chain-record-wrap + .chain-record-wrap').first().evaluate(el=>getComputedStyle(el).marginTop),'20px');
-  assert.match(await page.locator('.chain-record').first().textContent(),/stories\\/ecekoksal\\/\\.\\.\\./);
+  assert.ok((await page.locator('.chain-record').first().textContent()).includes('stories/ecekoksal/...'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/123/);
-  assert.match(await page.locator('.chain-record').nth(1).textContent(),/reel\\/CHAINTWO\\/\\.\\.\\./);
+  assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('reel/CHAINTWO/...'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/instagram\.com/);
   const commands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
   await page.locator('#chainCopy').click();
