@@ -104,10 +104,13 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.evaluate(()=>window.handleBack()),true);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'false');
+  await page.locator('#modes button[data-value="still"]').click();
   await page.evaluate(()=>navigator.clipboard.writeText('KEEP-EN-CLIPBOARD'));
   await page.fill('#links','https://www.instagram.com/reel/ENCHAINONLY/');
   await page.locator('#copy').click();
   await page.waitForFunction(()=>{const state=JSON.parse(localStorage.getItem('builder.state'));return state.commandChain.length===1&&state.links==='';});
+  const englishChainSummary=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain[0].summary);
+  assert.match(englishChainSummary,/SClip · 00:00–00:01/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'KEEP-EN-CLIPBOARD');
   await page.click('#settingsBtn');
   await page.locator('#copyAction').selectOption('clipboard');
@@ -119,6 +122,7 @@ async function reloadWithState(page,state,key) {
   const englishCopyState=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
   assert.equal(englishCopyState.commandChain.length,1);
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/ENCLIPBOARD/);
+  await page.locator('#modes button[data-value="av"]').click();
   await page.evaluate(()=>{const state=JSON.parse(localStorage.getItem('builder.state'));state.history=[];state.commandChain=[];localStorage.setItem('builder.state',JSON.stringify(state));localStorage.setItem('builder.state.backup',JSON.stringify(state));});
   const stateBeforeHistoryFixture=JSON.parse(await page.evaluate(()=>localStorage.getItem('builder.state')));
   const exportFixture=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
