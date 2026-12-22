@@ -301,7 +301,7 @@ function hydrate() {
   $('extraCommands').value=state.settings.extraCommands || '';
   $('frameCustomTime').value=state.settings.frameCustomTime || '';
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
-  for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands'])
+  for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands','copyAction'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
   renderButtons(); renderEngineCardVisibility(); renderDownloadCardVisibility(); renderCuts(); renderNotesCount(true); preview(); renderCommandChain();
 }
@@ -598,7 +598,7 @@ function showHistoryPanel(panel) {
   $('notesLogTab').classList.toggle('active',notes);$('notesLogTab').setAttribute('aria-selected',String(notes));
   if(notes) showNotesDailyHistory(); else showHistory();
 }
-for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands']) {
+for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands','copyAction']) {
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); schedulePreview(); };
 }
 $('engineVisibilityToggle').onclick=()=>{ state.settings.engineCardHidden=!state.settings.engineCardHidden; if(!save()) state.settings.engineCardHidden=!state.settings.engineCardHidden; renderEngineCardVisibility(); };
@@ -683,7 +683,8 @@ $('copy').onclick=async()=>{
     // Require pending edits to be durably saved before attempting any destructive post-copy change.
     if(!flushScheduledSave()) throw Error($('status').textContent || 'Veriler kaydedilemedi.');
     const oldCommandChain=state.commandChain;
-    await copyText(result.command);
+    const chainOnly=state.settings.copyAction==='chain';
+    if(!chainOnly) await copyText(result.command);
     addCommandToChain(result);
     const oldHistory=state.history, oldLinks=state.links, oldCuts=state.cuts, oldSelection=state.selection, oldSettings=state.settings;
     if (!state.history[0] || state.history[0].command!==result.command) {
@@ -703,10 +704,10 @@ $('copy').onclick=async()=>{
       state.history=oldHistory; state.links=oldLinks; state.cuts=oldCuts; state.selection=oldSelection;
       state.settings=oldSettings;
       state.commandChain=oldCommandChain;
-      throw Error('Komut kopyalandı, kayıt tamamlanamadı; bağlantılar korundu: '+e.message);
+      throw Error((chainOnly ? commandChainMessage('Komut zincire eklendi, kayıt tamamlanamadı; bağlantılar korundu: ','Command added to chain, but saving failed; links were kept: ') : commandChainMessage('Komut kopyalandı, kayıt tamamlanamadı; bağlantılar korundu: ','Command copied, but saving failed; links were kept: '))+e.message);
     }
     hydrate();renderCommandChain();
-    $('status').textContent='Komut kopyalandı · Geçmişte kayıtlı';
+    $('status').textContent=chainOnly ? commandChainMessage('Komut zincire eklendi · Geçmişte kayıtlı','Command added to chain · Saved in history') : commandChainMessage('Komut kopyalandı · Geçmişte kayıtlı','Command copied · Saved in history');
   } catch(e) { $('status').textContent=e.message; }
   finally {copying=false;preview();}
 };
