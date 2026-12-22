@@ -364,3 +364,5 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 #copy{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 @keyframes command-chain-enter{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.command-chain-dialog[open]{animation:none}}
+
+.chain-empty{-webkit-user-select:none;user-select:none}
