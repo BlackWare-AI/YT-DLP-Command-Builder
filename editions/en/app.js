@@ -753,7 +753,8 @@ $('copy').onclick=async()=>{
     // Require a saved draft before attempting any destructive post-copy change.
     persist();
     const oldCommandChain=state.commandChain;
-    await copyText(result.command);
+    const chainOnly=state.settings.copyAction==='chain';
+    if(!chainOnly) await copyText(result.command);
     addCommandToChain(result);
     const oldHistory=state.history, oldLinks=state.links, oldCuts=state.cuts, oldSelection=state.selection, oldSettings=state.settings;
     if (!state.history[0] || state.history[0].command!==result.command) {
