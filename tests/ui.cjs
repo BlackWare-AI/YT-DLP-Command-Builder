@@ -376,11 +376,11 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.equal(toolbar.notes.height,toolbar.copy.height);
   assert.ok(toolbar.copy.width<toolbar.notes.width);
   assert.ok(Math.abs(toolbar.copy.width/toolbar.notes.width-.65)<.01,'Copy button should retain its narrowed 65% width');
-  assert.equal(toolbar.notes.height,54);
-   assert.equal(toolbar.copy.height,54);
+  assert.equal(toolbar.notes.height,50);
+   assert.equal(toolbar.copy.height,50);
    const actionBaseline=await page.evaluate(()=>['#notesBtn','#chainBtn','#copy'].map(selector=>{const el=document.querySelector(selector),line=el.getBoundingClientRect(),decoration=el.getBoundingClientRect(),pseudo=getComputedStyle(el,'::after');return {height:line.height,top:line.top,bottom:line.bottom,underlineBottom:pseudo.bottom,underlineHeight:pseudo.height};}));
-   assert.ok(actionBaseline.every(item=>item.height===54));
-   assert.ok(actionBaseline.every(item=>item.underlineBottom==='2px'&&item.underlineHeight==='3px'));
+   assert.ok(actionBaseline.every(item=>item.height===50));
+   assert.ok(actionBaseline.every(item=>item.underlineBottom==='0px'&&item.underlineHeight==='3px'));
   assert.equal(toolbar.copyBackground,'rgb(0, 0, 0)');
   assert.equal(toolbar.copyColor,'rgb(136, 136, 136)');
   const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height),strokeWidth:svg.getAttribute('stroke-width'),viewBox:svg.getAttribute('viewBox'),rect:svg.querySelector('rect').getAttribute('x')+','+svg.querySelector('rect').getAttribute('y')+','+svg.querySelector('rect').getAttribute('width')+','+svg.querySelector('rect').getAttribute('height')+','+svg.querySelector('rect').getAttribute('rx'),paths:svg.querySelectorAll('path').length}));
