@@ -378,8 +378,9 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.ok(Math.abs(toolbar.copy.width/toolbar.notes.width-.65)<.01,'Copy button should retain its narrowed 65% width');
   assert.equal(toolbar.notes.height,50);
    assert.equal(toolbar.copy.height,50);
-   const actionBaseline=await page.evaluate(()=>['#notesBtn','#chainBtn','#copy'].map(selector=>{const el=document.querySelector(selector),line=el.getBoundingClientRect(),decoration=el.getBoundingClientRect(),pseudo=getComputedStyle(el,'::after');return {height:line.height,top:line.top,bottom:line.bottom,underlineBottom:pseudo.bottom,underlineHeight:pseudo.height};}));
+   const actionBaseline=await page.evaluate(()=>['#notesBtn','#chainBtn','#copy'].map(selector=>{const el=document.querySelector(selector),line=el.getBoundingClientRect(),decoration=el.getBoundingClientRect(),pseudo=getComputedStyle(el,'::after'),style=getComputedStyle(el);return {height:line.height,top:line.top,bottom:line.bottom,marginTop:style.marginTop,marginBottom:style.marginBottom,underlineBottom:pseudo.bottom,underlineHeight:pseudo.height};}));
    assert.ok(actionBaseline.every(item=>item.height===50));
+   assert.ok(actionBaseline.every(item=>item.marginTop==='-0.5px'&&item.marginBottom==='-0.5px'));
    assert.ok(actionBaseline.every(item=>item.underlineBottom==='0px'&&item.underlineHeight==='3px'));
   assert.equal(toolbar.copyBackground,'rgb(0, 0, 0)');
   assert.equal(toolbar.copyColor,'rgb(136, 136, 136)');
