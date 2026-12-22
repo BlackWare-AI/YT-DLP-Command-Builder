@@ -107,7 +107,7 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#copyAction').selectOption('clipboard');
   await page.locator('#links').fill('https://www.instagram.com/reel/CLIPBOARDMODE/');
   await page.locator('#copy').click();
-  await page.waitForTimeout(100);
+  await page.waitForFunction(()=>{const state=JSON.parse(localStorage.getItem('builder.state'));return state.settings.copyAction==='clipboard'&&state.links==='';});
   const clipboardModeState=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/CLIPBOARDMODE/);
   assert.equal(clipboardModeState.settings.copyAction,'clipboard');
