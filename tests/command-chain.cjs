@@ -37,6 +37,29 @@ const root=path.resolve(__dirname,'..');
   assert.equal(iconLayout.chainClear.path,iconLayout.notesClear.path);
   assert.equal(iconLayout.chainCopy.button,44);
   assert.equal(iconLayout.chainClear.button,44);
+  const actionLayout=await page.evaluate(()=>{
+   const row=document.querySelector('.action-buttons');
+   const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};};
+   return {count:row.children.length,notes:rect('#notesBtn'),chain:rect('#chainBtn'),copy:rect('#copy'),
+    notesFont:getComputedStyle(document.querySelector('#notesBtn')).fontSize,
+    copyFont:getComputedStyle(document.querySelector('#copy')).fontSize,
+    notesIcon:getComputedStyle(document.querySelector('#notesBtn .notes-icon')).width,
+    copyIcon:getComputedStyle(document.querySelector('#copy .copy-icon')).width,
+    chainLabel:document.querySelector('#chainBtn').innerText.trim()};
+  });
+  assert.equal(actionLayout.count,3);
+  assert.equal(actionLayout.chainLabel,'Komut Zinciri');
+  assert.ok(actionLayout.notes.right<actionLayout.chain.left);
+  assert.ok(actionLayout.chain.right<actionLayout.copy.left);
+  assert.equal(actionLayout.notes.height,64);
+  assert.equal(actionLayout.chain.height,64);
+  assert.equal(actionLayout.copy.height,64);
+  assert.equal(actionLayout.notesFont,'13px');
+  assert.equal(actionLayout.copyFont,'13px');
+  assert.equal(actionLayout.notesIcon,'20px');
+  assert.equal(actionLayout.copyIcon,'20px');
+  assert.ok(actionLayout.chain.width>=68);
+  assert.ok(actionLayout.chain.width<actionLayout.notes.width);
   const chainColors=await page.evaluate(()=>{
    const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {background:s.backgroundColor,color:s.color,border:s.borderTopColor};};
    const list=style('#chainList'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
@@ -61,11 +84,13 @@ const root=path.resolve(__dirname,'..');
   assert.equal(chainColors.chainClose.color,chainColors.palette.iconSecondary);
   await page.locator('#chainClose').click();
   assert.equal(await page.locator('#copy').isDisabled(),true);
-  const button=await page.locator('#copy').boundingBox();
-  await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
+  const copyButton=await page.locator('#copy').boundingBox();
+  await page.mouse.move(copyButton.x+copyButton.width/2,copyButton.y+copyButton.height/2);
   await page.mouse.down();
   await page.waitForTimeout(3150);
   await page.mouse.up();
+  assert.equal(await page.locator('#chainDialog').evaluate(el=>el.open),false);
+  await page.locator('#chainBtn').click();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
   await page.locator('#chainClose').click();
 
@@ -85,12 +110,7 @@ const root=path.resolve(__dirname,'..');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===3);
   const savedCommands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
   assert.equal(savedCommands[1],savedCommands[2]);
-  await page.locator('#copy').scrollIntoViewIfNeeded();
-  const currentCopyButton=await page.locator('#copy').boundingBox();
-  await page.mouse.move(currentCopyButton.x+currentCopyButton.width/2,currentCopyButton.y+currentCopyButton.height/2);
-  await page.mouse.down();
-  await page.waitForTimeout(3150);
-  await page.mouse.up();
+  await page.locator('#chainBtn').click();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
   assert.equal(await page.locator('.chain-record').count(),3);
   assert.equal(await page.locator('#chainCount').textContent(),'3 komut');
@@ -160,10 +180,7 @@ const root=path.resolve(__dirname,'..');
   assert.equal(backup.state.commandChain.length,3);
   assert.match(backup.state.commandChain[2].summary,/SClip · 00:00–00:01/);
   await page.locator('#historyBtn').click();
-  await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
-  await page.mouse.down();
-  await page.waitForTimeout(3150);
-  await page.mouse.up();
+  await page.locator('#chainBtn').click();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
   assert.match(await page.locator('.chain-record').last().textContent(),/SClip · 00:00–00:01/);
   // Verify a JSON backup restores chain records and the selected Copy behavior.
