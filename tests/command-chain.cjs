@@ -96,7 +96,7 @@ const root=path.resolve(__dirname,'..');
     chainLabelDirection:style('#chainBtn').flexDirection};
   });
   assert.equal(actionInsets.notesTrash,actionInsets.notesPasteColor);
-  assert.equal(actionPositions.notesTrash,'rgb(204, 204, 204)');
+  assert.equal(actionInsets.notesTrash,'rgb(204, 204, 204)');
   assert.equal(actionInsets.chainClearLeft,actionInsets.notesClearLeft);
   assert.equal(actionInsets.chainClearBottom,actionInsets.notesClearBottom);
   assert.equal(actionInsets.chainCopyRight,actionInsets.notesPasteRight);
