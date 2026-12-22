@@ -422,6 +422,6 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 
 /* Reduce the three bottom action buttons by 5px at both vertical edges. */
 .action-buttons>#notesBtn,.action-buttons>#copy,.action-buttons>#chainBtn{
-  height:50px;min-height:50px;margin:-0.5px 0;
+  height:40px;min-height:40px;margin:-0.5px 0;
 }
 .action-buttons>#notesBtn::after,.action-buttons>#copy::after,.action-buttons>#chainBtn::after{bottom:0px}
