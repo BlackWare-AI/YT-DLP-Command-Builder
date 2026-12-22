@@ -360,7 +360,7 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .chain-action-button{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:10px;margin:0;border:1px solid #383838;border-radius:10px;background:#151515;color:#ccc}
 .chain-action-button svg{display:block;width:20px;height:20px;flex-shrink:0}
 .chain-action-button:disabled{opacity:.32}
-#copy[aria-disabled="true"]{opacity:.48}
+#copy[aria-disabled="true"]{opacity:1;background:#000;color:#888}
 #copy{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 @keyframes command-chain-enter{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.command-chain-dialog[open]{animation:none}}
