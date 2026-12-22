@@ -129,12 +129,39 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#links').fill('https://www.instagram.com/reel/CHAINCLIP/');
   await page.locator('#copy').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===3);
+  // Full JSON backup must carry both the selected action and all chain records.
+  await page.locator('#historyBtn').click();
+  const backupPromise=page.waitForEvent('download');
+  await page.locator('#exportSettings').click();
+  const backupDownload=await backupPromise;
+  const backup=JSON.parse(fs.readFileSync(await backupDownload.path(),'utf8'));
+  assert.equal(backup.state.settings.copyAction,'chain');
+  assert.equal(backup.state.commandChain.length,3);
+  assert.match(backup.state.commandChain[2].summary,/SClip · 00:00–00:01/);
+  await page.locator('#historyBtn').click();
   await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
   await page.mouse.down();
   await page.waitForTimeout(3150);
   await page.mouse.up();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
   assert.match(await page.locator('.chain-record').last().textContent(),/SClip · 00:00–00:01/);
+  // Verify a JSON backup restores chain records and the selected Copy behavior.
+  await page.locator('#chainClear').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
+  await page.locator('#chainClose').click();
+  await page.locator('#settingsBtn').click();
+  await page.locator('#copyAction').selectOption('clipboard');
+  await page.locator('#settingsBtn').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).settings.copyAction==='clipboard');
+  await page.evaluate(raw=>{void window.receiveBackupImport(raw);},JSON.stringify(backup));
+  await page.waitForFunction(()=>document.querySelector('#confirmDialog').open);
+  await page.locator('#confirmAccept').click();
+  await page.waitForFunction(()=>{
+   const state=JSON.parse(localStorage.getItem('builder.state'));
+   return state.settings.copyAction==='chain'&&state.commandChain.length===3;
+  });
+  await page.locator('#settingsBtn').click();
+  assert.equal(await page.locator('#copyAction').inputValue(),'chain');
   console.log('Command Chain browser tests passed.');
  } finally {
   await browser.close();
