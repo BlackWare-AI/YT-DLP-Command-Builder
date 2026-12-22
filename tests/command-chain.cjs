@@ -76,7 +76,21 @@ const root=path.resolve(__dirname,'..');
   assert.equal(chainColors.list.background,chainColors.palette.base);
   assert.equal(chainColors.list.border,chainColors.palette.border);
   assert.equal(chainColors.chainButton.background,chainColors.palette.base);
-  assert.equal(chainColors.chainButton.color,chainColors.palette.secondary);
+  assert.equal(chainColors.chainButton.color,'rgb(204, 204, 204)');
+  const actionPositions=await page.evaluate(()=>{
+   const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+   return {notesClear:rect('#notesClear'),notesPaste:rect('#notesPaste'),chainClear:rect('#chainClear'),chainCopy:rect('#chainCopy'),
+    notesTrash:getComputedStyle(document.querySelector('#notesClear')).color,
+    notesPasteColor:getComputedStyle(document.querySelector('#notesPaste')).color,
+    chainLabelDirection:getComputedStyle(document.querySelector('#chainBtn')).flexDirection};
+  });
+  assert.equal(actionPositions.notesTrash,actionPositions.notesPasteColor);
+  assert.equal(actionPositions.notesTrash,'rgb(204, 204, 204)');
+  assert.equal(actionPositions.chainClear.left,actionPositions.notesClear.left);
+  assert.equal(actionPositions.chainClear.bottom,actionPositions.notesClear.bottom);
+  assert.equal(actionPositions.chainCopy.right,actionPositions.notesPaste.right);
+  assert.equal(actionPositions.chainCopy.bottom,actionPositions.notesPaste.bottom);
+  assert.equal(actionPositions.chainLabelDirection,'row');
   assert.equal(chainColors.copyDisabled.color,chainColors.palette.muted);
   assert.equal(chainColors.chainEmpty.color,chainColors.palette.muted);
   assert.equal(chainColors.chainDialog.background,chainColors.palette.base);
