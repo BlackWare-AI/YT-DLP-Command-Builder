@@ -81,7 +81,7 @@ const root=path.resolve(__dirname,'..');
   assert.equal(chainColors.list.background,chainColors.notesField.background);
   assert.deepEqual(chainColors.chainButton,chainColors.notesButton);
   assert.equal(chainColors.list.background,chainColors.palette.base);
-  assert.equal(chainColors.list.border,chainColors.palette.border);
+  assert.equal(chainColors.list.border,'rgb(51, 51, 51)');
   assert.equal(chainColors.chainButton.background,chainColors.palette.base);
   assert.equal(chainColors.chainButton.color,'rgb(204, 204, 204)');
   const actionPositions=await page.evaluate(()=>{
