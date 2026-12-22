@@ -50,6 +50,7 @@ const root=path.resolve(__dirname,'..');
 
   await page.locator('#copyAction').selectOption('chain');
   await page.locator('#links').fill('https://www.instagram.com/reel/CHAINONE/');
+  await page.waitForFunction(()=>!document.querySelector('#copy').disabled);
   assert.equal(await page.locator('#copy').isDisabled(),false);
   await page.locator('#copy').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===1);
