@@ -17,8 +17,9 @@ const root=path.resolve(__dirname,'..');
   const context=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
   const page=await context.newPage();
   await page.goto('http://127.0.0.1:'+server.address().port);
+  await page.evaluate(()=>document.querySelector('#chainDialog').showModal());
   const iconLayout=await page.evaluate(()=>{
-   const dimensions=id=>{const b=document.querySelector(id),s=b.querySelector('svg');return {button:b.getBoundingClientRect().width,buttonHeight:b.getBoundingClientRect().height,iconWidth:s.getBoundingClientRect().width,iconHeight:s.getBoundingClientRect().height,path:s.innerHTML};};
+   const dimensions=id=>{const b=document.querySelector(id),s=b.querySelector('svg'),style=getComputedStyle(s);return {button:b.getBoundingClientRect().width,buttonHeight:b.getBoundingClientRect().height,iconWidth:style.width,iconHeight:style.height,path:s.innerHTML};};
    return {chainCopy:dimensions('#chainCopy'),mainCopy:dimensions('#copy'),chainClear:dimensions('#chainClear'),notesClear:dimensions('#notesClear'),animation:getComputedStyle(document.querySelector('#chainDialog')).animationName};
   });
   assert.equal(iconLayout.chainCopy.iconWidth,iconLayout.mainCopy.iconWidth);
@@ -32,11 +33,12 @@ const root=path.resolve(__dirname,'..');
   const chainColors=await page.evaluate(()=>{
    const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {background:s.backgroundColor,color:s.color,border:s.borderTopColor};};
    const list=style('#chainList'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
-   return {list,notesField,chainButton,notesButton,connector:getComputedStyle(document.querySelector('.chain-connector')||document.createElement('div')).color};
+   return {list,notesField,chainButton,notesButton};
   });
   assert.equal(chainColors.list.background,chainColors.notesField.background);
   assert.equal(chainColors.list.border,chainColors.notesField.border);
   assert.deepEqual(chainColors.chainButton,chainColors.notesButton);
+  await page.locator('#chainClose').click();
 
   await page.locator('#copyAction').selectOption('chain');
   await page.locator('#links').fill('https://www.instagram.com/reel/CHAINONE/');
@@ -109,6 +111,7 @@ const root=path.resolve(__dirname,'..');
   const clipboardModeState=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/CLIPBOARDMODE/);
   assert.equal(clipboardModeState.settings.copyAction,'clipboard');
+  assert.equal(clipboardModeState.commandChain.length,2);
   // SClip has a fixed one-second range even though the builder omits cuts from its result metadata.
   await page.locator('#copyAction').selectOption('chain');
   await page.locator('#modes button[data-value="still"]').click();
