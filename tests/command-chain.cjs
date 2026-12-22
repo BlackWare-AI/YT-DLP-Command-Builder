@@ -39,9 +39,17 @@ const root=path.resolve(__dirname,'..');
   assert.equal(chainColors.list.border,chainColors.notesField.border);
   assert.deepEqual(chainColors.chainButton,chainColors.notesButton);
   await page.locator('#chainClose').click();
+  assert.equal(await page.locator('#copy').isDisabled(),true);
+  await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(3150);
+  await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
+  await page.locator('#chainClose').click();
 
   await page.locator('#copyAction').selectOption('chain');
   await page.locator('#links').fill('https://www.instagram.com/reel/CHAINONE/');
+  assert.equal(await page.locator('#copy').isDisabled(),false);
   await page.locator('#copy').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===1);
   await page.locator('#modes button[data-value="audio"]').click();
