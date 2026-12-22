@@ -1,0 +1,188 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const http=require('node:http');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+(async()=>{
+ const server=http.createServer((req,res)=>{
+  const name=req.url==='/'?'index.html':req.url.slice(1);
+  if(!['index.html','engine.js','app.js','styles.css','notes-ui.js'].includes(name)){res.writeHead(404);res.end();return;}
+  res.setHeader('Content-Type',name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':'text/html');
+  res.end(fs.readFileSync(path.join(root,name)));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch();
+ try {
+  const context=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
+  const page=await context.newPage();
+  const setCopyAction=async value=>{
+   const open=!(await page.locator('#copyAction').isVisible());
+   if(open) await page.locator('#settingsBtn').click();
+   await page.locator('#copyAction').selectOption(value);
+   if(open) await page.locator('#settingsBtn').click();
+   await page.waitForFunction(expected=>JSON.parse(localStorage.getItem('builder.state')).settings.copyAction===expected,value);
+  };
+  await page.goto('http://127.0.0.1:'+server.address().port);
+  await page.evaluate(()=>{document.querySelector('#notesDialog').show();document.querySelector('#chainDialog').showModal();});
+  const iconLayout=await page.evaluate(()=>{
+   const dimensions=id=>{const b=document.querySelector(id),s=b.querySelector('svg'),style=getComputedStyle(s);return {button:b.getBoundingClientRect().width,buttonHeight:b.getBoundingClientRect().height,iconWidth:style.width,iconHeight:style.height,path:s.innerHTML};};
+   return {chainCopy:dimensions('#chainCopy'),mainCopy:dimensions('#copy'),chainClear:dimensions('#chainClear'),notesClear:dimensions('#notesClear'),animation:getComputedStyle(document.querySelector('#chainDialog')).animationName};
+  });
+  assert.equal(iconLayout.chainCopy.iconWidth,iconLayout.mainCopy.iconWidth);
+  assert.equal(iconLayout.chainCopy.iconHeight,iconLayout.mainCopy.iconHeight);
+  assert.equal(iconLayout.chainCopy.path,iconLayout.mainCopy.path);
+  assert.equal(iconLayout.chainClear.iconWidth,iconLayout.notesClear.iconWidth);
+  assert.equal(iconLayout.chainClear.iconHeight,iconLayout.notesClear.iconHeight);
+  assert.equal(iconLayout.chainClear.path,iconLayout.notesClear.path);
+  assert.equal(iconLayout.chainCopy.button,44);
+  assert.equal(iconLayout.chainClear.button,44);
+  const chainColors=await page.evaluate(()=>{
+   const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {background:s.backgroundColor,color:s.color,border:s.borderTopColor};};
+   const list=style('#chainList'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
+   const token=name=>{const el=document.createElement('span');el.style.color='var('+name+')';document.body.append(el);const value=getComputedStyle(el).color;el.remove();return value;};
+   const palette={base:token('--color-surface-base'),raised:token('--color-surface-raised'),secondary:token('--color-text-secondary'),iconSecondary:token('--color-icon-secondary'),muted:token('--color-text-muted'),border:token('--color-border-default')};
+   const copyDisabled=style('#copy'),chainEmpty=style('#chainEmpty'),chainDialog=style('.command-chain-dialog'),chainClose=style('#chainClose');
+   const result={list,notesField,chainButton,notesButton,palette,copyDisabled,chainEmpty,chainDialog,chainClose};
+   document.querySelector('#notesDialog').close();
+   return result;
+  });
+  assert.equal(chainColors.list.background,chainColors.notesField.background);
+  assert.equal(chainColors.list.border,chainColors.notesField.border);
+  assert.deepEqual(chainColors.chainButton,chainColors.notesButton);
+  assert.equal(chainColors.list.background,chainColors.palette.base);
+  assert.equal(chainColors.list.border,chainColors.palette.border);
+  assert.equal(chainColors.chainButton.background,chainColors.palette.base);
+  assert.equal(chainColors.chainButton.color,chainColors.palette.secondary);
+  assert.equal(chainColors.copyDisabled.color,chainColors.palette.muted);
+  assert.equal(chainColors.chainEmpty.color,chainColors.palette.muted);
+  assert.equal(chainColors.chainDialog.background,chainColors.palette.base);
+  assert.equal(chainColors.chainClose.background,chainColors.palette.raised);
+  assert.equal(chainColors.chainClose.color,chainColors.palette.iconSecondary);
+  await page.locator('#chainClose').click();
+  assert.equal(await page.locator('#copy').isDisabled(),true);
+  const button=await page.locator('#copy').boundingBox();
+  await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(3150);
+  await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
+  await page.locator('#chainClose').click();
+
+  await setCopyAction('chain');
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINONE/');
+  await page.waitForFunction(()=>!document.querySelector('#copy').disabled);
+  assert.equal(await page.locator('#copy').isDisabled(),false);
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===1);
+  await page.locator('#modes button[data-value="audio"]').click();
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINTWO/');
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===2);
+  // Repeating an identical command must create a second independent chain entry.
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINTWO/');
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain?.length===3);
+  const savedCommands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
+  assert.equal(savedCommands[1],savedCommands[2]);
+  await page.locator('#copy').scrollIntoViewIfNeeded();
+  const currentCopyButton=await page.locator('#copy').boundingBox();
+  await page.mouse.move(currentCopyButton.x+currentCopyButton.width/2,currentCopyButton.y+currentCopyButton.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(3150);
+  await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
+  assert.equal(await page.locator('.chain-record').count(),3);
+  assert.equal(await page.locator('#chainCount').textContent(),'3 komut');
+  assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).fontSize),'15px');
+  const commands=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.map(x=>x.command));
+  await page.locator('#chainCopy').click();
+  const clipboard=await page.evaluate(()=>navigator.clipboard.readText());
+  assert.equal(clipboard,commands.join(' && '));
+  // Removing even one selected character removes the entire command block.
+  await page.locator('.chain-record').first().evaluate(el=>{
+   el.focus();
+   const range=document.createRange();
+   range.setStart(el.firstChild,0);range.setEnd(el.firstChild,1);
+   const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+  });
+  await page.keyboard.press('Backspace');
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===2);
+  assert.equal(await page.locator('.chain-record').count(),2);
+  const historyCount=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length);
+  await page.locator('#chainClear').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),historyCount);
+  const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  const now=Date.now();
+  state.commandChain=[
+   {id:'expired',createdAt:now-3600001,command:'echo expired',summary:'yt-dlp · Audio'},
+   {id:'fresh',createdAt:now-1000,command:'echo fresh',summary:'yt-dlp · Audio'}
+  ];
+  await page.evaluate(value=>{
+   localStorage.setItem('builder.state',JSON.stringify(value));
+   localStorage.setItem('builder.state.backup',JSON.stringify(value));
+  },state);
+  await page.reload();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===1);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain[0].id),'fresh');
+  assert.equal(await page.locator('#copyAction').inputValue(),'chain');
+  await page.evaluate(()=>navigator.clipboard.writeText('KEEP-CLIPBOARD'));
+  await setCopyAction('chain');
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINONLY/');
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===2);
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'KEEP-CLIPBOARD');
+  let selectedState=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  assert.equal(selectedState.settings.copyAction,'chain');
+  assert.equal(selectedState.links,'');
+  await setCopyAction('clipboard');
+  await page.locator('#links').fill('https://www.instagram.com/reel/CLIPBOARDMODE/');
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>{const state=JSON.parse(localStorage.getItem('builder.state'));return state.settings.copyAction==='clipboard'&&state.links==='';});
+  const clipboardModeState=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/CLIPBOARDMODE/);
+  assert.equal(clipboardModeState.settings.copyAction,'clipboard');
+  assert.equal(clipboardModeState.commandChain.length,2);
+  // SClip has a fixed one-second range even though the builder omits cuts from its result metadata.
+  await setCopyAction('chain');
+  await page.locator('#modes button[data-value="still"]').click();
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINCLIP/');
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===3);
+  // Full JSON backup must carry both the selected action and all chain records.
+  await page.locator('#historyBtn').click();
+  const backupPromise=page.waitForEvent('download');
+  await page.locator('#exportSettings').click();
+  const backupDownload=await backupPromise;
+  const backup=JSON.parse(fs.readFileSync(await backupDownload.path(),'utf8'));
+  assert.equal(backup.state.settings.copyAction,'chain');
+  assert.equal(backup.state.commandChain.length,3);
+  assert.match(backup.state.commandChain[2].summary,/SClip · 00:00–00:01/);
+  await page.locator('#historyBtn').click();
+  await page.mouse.move(button.x+button.width/2,button.y+button.height/2);
+  await page.mouse.down();
+  await page.waitForTimeout(3150);
+  await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
+  assert.match(await page.locator('.chain-record').last().textContent(),/SClip · 00:00–00:01/);
+  // Verify a JSON backup restores chain records and the selected Copy behavior.
+  await page.locator('#chainClear').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
+  await page.locator('#chainClose').click();
+  await setCopyAction('clipboard');
+  await page.evaluate(raw=>{void window.receiveBackupImport(raw);},JSON.stringify(backup));
+  await page.waitForFunction(()=>document.querySelector('#confirmDialog').open);
+  await page.locator('#confirmAccept').click();
+  await page.waitForFunction(()=>{
+   const state=JSON.parse(localStorage.getItem('builder.state'));
+   return state.settings.copyAction==='chain'&&state.commandChain.length===3;
+  });
+  await page.locator('#settingsBtn').click();
+  assert.equal(await page.locator('#copyAction').inputValue(),'chain');
+  console.log('Command Chain browser tests passed.');
+ } finally {
+  await browser.close();
+  server.close();
+ }
+})().catch(error=>{console.error(error);process.exitCode=1;});
