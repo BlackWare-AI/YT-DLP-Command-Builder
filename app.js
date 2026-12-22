@@ -601,6 +601,7 @@ function showHistoryPanel(panel) {
 for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands','copyAction']) {
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); schedulePreview(); };
 }
+$('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();};
 $('engineVisibilityToggle').onclick=()=>{ state.settings.engineCardHidden=!state.settings.engineCardHidden; if(!save()) state.settings.engineCardHidden=!state.settings.engineCardHidden; renderEngineCardVisibility(); };
 $('downloadVisibilityToggle').onclick=()=>{ state.settings.downloadCardHidden=!state.settings.downloadCardHidden; if(!save()) state.settings.downloadCardHidden=!state.settings.downloadCardHidden; renderDownloadCardVisibility(); };
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
