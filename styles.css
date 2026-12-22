@@ -394,8 +394,8 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .chain-list{position:absolute;inset:0;min-height:0;overflow:auto;border:0;border-radius:11px;background:#000;padding:8px 8px 64px}
 .chain-empty{z-index:3;left:28px;right:28px;top:50%;transform:translateY(-50%);text-align:center}
 .chain-editor>.notes-clear-button,.chain-editor>.paste-button{z-index:7}
-.chain-editor>.notes-clear-button{background:#000}
-.chain-editor>.paste-button{background:#000}
+.chain-editor>.notes-clear-button{background:var(--color-surface-base);color:var(--color-text-secondary);border:1px solid transparent;border-radius:10px}
+.chain-editor>.paste-button{background:var(--color-surface-base);color:#ccc;border:1px solid transparent;border-radius:10px}
 .command-chain-dialog{background:#000!important;color:#f2f2f2}
 .command-chain-content{background:#000}
 @media(max-width:350px){
