@@ -8,7 +8,7 @@
     folder:'$HOME/storage/shared/Download/Apps/YT-DLPTemp',
     cookies:'$HOME/storage/shared/Download/Apps/YT-DLPTemp/cookies.txt',
     frameTime:'0.5', frameCustomTime:'',
-    requests:'2', min:'6', max:'16', thumb:true, overwrite:true});
+    requests:'2', min:'6', max:'16', thumb:true, overwrite:true, copyAction:'clipboard'});
   function normalizeSettings(settings, schema) {
     const result = {...defaults, ...settings};
     if (schema !== 2 && schema !== 3 && result.mode === 'video') result.mode = 'av';
