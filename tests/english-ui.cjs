@@ -249,7 +249,8 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.match(await page.locator('#modes [data-value=frame_sclip] svg').evaluate(svg=>svg.innerHTML),/M5 19h18/);
   const actionTypography=await page.evaluate(()=>{const a=getComputedStyle(document.querySelector('#notesBtn span')),b=getComputedStyle(document.querySelector('#copy strong'));return ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing'].every(k=>a[k]===b[k]);});assert.equal(actionTypography,true,'Copy label typography must match Link Notes');
   assert.equal(await page.evaluate(()=>document.getElementById('copy').parentElement.className),'action-buttons');
-  assert.equal(await page.evaluate(()=>document.getElementById('notesBtn').nextElementSibling.id),'copy');
+  assert.equal(await page.evaluate(()=>document.getElementById('notesBtn').nextElementSibling.id),'chainBtn');
+  assert.equal(await page.evaluate(()=>document.getElementById('chainBtn').nextElementSibling.id),'copy');
   const placeholder=await page.getAttribute('#links','placeholder');assert.match(placeholder,/Paste your links here/);assert.match(placeholder,/Full URL or stories\/\.\.\. \/ reel\/\.\.\./);assert.match(placeholder,/Joined Instagram links are separated automatically/);assert.ok(placeholder.includes('stories/username/123/'));assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);assert.equal(await page.locator('.link-help').count(),0);
   assert.match(await page.textContent('#error'),/Enter at least one Instagram/);
   assert.doesNotMatch(await page.locator('body').innerText(),/[çğıöşüÇĞİÖŞÜ]/);
