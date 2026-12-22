@@ -94,8 +94,10 @@
   }
 
   function noteFormatTag(line) {
-    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+([a-z][a-z0-9+_-]*)(?=$|\s|[(:])/i);
-    return match ? match[1].toLowerCase() : null;
+    // Known download-format annotations remain group boundaries. Only compact
+    // A/S/V labels are rendered as visual copy pills by noteVisualTags().
+    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+(v\+\s*s|sclip|vs[a-z0-9]{0,3}|[ASV][a-z0-9]{0,2})(?=$|\s|[(:])/i);
+    return match ? match[1].toLowerCase().replace(/\s+/g,'') : null;
   }
 
   function groupTaggedNotes(text) {

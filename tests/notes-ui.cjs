@@ -515,7 +515,15 @@ async function reloadWithState(page,state,key) {
     assert.equal(await visual.inputValue('#notes'),
      'reel/first V+S\n\nreel/second SClip\n\nreel/third A\n');
    }
-   // Only compact A/S/V labels immediately after valid Instagram links get white pills.
+   // Compact A/S/V labels are visual copy pills; V+S remains a non-visual format boundary.
+   const validFormatTags=['A','S','V','AX','SX','VX','A12','SX1','V2','SXX','V+S','SClip','VS2s'];
+   for(const tag of validFormatTags) assert.equal(Builder.noteFormatTag('reel/tag-check '+tag),tag.toLowerCase(),tag);
+   const invalidFormatTags=['X','TEST','AB',''];
+   for(const tag of invalidFormatTags) assert.equal(Builder.noteFormatTag('reel/tag-check '+tag),null,tag);
+   const strictTagSample='reel/valid-one V\nreel/invalid-one TEST\nreel/invalid-two X\nreel/valid-two SX1';
+   assert.deepEqual(Builder.noteVisualTags(strictTagSample).map(item=>item.text),['V','SX1']);
+   assert.deepEqual(Builder.noteTaggedLinkGroups(strictTagSample).map(group=>group.tag),['v','sx1']);
+      // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
    const normalizedTagged=await visual.evaluate(value=>Builder.spaceNoteGroups(value),tagged);
    await visual.fill('#notes',tagged);
