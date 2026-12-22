@@ -70,7 +70,7 @@ const root=path.resolve(__dirname,'..');
   assert.ok(actionLayout.chain.width<actionLayout.notes.width);
   const chainColors=await page.evaluate(()=>{
    const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {background:s.backgroundColor,color:s.color,border:s.borderTopColor};};
-   const list=style('#chainField'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
+   const list=style('.chain-field'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
    const token=name=>{const el=document.createElement('span');el.style.color='var('+name+')';document.body.append(el);const value=getComputedStyle(el).color;el.remove();return value;};
    const palette={base:token('--color-surface-base'),raised:token('--color-surface-raised'),secondary:token('--color-text-secondary'),iconSecondary:token('--color-icon-secondary'),muted:token('--color-text-muted'),border:token('--color-border-default')};
    const copyDisabled=style('#copy'),chainEmpty=style('#chainEmpty'),chainDialog=style('.command-chain-dialog'),chainClose=style('#chainClose');
