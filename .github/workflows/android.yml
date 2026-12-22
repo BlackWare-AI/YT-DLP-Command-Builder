@@ -141,6 +141,7 @@ jobs:
           node tests/ui.cjs
           node tests/english-ui.cjs
           node tests/notes-ui.cjs
+          node tests/command-chain.cjs
       - name: Real yt-dlp and ffmpeg fixture tests
         run: python tests/media_integration.py
       - uses: actions/upload-artifact@v4

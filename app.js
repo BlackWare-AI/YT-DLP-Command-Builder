@@ -7,6 +7,7 @@ let state, storageError = '', copying = false;
 function validState(v) {
   return v && typeof v.settings==='object' && v.settings && !Array.isArray(v.settings) &&
     Array.isArray(v.history) && Array.isArray(v.cuts) && typeof v.links==='string' &&
+    (v.commandChain===undefined || Array.isArray(v.commandChain)) &&
     (v.notesDailyHistory===undefined || Array.isArray(v.notesDailyHistory)) &&
     (v.notes===undefined || typeof v.notes==='string') &&
     (v.notesReels===undefined || typeof v.notesReels==='string') &&
@@ -109,6 +110,9 @@ state.selection={only:'',after:'',before:'',...state.selection};
 state.notes=state.notes===undefined ? '' : state.notes;
 state.newLink=state.newLink===undefined ? '' : state.newLink;
 state.notesDailyHistory=Array.isArray(state.notesDailyHistory) ? state.notesDailyHistory : [];
+state.commandChain=Array.isArray(state.commandChain) ? state.commandChain.filter(record =>
+  record && typeof record.id==='string' && typeof record.command==='string' && record.command.trim() &&
+  typeof record.summary==='string' && Number.isFinite(Number(record.createdAt))) : [];
 let savedHistory=null, savedDailyHistory=null;
 function persist() {
   if(storageError) throw Error(storageError);
@@ -280,13 +284,13 @@ function preview() {
   try {
     const result=buildCommand(state);
     renderLinks(result.urls);renderSelection(result.urls);
-    $('output').textContent=result.command; $('error').textContent=''; $('copy').disabled=copying;
+    $('output').textContent=result.command; $('error').textContent=''; $('copy').disabled=copying; $('copy').setAttribute('aria-disabled',String(copying));
     $('commandCount').textContent=result.commandCount+' komut';$('commandTitle').textContent='Komut hazır';
     return result;
   } catch(e) {
     const urls=Builder.parseUrls(state.links,true);
     renderLinks(urls);renderSelection(urls);
-    $('error').textContent=e.message; $('output').textContent=''; $('copy').disabled=true;
+    $('error').textContent=e.message; $('output').textContent=''; $('copy').disabled=copying; $('copy').setAttribute('aria-disabled','true');
     $('commandCount').textContent='—';$('commandTitle').textContent='Komut';
     return null;
   }
@@ -299,12 +303,156 @@ function hydrate() {
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
-  renderButtons(); renderEngineCardVisibility(); renderDownloadCardVisibility(); renderCuts(); renderNotesCount(true); preview();
+  renderButtons(); renderEngineCardVisibility(); renderDownloadCardVisibility(); renderCuts(); renderNotesCount(true); preview(); renderCommandChain();
 }
 async function copyText(text) {
   if (native) { if (!native.copy(text)) throw Error('Pano işlemi başarısız.'); }
   else await navigator.clipboard.writeText(text);
 }
+
+const COMMAND_CHAIN_TTL_MS=60*60*1000;
+function commandChainMessage(tr,en){return document.documentElement.lang==='en' ? en : tr;}
+function formatChainTime(value) {
+  const raw=String(value);
+  if(raw==='inf') return commandChainMessage('Son','End');
+  const seconds=Number(raw);
+  if(!Number.isFinite(seconds)) return raw+'s';
+  if(seconds<0) return raw+'s';
+  const whole=Math.floor(seconds),fraction=seconds-whole;
+  const sec=String(whole%60).padStart(2,'0')+(fraction ? String(fraction).slice(1) : '');
+  const minutes=Math.floor(whole/60)%60,hours=Math.floor(whole/3600);
+  return hours ? String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+sec :
+    String(minutes).padStart(2,'0')+':'+sec;
+}
+function commandChainSummary(result) {
+  const settings=result.settings||{},mode=settings.mode;
+  const motor=settings.engine==='normal' ? 'yt-dlp' : 'yt-dlp-story-test';
+  const modes={av:'S+V',video:'Video',audio:'Audio',still:'SClip',frame:'Capture',frame_sclip:'S+C'};
+  let range='';
+  if(Array.isArray(result.cuts)&&result.cuts.length) {
+    range=result.cuts.map(c=>formatChainTime(c.start)+'–'+formatChainTime(c.end)).join(', ');
+  } else if(mode==='frame'||mode==='frame_sclip') {
+    const frame=settings.frameTime==='custom' ? settings.frameCustomTime : '0.5';
+    range=formatChainTime(frame);
+  }
+  const urls=(result.urls||[]).map(value=>{
+    try {
+      const url=new URL(value),host=url.hostname.replace(/^www\./i,'');
+      const path=url.pathname.replace(/\/+$/,'');
+      const videoId=url.searchParams.get('v');
+      return host+path+(videoId ? '?v='+videoId : '');
+    } catch(e) { return String(value); }
+  });
+  return motor+' · '+(modes[mode]||mode)+(range ? ' · '+range : '')+'\n'+urls.join(' · ');
+}
+function renderCommandChain() {
+  const list=$('chainList'),records=state.commandChain||[];
+  list.textContent='';
+  $('chainCount').textContent=records.length+' '+commandChainMessage('komut','commands');
+  $('chainEmpty').hidden=records.length>0;
+  $('chainCopy').disabled=!records.length;
+  $('chainClear').disabled=!records.length;
+  records.forEach((record,index)=>{
+    const wrap=document.createElement('div');wrap.className='chain-record-wrap';
+    const item=document.createElement('div');item.className='chain-record';
+    item.contentEditable='true';item.spellcheck=false;item.textContent=record.summary;
+    item.setAttribute('role','textbox');
+    item.setAttribute('aria-label',commandChainMessage('Komut kaydı. Bir bölümünü silmek tüm komutu kaldırır.','Command entry. Deleting any part removes the entire command.'));
+    const remove=()=>removeCommandChainEntry(record.id);
+    item.addEventListener('beforeinput',event=>{
+      if(event.inputType&&event.inputType.startsWith('delete')) {event.preventDefault();remove();}
+      else event.preventDefault();
+    });
+    item.addEventListener('keydown',event=>{
+      if(event.key==='Backspace'||event.key==='Delete') {event.preventDefault();remove();}
+      else if(event.key==='Enter') event.preventDefault();
+    });
+    item.addEventListener('cut',event=>{event.preventDefault();remove();});
+    wrap.appendChild(item);list.appendChild(wrap);
+    if(index<records.length-1) {
+      const connector=document.createElement('div');connector.className='chain-connector';
+      connector.textContent='&&';connector.setAttribute('aria-hidden','true');list.appendChild(connector);
+    }
+  });
+}
+function pruneCommandChain() {
+  const previous=state.commandChain||[],now=Date.now();
+  const active=previous.filter(record=>now-Number(record.createdAt)<COMMAND_CHAIN_TTL_MS);
+  if(active.length===previous.length) return true;
+  state.commandChain=active;
+  if(!save()) {state.commandChain=previous;return false;}
+  if($('chainDialog').open) renderCommandChain();
+  return true;
+}
+function removeCommandChainEntry(id) {
+  const previous=state.commandChain;
+  state.commandChain=previous.filter(record=>record.id!==id);
+  if(!save()) {state.commandChain=previous;$('chainStatus').textContent=$('status').textContent;return;}
+  renderCommandChain();
+}
+function openCommandChain() {
+  pruneCommandChain();
+  closeHistory();closeSettings();
+  renderCommandChain();
+  if(!$('chainDialog').open) $('chainDialog').showModal();
+}
+function closeCommandChain() {
+  if($('chainDialog').open) $('chainDialog').close();
+  $('copy').focus();
+}
+function addCommandToChain(result) {
+  const now=Date.now();
+  const current=(state.commandChain||[]).filter(record=>now-Number(record.createdAt)<COMMAND_CHAIN_TTL_MS);
+  const record={id:now.toString(36)+'-'+Math.random().toString(36).slice(2,9),
+    createdAt:now,command:result.command,summary:commandChainSummary(result)};
+  state.commandChain=[...current,record];
+}
+async function copyCommandChain() {
+  if(!pruneCommandChain()) return;
+  const commands=(state.commandChain||[]).map(record=>record.command).filter(command=>typeof command==='string'&&command.trim());
+  if(!commands.length) return;
+  try {
+    await copyText(commands.join(' && '));
+    $('chainStatus').textContent=commandChainMessage('Komut zinciri kopyalandı.','Command chain copied.');
+  } catch(e) {
+    $('chainStatus').textContent=e.message||commandChainMessage('Komut zinciri kopyalanamadı.','Could not copy command chain.');
+  }
+}
+$('chainClose').onclick=closeCommandChain;
+$('chainDialog').addEventListener('cancel',event=>{event.preventDefault();closeCommandChain();});
+$('chainClear').onclick=()=>{
+  const previous=state.commandChain;
+  state.commandChain=[];
+  if(!save()) {state.commandChain=previous;$('chainStatus').textContent=$('status').textContent;return;}
+  renderCommandChain();
+};
+$('chainCopy').onclick=copyCommandChain;
+let commandChainPressTimer=0,commandChainLongPress=false;
+function cancelCommandChainPress() {
+  if(commandChainPressTimer) clearTimeout(commandChainPressTimer);
+  commandChainPressTimer=0;
+}
+document.addEventListener('pointerdown',event=>{
+  if(copying||commandChainPressTimer) return;
+  if(event.button!==undefined&&event.button!==0) return;
+  const button=$('copy'),rect=button.getBoundingClientRect();
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom) return;
+  commandChainLongPress=false;
+  commandChainPressTimer=setTimeout(()=>{
+    commandChainPressTimer=0;commandChainLongPress=true;openCommandChain();
+  },3000);
+},true);
+document.addEventListener('pointerup',()=>{
+  cancelCommandChainPress();
+  if(commandChainLongPress) setTimeout(()=>{commandChainLongPress=false;},0);
+},true);
+document.addEventListener('pointercancel',cancelCommandChainPress,true);
+document.addEventListener('pointermove',event=>{
+  if(!commandChainPressTimer) return;
+  const rect=$('copy').getBoundingClientRect();
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom) cancelCommandChainPress();
+},true);
+
 async function copyTaggedNoteGroup(text,tag,count) {
   try {await copyText(text);$('notesStatus').textContent=tag+' grubu kopyalandı · '+count+' bağlantı';}
   catch(e) {$('notesStatus').textContent=e.message || 'Grup panoya kopyalanamadı.';}
@@ -524,6 +672,7 @@ document.addEventListener('focusout',e=>{
 document.addEventListener('change',e=>{if(e.target && e.target.id!=='notes') flushPreview();});
 $('addCut').onclick=()=>{state.cuts.push({start:'0',end:'1'}); renderCuts(); save(); preview();};
 $('copy').onclick=async()=>{
+  if(commandChainLongPress) {commandChainLongPress=false;return;}
   if(copying) return;
   const result=preview(); if (!result) return;
   const snapshot=JSON.parse(JSON.stringify({schema:3,settings:state.settings,links:state.links,cuts:state.cuts,selection:state.selection}));
@@ -531,7 +680,9 @@ $('copy').onclick=async()=>{
   try {
     // Require pending edits to be durably saved before attempting any destructive post-copy change.
     if(!flushScheduledSave()) throw Error($('status').textContent || 'Veriler kaydedilemedi.');
+    const oldCommandChain=state.commandChain;
     await copyText(result.command);
+    addCommandToChain(result);
     const oldHistory=state.history, oldLinks=state.links, oldCuts=state.cuts, oldSelection=state.selection, oldSettings=state.settings;
     if (!state.history[0] || state.history[0].command!==result.command) {
       const record={date:new Date().toISOString(),count:result.urls.length,urls:result.urls,
@@ -549,9 +700,10 @@ $('copy').onclick=async()=>{
     catch(e) {
       state.history=oldHistory; state.links=oldLinks; state.cuts=oldCuts; state.selection=oldSelection;
       state.settings=oldSettings;
+      state.commandChain=oldCommandChain;
       throw Error('Komut kopyalandı, kayıt tamamlanamadı; bağlantılar korundu: '+e.message);
     }
-    hydrate();
+    hydrate();renderCommandChain();
     $('status').textContent='Komut kopyalandı · Geçmişte kayıtlı';
   } catch(e) { $('status').textContent=e.message; }
   finally {copying=false;preview();}
@@ -894,12 +1046,13 @@ $('notesClose').onclick=closeNotes;
 $('notesDialog').addEventListener('cancel',e=>{e.preventDefault();closeNotes();});
 window.handleBack=()=>{
   if($('confirmDialog').open) {$('confirmCancel').click();return true;}
+  if($('chainDialog').open) {closeCommandChain();return true;}
   if($('notesDialog').open) {closeNotes();return true;}
   if(!$('historyPanel').hidden) {closeHistory();return true;}
   if(!$('settingsPanel').hidden) {closeSettings();return true;}
   return false;
 };
-window.prepareExit=()=>flushNotesDailyLog() && flushScheduledSave();
+window.prepareExit=()=>pruneCommandChain() && flushNotesDailyLog() && flushScheduledSave();
 const NOTES_DAILY_CHECK_MS=10*60*1000;
 function localDateKey(date) {
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
@@ -936,10 +1089,12 @@ function flushNotesDailyLog() {
 }
 window.checkNotesDailyLog=checkNotesDailyLog;
 window.setInterval(flushNotesDailyLog,NOTES_DAILY_CHECK_MS);
-document.addEventListener('visibilitychange',flushNotesDailyLog);
-window.addEventListener('pagehide',flushNotesDailyLog);
+document.addEventListener('visibilitychange',()=>{pruneCommandChain();flushNotesDailyLog();});
+window.addEventListener('pagehide',()=>{pruneCommandChain();flushNotesDailyLog();});
+window.setInterval(pruneCommandChain,15000);
 // Pending edits are flushed before lifecycle transitions; archive writes remain atomic.
 hydrate();
+pruneCommandChain();
 if(linkNotesMigrationPending && !save()) $('notesStatus').textContent=$('status').textContent;
 linkNotesMigrationPending=false;
 if(storageError) $('status').textContent=storageError;

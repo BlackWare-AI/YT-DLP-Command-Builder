@@ -340,3 +340,27 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .primary,#copy.copy-mode,#checkUpdate.update-available{
   background:var(--color-accent);border-color:var(--color-accent);
 }
+
+
+/* Command Chain mirrors Link Notes geometry, with a right-edge entrance. */
+.command-chain-dialog{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:16px;border:0;border-radius:0;background:#000;overflow:hidden}
+.command-chain-dialog[open]{animation:command-chain-enter .22s ease-out}
+.command-chain-content{display:flex;flex-direction:column;height:100%;min-height:0}
+.command-chain-content .chain-topbar{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:8px}
+.command-chain-content .chain-topbar h2{flex:1;min-width:0;white-space:nowrap}
+.command-chain-content .chain-topbar #chainCount{flex:0 0 auto}
+.command-chain-content .chain-topbar #chainClose{flex:0 0 42px}
+.chain-list{position:relative;flex:1;min-height:0;overflow:auto;border:1px solid #333;border-radius:12px;background:#000;padding:7px 9px}
+.chain-record-wrap{min-width:0}
+.chain-record{min-height:20px;padding:7px 2px;color:#ddd;font-size:12px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere;outline:0;border-radius:5px;-webkit-user-select:text;user-select:text}
+.chain-record:focus{background:#080808}
+.chain-connector{height:13px;display:flex;align-items:center;justify-content:center;color:#666;font-size:9px;line-height:13px;font-weight:600;letter-spacing:.4px;-webkit-user-select:none;user-select:none}
+.chain-empty{position:absolute;left:28px;right:28px;top:50%;transform:translateY(-50%);text-align:center;font-size:12px;pointer-events:none}
+.chain-footer{display:flex;align-items:center;justify-content:space-between;padding-top:10px;padding-bottom:env(safe-area-inset-bottom,0px)}
+.chain-action-button{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:10px;margin:0;border:1px solid #383838;border-radius:10px;background:#151515;color:#ccc}
+.chain-action-button svg{display:block;width:20px;height:20px;flex-shrink:0}
+.chain-action-button:disabled{opacity:.32}
+#copy[aria-disabled="true"]{opacity:.48}
+#copy{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+@keyframes command-chain-enter{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.command-chain-dialog[open]{animation:none}}
