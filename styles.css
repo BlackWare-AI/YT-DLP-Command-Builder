@@ -465,7 +465,8 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
   padding:11px 38px 11px 12px;
   border:1px solid #393939;
   border-radius:10px;
-  background-color:#080808;
+  background-color:#000;
+  color-scheme:dark;
   background-image:
     linear-gradient(45deg,transparent 50%,#aaa 50%),
     linear-gradient(135deg,#aaa 50%,transparent 50%);
