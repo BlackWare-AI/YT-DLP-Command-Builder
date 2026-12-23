@@ -54,14 +54,18 @@ const root=path.resolve(__dirname,'..');
     notesGap:getComputedStyle(document.querySelector('#notesBtn')).gap,
     chainGap:getComputedStyle(document.querySelector('#chainBtn')).gap,
     copyGap:getComputedStyle(document.querySelector('#copy')).gap,
-    chainSymbolPath:document.querySelector('#chainBtn .notes-icon path')?.getAttribute('d')};
+    chainSymbolPath:document.querySelector('#chainBtn .notes-icon path')?.getAttribute('d'),
+    chainSymbolStroke:document.querySelector('#chainBtn .notes-icon')?.getAttribute('stroke-width'),
+    chainSymbolHasFrame:Boolean(document.querySelector('#chainBtn .notes-icon rect'))};
   });
   assert.equal(actionLayout.count,3);
   assert.equal(actionLayout.chainLabel,'Komut Zinciri');
   assert.equal(actionLayout.notesGap,'5px');
   assert.equal(actionLayout.chainGap,'5px');
   assert.equal(actionLayout.copyGap,'5px');
-  assert.equal(actionLayout.chainSymbolPath,'M15.5 6.5H11L8.5 9l2.5 2.5h2l2.5 2.5-2.5 2.5H8.5');
+  assert.equal(actionLayout.chainSymbolPath,'M15.4 8.0 C17.8 5.8 18.2 3.2 16.1 1.8 C13.8 0.2 10.2 0.5 8.0 2.5 C5.5 4.8 5.7 8.0 8.1 10.0 C10.0 11.6 13.1 12.9 15.3 14.7 C17.8 16.8 18.0 19.8 15.7 21.7 C13.3 23.6 9.7 23.1 7.8 20.8 C5.9 18.6 6.3 15.7 8.4 13.8');
+  assert.equal(actionLayout.chainSymbolStroke,'2.5');
+  assert.equal(actionLayout.chainSymbolHasFrame,false,'The chain icon must not retain the old rectangular outline.');
   const placeholderLayout=await page.locator('#links').evaluate(el=>({
    placeholder:el.placeholder,minHeight:getComputedStyle(el).minHeight,
    paddingBottom:getComputedStyle(el).paddingBottom,resize:getComputedStyle(el).resize
@@ -88,8 +92,8 @@ const root=path.resolve(__dirname,'..');
   assert.equal(actionLayout.copyFont,'13px');
   assert.equal(actionLayout.notesIcon,'20px');
   assert.equal(actionLayout.copyIcon,'20px');
-  assert.ok(actionLayout.chain.width>=68);
-  assert.ok(actionLayout.chain.width<actionLayout.notes.width);
+  assert.ok(Math.abs(actionLayout.chain.width/actionLayout.notes.width-1)<.01,'Link Notes and Command Chain widths must match');
+  assert.ok(Math.abs(actionLayout.copy.width/actionLayout.notes.width-.5)<.01,'Copy width must be half of Link Notes');
   const chainColors=await page.evaluate(()=>{
    const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {background:s.backgroundColor,color:s.color,border:s.borderTopColor};};
    const list=style('.chain-field'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
