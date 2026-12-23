@@ -48,6 +48,19 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         } while(SystemClock.uptimeMillis()<deadline);
         fail("Clipboard test requires the relaunched activity to own window focus");
     }
+    private void finishAndWaitForDestroy() throws Exception {
+        Activity previous=activity;
+        getInstrumentation().runOnMainSync(previous::finish);
+        AtomicReference<Boolean> destroyed=new AtomicReference<>(false);
+        long deadline=SystemClock.uptimeMillis()+10000;
+        do {
+            getInstrumentation().runOnMainSync(() -> destroyed.set(previous.isDestroyed()));
+            if (destroyed.get()) break;
+            SystemClock.sleep(50);
+        } while(SystemClock.uptimeMillis()<deadline);
+        assertTrue("Previous activity must be destroyed before relaunching",destroyed.get());
+        getInstrumentation().waitForIdleSync();
+    }
     private void launch() {
         Intent intent=new Intent(getInstrumentation().getTargetContext(),MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -166,8 +179,8 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             await("document.readyState==='complete' && typeof window.handleBack==='function'");
             js("document.getElementById('links').value='https://instagram.com/stories/user.name/123?utm_source=ahttps://instagram.com/reel/abc/';document.getElementById('links').dispatchEvent(new Event('input'));document.querySelector('#engines [data-value=normal]').click();document.getElementById('addCut').click();document.getElementById('addCut').click();true");
             await("document.getElementById('count').textContent==='2 bağlantı' && document.querySelectorAll('#cuts .cut').length===2 && !document.getElementById('copy').disabled");
-            getInstrumentation().runOnMainSync(() -> activity.finish());
-            getInstrumentation().waitForIdleSync(); launch();
+            finishAndWaitForDestroy();
+            launch();
             await("document.readyState==='complete' && document.getElementById('count').textContent==='2 bağlantı'");
             // Android clipboard reads require foreground window focus, not just page readiness.
             awaitClipboardWindowFocus();
@@ -209,8 +222,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             assertEquals("true",js("window.handleBack()"));
             assertEquals("false",js("!document.getElementById('historyPanel').hidden"));
             js("document.getElementById('links').value='https://instagram.com/stories/persist.user/1https://instagram.com/reel/restored/';document.getElementById('links').dispatchEvent(new Event('input'));true");
-            getInstrumentation().runOnMainSync(() -> activity.finish());
-            getInstrumentation().waitForIdleSync();
+            finishAndWaitForDestroy();
             launch();
             await("typeof Builder==='object' && document.getElementById('count').textContent==='2 bağlantı'");
             assertEquals("true",js("document.querySelector('#engines [data-value=normal]').getAttribute('aria-pressed')==='true' && document.querySelectorAll('#cuts .cut').length===0 && JSON.parse(Android.getState()).history.length===1"));
