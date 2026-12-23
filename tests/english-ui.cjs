@@ -139,7 +139,7 @@ async function reloadWithState(page,state,key) {
   await page.click('#settingsBtn');
   await page.click('#copyActionTrigger');
   assert.equal(await page.locator('#copyActionDialog').isVisible(),true);
-  assert.deepEqual(await page.locator('#copyActionDialog [data-copy-action]').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim().replace(/\\s+/g,' '))),['Classic Copy to clipboard','New Add to Command Chain']);
+  assert.deepEqual(await page.locator('#copyActionDialog [data-copy-action]').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim().replace(/\s+/g,' '))),['Classic Copy to clipboard','New Add to Command Chain']);
   await page.click('#copyActionDialog [data-copy-action="clipboard"]');
   assert.equal(await page.locator('#copyActionDialog').isVisible(),false);
   // The modal selection above already restored the clipboard behavior.
