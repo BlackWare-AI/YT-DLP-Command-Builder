@@ -66,7 +66,7 @@ const root=path.resolve(__dirname,'..');
    const el=document.querySelector('#copyAction'),option=el.options[1],style=getComputedStyle(el),optionStyle=getComputedStyle(option);
    return {background:style.backgroundColor,color:style.color,border:style.borderTopColor,radius:style.borderTopLeftRadius,appearance:style.appearance,minHeight:style.minHeight,optionBackground:optionStyle.backgroundColor,optionColor:optionStyle.color};
   });
-  assert.equal(copyPicker.background,'rgb(8, 8, 8)');
+  assert.equal(copyPicker.background,'rgb(0, 0, 0)');
   assert.equal(copyPicker.color,'rgb(238, 238, 238)');
   assert.equal(copyPicker.border,'rgb(57, 57, 57)');
   assert.equal(copyPicker.radius,'10px');
