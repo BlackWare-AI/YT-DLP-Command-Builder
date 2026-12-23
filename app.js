@@ -586,7 +586,7 @@ function syncCopyActionTrigger(){
   });
 }
 $('copyActionTrigger').onclick=()=>{syncCopyActionTrigger();$('copyActionDialog').showModal();};
-$('copyActionClose').onclick=()=>$('copyActionDialog').close();
+
 $('copyActionDialog').addEventListener('click',e=>{
   if(e.target===$('copyActionDialog')) $('copyActionDialog').close();
 });
