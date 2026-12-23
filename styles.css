@@ -433,3 +433,26 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .action-buttons>#copy>strong,.action-buttons>#copy>.mode-symbol{
   transform:translateY(-5px);
 }
+
+/* v1.5.0: Link Notes : Command Chain : Copy = 1 : 1 : 0.50. */
+.action-buttons{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.5fr);
+}
+.action-buttons>#notesBtn,
+.action-buttons>#chainBtn,
+.action-buttons>#copy{
+  width:100%;
+  min-width:0;
+}
+.action-buttons>#copy{padding-left:0;padding-right:0}
+@media(max-width:380px){
+  .action-buttons>#notesBtn,
+  .action-buttons>#chainBtn{padding-left:0;padding-right:0}
+  .action-buttons>#chainBtn{font-size:12px}
+  .action-buttons #copy.copy-mode{
+    flex-direction:column;
+    gap:5px;
+    padding:0;
+  }
+  .action-buttons #copy.copy-mode strong{font-size:12px;line-height:14px}
+}
