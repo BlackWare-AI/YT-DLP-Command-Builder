@@ -303,6 +303,7 @@ function hydrate() {
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands','copyAction'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
+  syncCopyActionTrigger();
   renderButtons(); renderEngineCardVisibility(); renderDownloadCardVisibility(); renderCuts(); renderNotesCount(true); preview(); renderCommandChain();
 }
 async function copyText(text) {
@@ -573,7 +574,30 @@ function showHistoryPanel(panel) {
 for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands','copyAction']) {
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); schedulePreview(); };
 }
-$('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();};
+function syncCopyActionTrigger(){
+  const value=$('copyAction').value;
+  $('copyActionCurrent').textContent=value==='chain'
+    ? (document.documentElement.lang==='en'?'New · Add to Command Chain':'Yeni İşlev · Komut Zincirine Ekle')
+    : (document.documentElement.lang==='en'?'Classic · Copy to clipboard':'Eski İşlev · Panoya Kopyala');
+  document.querySelectorAll('.copy-action-option').forEach(option=>{
+    const selected=option.dataset.copyAction===value;
+    option.classList.toggle('selected',selected);
+    option.setAttribute('aria-pressed',String(selected));
+  });
+}
+$('copyActionTrigger').onclick=()=>{syncCopyActionTrigger();$('copyActionDialog').showModal();};
+$('copyActionClose').onclick=()=>$('copyActionDialog').close();
+$('copyActionDialog').addEventListener('click',e=>{
+  if(e.target===$('copyActionDialog')) $('copyActionDialog').close();
+});
+$('copyActionDialog').querySelectorAll('[data-copy-action]').forEach(option=>{
+  option.onclick=()=>{
+    $('copyAction').value=option.dataset.copyAction;
+    $('copyAction').dispatchEvent(new Event('change',{bubbles:true}));
+    $('copyActionDialog').close();
+  };
+});
+$('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();syncCopyActionTrigger();};
 $('engineVisibilityToggle').onclick=()=>{ state.settings.engineCardHidden=!state.settings.engineCardHidden; if(!save()) state.settings.engineCardHidden=!state.settings.engineCardHidden; renderEngineCardVisibility(); };
 $('downloadVisibilityToggle').onclick=()=>{ state.settings.downloadCardHidden=!state.settings.downloadCardHidden; if(!save()) state.settings.downloadCardHidden=!state.settings.downloadCardHidden; renderDownloadCardVisibility(); };
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
