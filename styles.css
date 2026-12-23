@@ -497,29 +497,31 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 }
 
 
-/* Custom in-app Copy behavior selector; keep it at the existing settings location. */
-.copy-action-trigger{
-  width:100%;min-height:46px;margin:6px 0 10px;padding:0 14px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  border:1px solid #393939;border-radius:10px;background:#050505;color:#eee;
-  text-align:left;font-family:inherit;font-size:13px;font-weight:600;line-height:18px;
+/* Compact AMOLED bottom sheet, aligned with the existing confirmation dialog. */
+.copy-action-dialog{
+  width:min(420px,calc(100vw - 36px));max-width:calc(100vw - 36px);
+  max-height:calc(100dvh - 50px - env(safe-area-inset-bottom,0px));
+  padding:0;border:1px solid #383838;border-radius:18px;
+  background:#000;color:#eee;box-shadow:0 18px 60px #000b;overflow:auto;
 }
-.copy-action-trigger:focus-visible{outline:1px solid #777;outline-offset:2px}
-.copy-action-chevron{width:9px;height:9px;flex:none;border-right:1.5px solid #aaa;border-bottom:1.5px solid #aaa;transform:rotate(45deg) translateY(-2px)}
-.copy-action-dialog{width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:0;border:1px solid #333;border-radius:18px;background:#080808;color:#eee}
-.copy-action-dialog::backdrop{background:#000c;backdrop-filter:blur(3px)}
-.copy-action-content{padding:18px;display:flex;flex-direction:column;gap:10px}
-.copy-action-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
-.copy-action-heading .eyebrow{margin:0 0 5px;font-size:9px;letter-spacing:1.1px;color:#777}
-.copy-action-heading h2{margin:0;font-size:17px;font-weight:650;line-height:1.25}
-.copy-action-heading .icon-button{width:36px;height:36px;min-width:36px}
-.copy-action-option{width:100%;min-height:68px;padding:12px;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #303030;border-radius:12px;background:#0d0d0d;color:#eee}
-.copy-action-option:active{background:#171717}
-.copy-action-option.selected{border-color:#777;background:#151515}
-.copy-action-option-mark{width:34px;height:34px;display:grid;place-items:center;flex:none;border:1px solid #333;border-radius:10px;color:#888;font-size:10px;font-variant-numeric:tabular-nums}
-.copy-action-option-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
-.copy-action-option-copy strong{font-size:13px;font-weight:650;line-height:17px}
+.copy-action-dialog[open]{
+  position:fixed;top:auto;right:auto;
+  bottom:calc(25px + env(safe-area-inset-bottom,0px));
+  left:50%;margin:0;transform:translateX(-50%);
+}
+.copy-action-dialog::backdrop{background:#000b}
+.copy-action-content{padding:20px;display:flex;flex-direction:column;gap:9px}
+.copy-action-content h2{font-size:16px;font-weight:600;margin:0 0 5px}
+.copy-action-option{
+  width:100%;min-height:56px;padding:11px 13px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  text-align:left;border:1px solid #303030;border-radius:10px;
+  background:#080808;color:#eee;
+}
+.copy-action-option:active{background:#111}
+.copy-action-option.selected{border-color:#777;background:#111}
+.copy-action-option-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.copy-action-option-copy strong{font-size:13px;font-weight:600;line-height:17px}
 .copy-action-option-copy small{font-size:11px;color:#888;line-height:15px}
-.copy-action-option-check{opacity:0;color:#eee;font-size:16px}
+.copy-action-option-check{width:7px;height:7px;flex:none;border-radius:50%;background:#eee;opacity:0}
 .copy-action-option.selected .copy-action-option-check{opacity:1}
-.copy-action-content>.muted{margin:2px 0 0;font-size:10px;line-height:15px}
