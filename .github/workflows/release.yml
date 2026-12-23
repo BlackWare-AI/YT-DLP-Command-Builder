@@ -10,6 +10,7 @@ on:
       - 'engine.js'
       - 'styles.css'
       - 'notes-ui.js'
+      - 'tests/release-smoke.sh'
       - '.github/workflows/release.yml'
   workflow_dispatch:
 permissions:
