@@ -84,6 +84,22 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#languageBtn').count(),0);
   assert.equal(await page.locator('#chainBtn').innerText(),'Command Chain');
   assert.equal(await page.locator('#chainBtn svg').count(),1);
+  const toolbarLayout=await page.evaluate(()=>{
+   const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {width:r.width,height:r.height};};
+   const svg=document.querySelector('#chainBtn svg');
+   return {notes:rect('#notesBtn'),chain:rect('#chainBtn'),copy:rect('#copy'),
+    iconPath:svg.querySelector('path')?.getAttribute('d'),
+    frame:Boolean(svg.querySelector('rect')),
+    frameBounds:['x','y','width','height'].map(k=>svg.querySelector('rect')?.getAttribute(k)).join(',')};
+  });
+  assert.ok(Math.abs(toolbarLayout.chain.width/toolbarLayout.notes.width-1)<.01);
+  assert.ok(Math.abs(toolbarLayout.copy.width/toolbarLayout.notes.width-.75)<.01);
+  assert.equal(toolbarLayout.notes.height,40);
+  assert.equal(toolbarLayout.chain.height,40);
+  assert.equal(toolbarLayout.copy.height,40);
+  assert.equal(toolbarLayout.iconPath,'M14.2 8.3 C15.0 7.6 15.1 6.8 14.5 6.0 C13.6 4.9 11.9 4.7 10.5 5.3 C8.7 6.0 7.8 7.7 7.9 9.3 C8.0 10.8 9.2 11.9 10.7 12.8 C12.1 13.7 13.9 14.3 15.0 15.6 C16.2 16.9 16.2 18.0 15.1 19.0 C13.9 19.9 12.2 19.8 10.8 19.2 C9.3 18.6 8.5 17.3 8.7 16.0');
+  assert.equal(toolbarLayout.frame,true,'The original Command Chain icon frame must remain.');
+  assert.equal(toolbarLayout.frameBounds,'5,3,14,18');
   assert.doesNotMatch(await page.textContent('#settingsPanel'),/3-second hold/i);
   assert.equal(await page.locator('#settingsPanel').isVisible(),false);
   await page.click('#settingsBtn');
