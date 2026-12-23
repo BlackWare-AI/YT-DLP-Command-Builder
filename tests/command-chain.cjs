@@ -78,7 +78,7 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('#copyAction').isHidden(),true);
   await page.click('#copyActionTrigger');
   assert.equal(await page.locator('#copyActionDialog').isVisible(),true);
-  assert.deepEqual(await page.locator('#copyActionDialog [data-copy-action]').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim().replace(/\\s+/g,' '))),['Eski İşlev Panoya Kopyala','Yeni İşlev Komut Zincirine Ekle']);
+  assert.deepEqual(await page.locator('#copyActionDialog [data-copy-action]').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim().replace(/\s+/g,' '))),['Eski İşlev Panoya Kopyala','Yeni İşlev Komut Zincirine Ekle']);
   await page.click('#copyActionDialog [data-copy-action="chain"]');
   assert.equal(await page.locator('#copyActionDialog').isVisible(),false);
   assert.equal(await page.locator('#copyAction').inputValue(),'chain');
