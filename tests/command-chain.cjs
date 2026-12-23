@@ -77,6 +77,7 @@ const root=path.resolve(__dirname,'..');
   assert.equal(copyPicker.optionColor,'rgb(238, 238, 238)');
   assert.equal(await page.locator('#copyActionTrigger').count(),1);
   assert.equal(await page.locator('#copyAction').isHidden(),true);
+  await page.evaluate(()=>{document.querySelector('#chainDialog').close();document.querySelector('#notesDialog').close();});
   await page.click('#settingsBtn');
   await page.click('#copyActionTrigger');
   assert.equal(await page.locator('#copyActionDialog').isVisible(),true);
@@ -89,6 +90,7 @@ const root=path.resolve(__dirname,'..');
   await page.click('#copyActionDialog [data-copy-action="clipboard"]');
   assert.equal(await page.locator('#copyAction').inputValue(),'clipboard');
   await page.click('#settingsBtn');
+  await page.evaluate(()=>{document.querySelector('#notesDialog').show();document.querySelector('#chainDialog').showModal();});
   assert.equal(actionLayout.notesGap,'5px');
   assert.equal(actionLayout.chainGap,'5px');
   assert.equal(actionLayout.copyGap,'5px');
@@ -102,11 +104,11 @@ const root=path.resolve(__dirname,'..');
    paddingBottom:getComputedStyle(el).paddingBottom,resize:getComputedStyle(el).resize
   }));
   assert.equal(placeholderLayout.placeholder,[
-   'Bağlantılarını buraya topluca yapıştır…',
-   'Tam adres veya stories/... / reel/... · Yapışık Instagram bağlantıları otomatik ayrılır.',
+   'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.',
    '',
-   'stories/kullanıcı/123/',
-   'reel/ABC/'
+   '',
+   'stories/kullanıcıadı/123…/',
+   'reel/ABC…/'
   ].join(String.fromCharCode(10)));
   assert.equal(placeholderLayout.minHeight,'130px');
   assert.equal(placeholderLayout.paddingBottom,'8px');
