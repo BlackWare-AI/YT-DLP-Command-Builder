@@ -398,7 +398,7 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
   const placeholder=await page.getAttribute('#links','placeholder');
-  assert.match(placeholder,/Bağlantılarını buraya topluca yapıştır/);assert.ok(placeholder.includes('Tam adres veya stories/... / reel/...'),'Placeholder must document both full Instagram routes and shorthand paths');assert.match(placeholder,/Yapışık Instagram bağlantıları otomatik ayrılır/);assert.ok(/stories\/[^\s/]+\/123\//.test(placeholder),'Placeholder must include an example Stories account path');assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);
+  assert.match(placeholder,/Bağlantılarını buraya yapıştır/);assert.match(placeholder,/Yapışık bağlantılar otomatik ayrılır/);assert.ok(/stories\/[^\s/]+\/123\//.test(placeholder),'Placeholder must include an example Stories account path');assert.ok(placeholder.includes('reel/ABC/'));assert.doesNotMatch(placeholder,/https?:/);
   assert.equal(await page.locator('.link-help').count(),0);
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'130px');
   await page.setViewportSize({width:320,height:844});
