@@ -94,8 +94,10 @@
   }
 
   function noteFormatTag(line) {
-    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+([a-z][a-z0-9+_-]*)(?=$|\s|[(:])/i);
-    return match ? match[1].toLowerCase() : null;
+    // Known download-format annotations remain group boundaries. Only compact
+    // A/S/V labels are rendered as visual copy pills by noteVisualTags().
+    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+(v\+\s*s|sclip|vs2s|vxx|v[0-9]{1,2}s|[ASV](?:x[0-9]?|r|[0-9]{1,2}s?)?)(?=$|\s|[(:])/i);
+    return match ? match[1].toLowerCase().replace(/\s+/g,'') : null;
   }
 
   function groupTaggedNotes(text) {
@@ -263,12 +265,12 @@
   function noteSeparatorOffsets(text) {
     return noteSeparatorGroups(text).map(group=>group.offset);
   }
-  // Visual-only inline labels: only A/S/V plus up to two alphanumeric suffixes,
+  // Visual-only inline labels: A/S/V with an optional X or one/two-digit suffix.
   // immediately following a valid Instagram content URL on the same line.
   function noteVisualTags(text) {
     const ranges=[];
     const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
-    const pattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV][a-z0-9]{0,2})(?=$|\s|[(:])`,'gi');
+    const pattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
     let offset=0;
     for(const line of String(text).split(/\r?\n/)) {
       pattern.lastIndex=0;let match;

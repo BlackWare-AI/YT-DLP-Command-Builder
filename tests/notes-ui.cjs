@@ -517,6 +517,10 @@ async function reloadWithState(page,state,key) {
    }
    // Only compact A/S/V labels immediately after valid Instagram links get white pills.
    const tagged='reel/LabelS SX1\nreel/Clip SClip\nstories/label.v/1 V\nstories/label.a/2 A12\nstories/label.plus/4 V+S\nstories/label.long/5 VS2s\nstories/reversed/6\nA\nSerbest açıklama A';
+   // Reject arbitrary suffixes as visual format pills; keep only the agreed A/S/V forms.
+   const invalidTagged='reel/invalid.x X\nreel/invalid.test TEST\nreel/invalid.ab AB\nreel/invalid.sxx SXX\nreel/invalid.axx AXX';
+   const invalidRanges=await visual.evaluate(value=>Builder.noteVisualTags(value),invalidTagged);
+   assert.deepEqual(invalidRanges,[]);
    const normalizedTagged=await visual.evaluate(value=>Builder.spaceNoteGroups(value),tagged);
    await visual.fill('#notes',tagged);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===3);
