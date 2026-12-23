@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 package=com.blackware.ytdlpcommandbuilder
-suffix=""; evidence=release; engine_label='Motor seç'; copy_label='Kopyala'
+suffix=""; evidence=release; engine_label='Normal'; copy_label='Kopyala'
 if [ "${APP_EDITION:-tr}" = en ]; then
-  package="${package}.en"; suffix="-EN"; evidence=release-en; engine_label='Choose engine'; copy_label='Copy'
+  package="${package}.en"; suffix="-EN"; evidence=release-en; engine_label='Standard'; copy_label='Copy'
 fi
 capture_evidence() {
   adb exec-out screencap -p > "${evidence}-screen.png" || true
@@ -16,7 +16,8 @@ adb install --no-incremental "YT-DLP-Command-Builder-v${RELEASE_VERSION}${suffix
 adb shell am force-stop com.google.android.apps.nexuslauncher
 adb shell am start -W -n "$package/com.blackware.ytdlpcommandbuilder.MainActivity"
 # A cold WebView can initialize after Activity launch has returned.
-# Wait for actual accessible page content rather than a fixed two-second delay.
+# Check a stable engine option label instead of the editable section heading.
+# This keeps harmless wording changes from blocking a release.
 ready=false
 for attempt in {1..20}; do
   adb shell pidof "$package"
