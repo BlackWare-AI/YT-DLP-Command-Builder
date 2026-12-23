@@ -136,6 +136,11 @@ async function reloadWithState(page,state,key) {
   assert.match(englishChainSummary,/SClip · 00:00–00:01/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'KEEP-EN-CLIPBOARD');
   await page.click('#settingsBtn');
+  await page.click('#copyActionTrigger');
+  assert.equal(await page.locator('#copyActionDialog').isVisible(),true);
+  assert.deepEqual(await page.locator('#copyActionDialog [data-copy-action]').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim().replace(/\\s+/g,' '))),['Classic Copy to clipboard','New Add to Command Chain']);
+  await page.click('#copyActionDialog [data-copy-action="clipboard"]');
+  assert.equal(await page.locator('#copyActionDialog').isVisible(),false);
   await page.locator('#copyAction').selectOption('clipboard');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).settings.copyAction==='clipboard');
   await page.click('#settingsBtn');
