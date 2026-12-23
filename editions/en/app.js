@@ -411,6 +411,7 @@ function hydrate() {
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','copyAction'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
+  syncCopyActionTrigger();
   renderButtons(); renderCuts(); renderNotesCount(true); preview(); renderCommandChain();
 }
 async function copyText(text) {
@@ -666,7 +667,30 @@ function showHistoryPanel(panel) {
 for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','copyAction']) {
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); preview(); };
 }
-$('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();};
+function syncCopyActionTrigger(){
+  const value=$('copyAction').value;
+  $('copyActionCurrent').textContent=value==='chain'
+    ? 'New · Add to Command Chain'
+    : 'Classic · Copy to clipboard';
+  document.querySelectorAll('.copy-action-option').forEach(option=>{
+    const selected=option.dataset.copyAction===value;
+    option.classList.toggle('selected',selected);
+    option.setAttribute('aria-pressed',String(selected));
+  });
+}
+$('copyActionTrigger').onclick=()=>{syncCopyActionTrigger();$('copyActionDialog').showModal();};
+$('copyActionClose').onclick=()=>$('copyActionDialog').close();
+$('copyActionDialog').addEventListener('click',e=>{
+  if(e.target===$('copyActionDialog')) $('copyActionDialog').close();
+});
+$('copyActionDialog').querySelectorAll('[data-copy-action]').forEach(option=>{
+  option.onclick=()=>{
+    $('copyAction').value=option.dataset.copyAction;
+    $('copyAction').dispatchEvent(new Event('change',{bubbles:true}));
+    $('copyActionDialog').close();
+  };
+});
+$('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();syncCopyActionTrigger();};
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
   const b=e.target.closest('button[data-value]'); if (!b) return;
   state.settings[key]=b.dataset.value; save(); renderButtons(); preview();

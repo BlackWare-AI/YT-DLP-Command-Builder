@@ -105,7 +105,8 @@ async function reloadWithState(page,state,key) {
   await page.click('#settingsBtn');
   assert.equal(await page.locator('#copyAction').inputValue(),'clipboard');
   assert.equal(await page.locator('#copyAction option').count(),2);
-  await page.locator('#copyAction').selectOption('chain');
+  await page.click('#copyActionTrigger');
+  await page.click('#copyActionDialog [data-copy-action="chain"]');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).settings.copyAction==='chain');
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'true');
   assert.equal(await page.locator('#folder').isVisible(),true);
@@ -136,7 +137,12 @@ async function reloadWithState(page,state,key) {
   assert.match(englishChainSummary,/SClip · 00:00–00:01/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'KEEP-EN-CLIPBOARD');
   await page.click('#settingsBtn');
-  await page.locator('#copyAction').selectOption('clipboard');
+  await page.click('#copyActionTrigger');
+  assert.equal(await page.locator('#copyActionDialog').isVisible(),true);
+  assert.deepEqual(await page.locator('#copyActionDialog [data-copy-action]').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim().replace(/\s+/g,' '))),['Classic Copy to clipboard','New Add to Command Chain']);
+  await page.click('#copyActionDialog [data-copy-action="clipboard"]');
+  assert.equal(await page.locator('#copyActionDialog').isVisible(),false);
+  // The modal selection above already restored the clipboard behavior.
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).settings.copyAction==='clipboard');
   await page.click('#settingsBtn');
   await page.fill('#links','https://www.instagram.com/reel/ENCLIPBOARD/');
