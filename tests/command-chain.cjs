@@ -56,16 +56,32 @@ const root=path.resolve(__dirname,'..');
     copyGap:getComputedStyle(document.querySelector('#copy')).gap,
     chainSymbolPath:document.querySelector('#chainBtn .notes-icon path')?.getAttribute('d'),
     chainSymbolStroke:document.querySelector('#chainBtn .notes-icon')?.getAttribute('stroke-width'),
-    chainSymbolHasFrame:Boolean(document.querySelector('#chainBtn .notes-icon rect'))};
+    chainSymbolPathStroke:document.querySelector('#chainBtn .notes-icon path')?.getAttribute('stroke-width'),
+    chainSymbolHasFrame:Boolean(document.querySelector('#chainBtn .notes-icon rect')),
+    chainSymbolFrame:document.querySelector('#chainBtn .notes-icon rect')?.getAttribute('x')+','+document.querySelector('#chainBtn .notes-icon rect')?.getAttribute('y')+','+document.querySelector('#chainBtn .notes-icon rect')?.getAttribute('width')+','+document.querySelector('#chainBtn .notes-icon rect')?.getAttribute('height')};
   });
   assert.equal(actionLayout.count,3);
   assert.equal(actionLayout.chainLabel,'Komut Zinciri');
+  const copyPicker=await page.evaluate(()=>{
+   const el=document.querySelector('#copyAction'),option=el.options[1],style=getComputedStyle(el),optionStyle=getComputedStyle(option);
+   return {background:style.backgroundColor,color:style.color,border:style.borderTopColor,radius:style.borderTopLeftRadius,appearance:style.appearance,minHeight:style.minHeight,optionBackground:optionStyle.backgroundColor,optionColor:optionStyle.color};
+  });
+  assert.equal(copyPicker.background,'rgb(8, 8, 8)');
+  assert.equal(copyPicker.color,'rgb(238, 238, 238)');
+  assert.equal(copyPicker.border,'rgb(57, 57, 57)');
+  assert.equal(copyPicker.radius,'10px');
+  assert.equal(copyPicker.appearance,'none');
+  assert.equal(copyPicker.minHeight,'44px');
+  assert.equal(copyPicker.optionBackground,'rgb(9, 9, 9)');
+  assert.equal(copyPicker.optionColor,'rgb(238, 238, 238)');
   assert.equal(actionLayout.notesGap,'5px');
   assert.equal(actionLayout.chainGap,'5px');
   assert.equal(actionLayout.copyGap,'5px');
-  assert.equal(actionLayout.chainSymbolPath,'M15.4 8.0 C17.8 5.8 18.2 3.2 16.1 1.8 C13.8 0.2 10.2 0.5 8.0 2.5 C5.5 4.8 5.7 8.0 8.1 10.0 C10.0 11.6 13.1 12.9 15.3 14.7 C17.8 16.8 18.0 19.8 15.7 21.7 C13.3 23.6 9.7 23.1 7.8 20.8 C5.9 18.6 6.3 15.7 8.4 13.8');
-  assert.equal(actionLayout.chainSymbolStroke,'2.5');
-  assert.equal(actionLayout.chainSymbolHasFrame,false,'The chain icon must not retain the old rectangular outline.');
+  assert.equal(actionLayout.chainSymbolPath,'M14.2 8.3 C15.0 7.6 15.1 6.8 14.5 6.0 C13.6 4.9 11.9 4.7 10.5 5.3 C8.7 6.0 7.8 7.7 7.9 9.3 C8.0 10.8 9.2 11.9 10.7 12.8 C12.1 13.7 13.9 14.3 15.0 15.6 C16.2 16.9 16.2 18.0 15.1 19.0 C13.9 19.9 12.2 19.8 10.8 19.2 C9.3 18.6 8.5 17.3 8.7 16.0');
+  assert.equal(actionLayout.chainSymbolStroke,'1.7','Keep the original icon frame stroke weight.');
+  assert.equal(actionLayout.chainSymbolPathStroke,'2','Use a distinct but balanced inner loop stroke.');
+  assert.equal(actionLayout.chainSymbolHasFrame,true,'Keep the original rounded-rectangle icon frame.');
+  assert.equal(actionLayout.chainSymbolFrame,'5,3,14,18','Preserve the original icon frame dimensions.');
   const placeholderLayout=await page.locator('#links').evaluate(el=>({
    placeholder:el.placeholder,minHeight:getComputedStyle(el).minHeight,
    paddingBottom:getComputedStyle(el).paddingBottom,resize:getComputedStyle(el).resize
@@ -93,7 +109,7 @@ const root=path.resolve(__dirname,'..');
   assert.equal(actionLayout.notesIcon,'20px');
   assert.equal(actionLayout.copyIcon,'20px');
   assert.ok(Math.abs(actionLayout.chain.width/actionLayout.notes.width-1)<.01,'Link Notes and Command Chain widths must match');
-  assert.ok(Math.abs(actionLayout.copy.width/actionLayout.notes.width-.5)<.01,'Copy width must be half of Link Notes');
+  assert.ok(Math.abs(actionLayout.copy.width/actionLayout.notes.width-.75)<.01,'Copy width must be 75% of Link Notes');
   const chainColors=await page.evaluate(()=>{
    const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {background:s.backgroundColor,color:s.color,border:s.borderTopColor};};
    const list=style('.chain-field'),notesField=style('.notes-field'),chainButton=style('#chainClear'),notesButton=style('#notesClear');
