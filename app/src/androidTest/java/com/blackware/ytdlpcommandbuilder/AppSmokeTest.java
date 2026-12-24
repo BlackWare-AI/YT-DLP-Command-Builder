@@ -38,15 +38,26 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         while (SystemClock.uptimeMillis()<deadline);
         fail("Condition not met: "+expression+"; UI state: "+js("JSON.stringify({ready:document.readyState,count:document.getElementById('count')&&document.getElementById('count').textContent,cuts:document.querySelectorAll('#cuts .cut').length,error:document.getElementById('error')&&document.getElementById('error').textContent})"));
     }
-    private void awaitClipboardWindowFocus() {
-        long deadline=SystemClock.uptimeMillis()+10000;
+    private void awaitClipboardWindowFocus() throws Exception {
+        // API 35 emulator sessions can leave the display/keyguard inactive after
+        // finishing and relaunching the test activity. Wake and dismiss it before
+        // checking foreground focus; clipboard reads are restricted without focus.
+        android.os.ParcelFileDescriptor wake=getInstrumentation().getUiAutomation().executeShellCommand("input keyevent KEYCODE_WAKEUP");
+        if(wake!=null) wake.close();
+        android.os.ParcelFileDescriptor unlock=getInstrumentation().getUiAutomation().executeShellCommand("wm dismiss-keyguard");
+        if(unlock!=null) unlock.close();
+        getInstrumentation().waitForIdleSync();
+        long deadline=SystemClock.uptimeMillis()+20000;
         AtomicReference<Boolean> focused=new AtomicReference<>(false);
         do {
-            getInstrumentation().runOnMainSync(() -> focused.set(activity.hasWindowFocus()));
+            getInstrumentation().runOnMainSync(() -> {
+                if(activity!=null && activity.getWindow()!=null) activity.getWindow().getDecorView().requestFocus();
+                focused.set(activity!=null && activity.hasWindowFocus());
+            });
             if(focused.get()) return;
-            SystemClock.sleep(50);
+            SystemClock.sleep(100);
         } while(SystemClock.uptimeMillis()<deadline);
-        fail("Clipboard test requires the relaunched activity to own window focus");
+        fail("Clipboard test requires the relaunched activity to own window focus after waking the emulator");
     }
     private void finishAndWaitForDestroy() throws Exception {
         Activity previous=activity;
