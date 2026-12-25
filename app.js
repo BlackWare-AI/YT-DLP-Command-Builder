@@ -327,8 +327,15 @@ function formatChainTime(value) {
 }
 function commandChainSummary(result) {
   const settings=result.settings||{},mode=settings.mode;
-  const motor=settings.engine==='normal' ? 'Normal' : 'Deneysel';
-  const modes={av:'Tam Video',video:'Sessiz Video',audio:'Yalnızca Ses',still:'Kısa Kesit',frame:'Yalnızca Kare',frame_sclip:'Kesit ve Kare'};
+  const motor=settings.engine==='normal' ? commandChainMessage('Normal','Normal') : commandChainMessage('Deneysel','Experimental');
+  const modes={
+    av:commandChainMessage('Tam Video','Full Video'),
+    video:commandChainMessage('Sessiz Video','Silent Video'),
+    audio:commandChainMessage('Yalnızca Ses','Audio Only'),
+    still:commandChainMessage('Kısa Kesit','Short Clip'),
+    frame:commandChainMessage('Yalnızca Kare','Single Frame'),
+    frame_sclip:commandChainMessage('Kesit ve Kare','Clip and Frame')
+  };
   let range='';
   if(Array.isArray(result.cuts)&&result.cuts.length) {
     range=result.cuts.map(c=>formatChainTime(c.start)+'–'+formatChainTime(c.end)).join(', ');
