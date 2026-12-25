@@ -103,6 +103,7 @@ const english={
   "En iyi ses akışı, kaynak biçimi korunarak çıkarılır.": "The best audio stream is extracted in its source format.",
   "En iyi sessiz video akışından ilk 1 saniye.": "The first second of the best silent video stream.",
   "İlk saniyeden tek JPG; geçici video silinir.": "One JPG from the first second; the temporary video is deleted.",
+  "İlk saniyenin sonunda tek JPG kare; geçici video silinir.": "One JPG frame at the end of the first second; the temporary video is deleted.",
   "Saniye gir; sondan saymak için -3 / inf kullan. Tüm linkler ve kesitler tek komutta, çıktılar ayrı dosyalarda. Yeniden kodlama zorlanmaz; başlangıç anahtar kareye kayabilir.": "Enter seconds; use -3 / inf to count from the end. All links and segments use one command with separate output files. Re-encoding is not forced; the start may shift to a keyframe.",
   "Başlangıç": "Start",
   "Bitiş": "End",

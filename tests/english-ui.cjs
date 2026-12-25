@@ -294,7 +294,9 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   await page.fill('#itemOnly','');
   for(const mode of ['av','video','audio','still','frame','frame_sclip']) {
    await page.click('#modes [data-value='+mode+']');
-   assert.doesNotMatch(await page.textContent('#modeHint'),/[çğıöşüÇĞİÖŞÜ]/);
+   const hint=await page.textContent('#modeHint');
+   assert.doesNotMatch(hint,/[çğıöşüÇĞİÖŞÜ]/);
+   if(mode==='frame') assert.equal(hint,'One JPG frame at the end of the first second; the temporary video is deleted.');
   }
   assert.match(await page.textContent('#output'),/Successful pairs:/);
   assert.doesNotMatch(await page.textContent('#output'),/Başarılı|başarısız|bulunamadı|çözünürlüğü/);
