@@ -198,6 +198,8 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).lineHeight),'20px');
   assert.equal(await page.locator('.chain-record-wrap + .chain-record-wrap').first().evaluate(el=>getComputedStyle(el).marginTop),'20px');
   assert.ok((await page.locator('.chain-record').first().textContent()).includes('stories/ecekoksal/...'));
+  assert.ok((await page.locator('.chain-record').first().textContent()).includes('Tam Video'));
+  assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('Yalnızca Ses'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/123/);
   assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('reel/CHAINTWO/...'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/instagram\.com/);
@@ -222,8 +224,8 @@ const root=path.resolve(__dirname,'..');
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
   const now=Date.now();
   state.commandChain=[
-   {id:'expired',createdAt:now-3600001,command:'echo expired',summary:'yt-dlp · Audio'},
-   {id:'fresh',createdAt:now-1000,command:'echo fresh',summary:'yt-dlp · Audio'}
+   {id:'expired',createdAt:now-3600001,command:'echo expired',summary:'Normal · Yalnızca Ses'},
+   {id:'fresh',createdAt:now-1000,command:'echo fresh',summary:'Normal · Yalnızca Ses'}
   ];
   await page.evaluate(value=>{
    localStorage.setItem('builder.state',JSON.stringify(value));
@@ -264,11 +266,11 @@ const root=path.resolve(__dirname,'..');
   const backup=JSON.parse(fs.readFileSync(await backupDownload.path(),'utf8'));
   assert.equal(backup.state.settings.copyAction,'chain');
   assert.equal(backup.state.commandChain.length,3);
-  assert.match(backup.state.commandChain[2].summary,/SClip · 00:00–00:01/);
+  assert.match(backup.state.commandChain[2].summary,/Yalnızca Kesit · 00:00–00:01/);
   await page.locator('#historyBtn').click();
   await page.locator('#chainBtn').click();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
-  assert.match(await page.locator('.chain-record').last().textContent(),/SClip · 00:00–00:01/);
+  assert.match(await page.locator('.chain-record').last().textContent(),/Yalnızca Kesit · 00:00–00:01/);
   // Verify a JSON backup restores chain records and the selected Copy behavior.
   await page.locator('#chainClear').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
@@ -283,6 +285,35 @@ const root=path.resolve(__dirname,'..');
   });
   await page.locator('#settingsBtn').click();
   assert.equal(await page.locator('#copyAction').inputValue(),'chain');
+  // English command-chain summaries must use full translated labels without shorthand symbols.
+  await page.evaluate(()=>{document.documentElement.lang='en';});
+  await setCopyAction('chain');
+  await page.locator('#engines button[data-value="normal"]').click();
+  await page.locator('#modes button[data-value="av"]').click();
+  await page.locator('#links').fill('https://www.instagram.com/reel/ENGLISHCHAIN/'); 
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===4);
+  await page.locator('#chainBtn').click();
+  await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
+  const englishSummary=await page.locator('.chain-record').last().textContent();
+  assert.match(englishSummary,/Normal · Full Video/);
+  assert.doesNotMatch(englishSummary,/S\+V|S\+C|Deneysel|Tam Video/);
+  await page.locator('#chainClose').click();
+  // Every English mode must persist its complete translated label in the chain summary.
+  const englishModes=[
+   ['av','Full Video'],['video','Video Only'],['audio','Audio Only'],
+   ['still','Clip Only'],['frame','Single Frame'],['frame_sclip','Clip and Frame']
+  ];
+  for(const [index,[mode]] of englishModes.entries()) {
+   await page.locator('#modes button[data-value="'+mode+'"]').click();
+   await page.locator('#links').fill('https://www.instagram.com/reel/ENGLISHMODE'+index+'/');
+   await page.locator('#copy').click();
+   await page.waitForFunction(count=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===count,5+index);
+  }
+  const englishModeSummaries=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.slice(-6).map(x=>x.summary.split('\n')[0].split(' · ').slice(0,2).join(' · ')));
+  assert.deepEqual(englishModeSummaries,englishModes.map(([,label])=>'Normal · '+label));
+  assert.doesNotMatch(englishModeSummaries.join(' '),/S\+V|S\+C|Standard|Frame Only|Frame \+ SClip|Silent Video|Short Clip/);
+  await page.evaluate(()=>{document.documentElement.lang='tr';});
   console.log('Command Chain browser tests passed.');
  } finally {
   await browser.close();

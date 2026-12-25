@@ -3,7 +3,7 @@ set -euo pipefail
 package=com.blackware.ytdlpcommandbuilder
 suffix=""; evidence=release; engine_label='Normal'; copy_label='Kopyala'
 if [ "${APP_EDITION:-tr}" = en ]; then
-  package="${package}.en"; suffix="-EN"; evidence=release-en; engine_label='Standard'; copy_label='Copy'
+  package="${package}.en"; suffix="-EN"; evidence=release-en; engine_label='Normal'; copy_label='Copy'
 fi
 capture_evidence() {
   adb exec-out screencap -p > "${evidence}-screen.png" || true

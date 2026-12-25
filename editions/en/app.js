@@ -4,21 +4,23 @@ const language='en';
 const english={
   "Motor seç": "Choose engine",
   "Çevrimdışı": "Offline",
-  "Normal": "Standard",
+  "Normal": "Normal",
   "Deneysel": "Experimental",
   "Ne indireceksin?": "What will you download?",
   "En iyi kalite": "Best quality",
-  "Video + Ses": "Video & Audio",
+  "Video + Ses": "Full Video",
   "Tek dosyada": "In one file",
-  "Sessiz Video": "Silent Video",
+  "Sessiz Video": "Video Only",
   "Yalnızca görüntü": "Video only",
   "Yalnızca Ses": "Audio Only",
   "En iyi kaynak sesi": "Best source audio",
-  "Kısa Kesit": "Short Clip",
+  "Tam Video": "Full Video",
+  "Kesit ve Kare": "Clip and Frame",
+  "Kısa Kesit": "Clip Only",
   "İlk saniye · sessiz": "First second · silent",
-  "Yalnızca Kare": "Frame Only",
+  "Yalnızca Kare": "Single Frame",
   "Tek JPG kare": "One JPG frame",
-  "Kare + SClip": "Frame + SClip",
+  "Kare + SClip": "Clip and Frame",
   "1 sn video + JPG kare": "1 sec clip + JPG",
   "Link Notları": "Link Notes",
   "Komutu kopyala": "Copy command",
@@ -57,7 +59,7 @@ const english={
   "İlk saniyeden seçilen zamanda tek JPG kare; geçici video silinir.": "One JPG frame at the selected time in the first second; temporary video is deleted.",
   "İlk saniyeden bir JPG kare ve aynı 1 saniyelik sessiz video birlikte kaydedilir.": "One JPG frame and the same first-second silent video are saved together.",
   "Kısa kesit ve kare birlikte kaydedilir.": "Short clip and frame are saved together.",
-  "İlk saniyeden seçilen JPG + aynı 1 saniyelik video; SClip ve Frame klasörlerine kaydedilir.": "A selected JPG frame from the first second + that same one-second clip, saved to the Frame and SClip folders.",
+  "İlk saniyeden seçilen JPG + aynı 1 saniyelik video; SClip ve Frame klasörlerine kaydedilir.": "A selected JPG frame from the first second and the same one-second clip, saved in the Clip and Frame folders.",
   "Komut": "Command",
   "Komutu göster": "Show command",
   "Gelişmiş ayarlar": "Advanced settings",
@@ -188,7 +190,7 @@ const english={
   "\nÖğe seçimi: ": "\nItem selection: ",
   "\nKesitler: ": "\nSegments: ",
   "Bağlantılarını buraya topluca yapıştır…\n\nhttps://www.instagram.com/stories/hesap/123\nhttps://www.instagram.com/reel/ABC/": "Paste your links here…\n\nhttps://www.instagram.com/stories/username/123\nhttps://www.instagram.com/reel/ABC/",
-  "stories/hesap/123\nBiçim: V+S / V / S / SClip\nÖzel istek: …": "stories/username/123\nFormat: V+S / V / S / SClip\nSpecial request: …"
+  "stories/hesap/123\nBiçim: V+S / V / S / SClip\nÖzel istek: …": "stories/username/123\nFormat: Full Video / Video Only / Audio Only / Clip Only\nSpecial request: …"
 };
 const locale=()=>language==='en' ? 'en-US' : 'tr-TR';
 const quantity=(n,tr,en)=>n+(language==='en' ? ' '+en+(n===1 ? '' : 's') : tr);
@@ -435,8 +437,8 @@ function formatChainTime(value) {
 }
 function commandChainSummary(result) {
   const settings=result.settings||{},mode=settings.mode;
-  const motor=settings.engine==='normal' ? 'yt-dlp' : 'yt-dlp-story-test';
-  const modes={av:'S+V',video:'Video',audio:'Audio',still:'SClip',frame:'Capture',frame_sclip:'S+C'};
+  const motor=settings.engine==='normal' ? 'Normal' : 'Experimental';
+  const modes={av:'Full Video',video:'Video Only',audio:'Audio Only',still:'Clip Only',frame:'Single Frame',frame_sclip:'Clip and Frame'};
   let range='';
   if(Array.isArray(result.cuts)&&result.cuts.length) {
     range=result.cuts.map(c=>formatChainTime(c.start)+'–'+formatChainTime(c.end)).join(', ');
@@ -547,7 +549,7 @@ function exportText(text,filename) {
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function historyText(records) {
-  return records.map(h=>new Date(h.date).toLocaleString(locale())+' | '+linkCount(Array.isArray(h.urls) ? h.urls.length : h.count)+' | '+({frame:t('Yalnızca Kare'),frame_sclip:t('Kare + SClip'),still:t('Kısa Kesit')}[h.mode] || h.mode)+' | '+h.engine+
+  return records.map(h=>new Date(h.date).toLocaleString(locale())+' | '+linkCount(Array.isArray(h.urls) ? h.urls.length : h.count)+' | '+({video:t('Yalnızca Video'),frame:t('Yalnızca Kare'),frame_sclip:t('Kesit ve Kare'),still:t('Yalnızca Kesit')}[h.mode] || h.mode)+' | '+h.engine+
     t('\nYalnızca komut oluşturuldu ve kopyalandı.\n')+(h.urls || []).join('\n')+'\n'+
     (h.snapshot ? JSON.stringify(h.snapshot.settings,null,2)+t('\nÖğe seçimi: ')+JSON.stringify(h.snapshot.selection || {})+t('\nKesitler: ')+JSON.stringify(h.snapshot.cuts)+'\n' : '')+h.command).join('\n\n');
 }
@@ -611,7 +613,7 @@ function showHistory() {
     const item=document.createElement('details'); item.className='history-item';
     const summary=document.createElement('summary');
     summary.textContent=d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})+' | '+linkCount(Array.isArray(h.urls) ? h.urls.length : h.count)+' | '+
-      ({av:t('Video + Ses'),video:h.snapshot && h.snapshot.schema===2 ? t('Sessiz Video') : t('Video + Ses'),audio:t('Ses'),still:t('Kısa Kesit'),frame:t('Yalnızca Kare'),frame_sclip:t('Kare + SClip')}[h.mode] || h.mode)+' | '+(h.engine==='normal'?t('Normal'):t('Deneysel'));
+      ({av:t('Tam Video'),video:t('Yalnızca Video'),audio:t('Yalnızca Ses'),still:t('Yalnızca Kesit'),frame:t('Yalnızca Kare'),frame_sclip:t('Kesit ve Kare')}[h.mode] || h.mode)+' | '+(h.engine==='normal'?t('Normal'):t('Deneysel'));
     item.append(summary);
     let loaded=false;
     item.addEventListener('toggle',()=>{

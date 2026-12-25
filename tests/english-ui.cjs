@@ -134,7 +134,7 @@ async function reloadWithState(page,state,key) {
   await page.locator('#copy').click();
   await page.waitForFunction(()=>{const state=JSON.parse(localStorage.getItem('builder.state'));return state.commandChain.length===1&&state.links==='';});
   const englishChainSummary=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain[0].summary);
-  assert.match(englishChainSummary,/SClip · 00:00–00:01/);
+  assert.match(englishChainSummary,/Clip Only · 00:00–00:01/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'KEEP-EN-CLIPBOARD');
   await page.click('#settingsBtn');
   await page.click('#copyActionTrigger');
@@ -265,7 +265,11 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
 assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=frame]').nextElementSibling.dataset.value),'frame_sclip');
   assert.equal(await page.locator('#modes button[data-value]').count(),6);
-  assert.equal(await page.locator('#modes [data-value=frame_sclip] strong').textContent(),'Frame + SClip');
+  assert.deepEqual(await page.locator('#engines button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Normal','Experimental']);
+  assert.deepEqual(await page.locator('#modes button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Full Video','Video Only','Audio Only','Clip Only','Single Frame','Clip and Frame']);
+  assert.deepEqual(await page.locator('#modes button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['In one file','Video only','Best source audio','First second · silent','One JPG frame','Short clip and frame']);
+  assert.equal(await page.locator('#modes [data-value=frame_sclip] strong').textContent(),'Clip and Frame');
+  assert.doesNotMatch(await page.locator('body').innerText(),/Standard|Frame Only|Frame \+ SClip|Video \+ Audio|S\+V|S\+C|Silent Video|Short Clip/);
   assert.equal(await page.locator('#modes [data-value=frame_sclip] small').textContent(),'Short clip and frame');
   assert.deepEqual(await page.locator('#modes [data-value=frame_sclip] svg').evaluate(svg=>({width:svg.getAttribute('width'),height:svg.getAttribute('height')})),{width:'24',height:'24'});
   assert.match(await page.locator('#modes [data-value=frame_sclip] svg').evaluate(svg=>svg.innerHTML),/M5 19h18/);
@@ -328,7 +332,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
    await page.click('#modes [data-value=frame_sclip]');
    assert.equal(await page.textContent('#modeHint'),'Short clip and frame are saved together.');
    const hintFits=await page.evaluate(()=>{const el=document.getElementById('modeHint'),line=parseFloat(getComputedStyle(el).lineHeight);return el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=line+1;});
-   assert.equal(hintFits,true,'English Frame + SClip hint must fit on one line at '+width+' px');
+   assert.equal(hintFits,true,'English Clip and Frame hint must fit on one line at '+width+' px');
    const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height)}));
    assert.deepEqual(copyGlyph,{width:20,height:20});
    const iconParity=await page.evaluate(()=>{const a=document.querySelector('#notesBtn .notes-icon'),b=document.querySelector('#copy .copy-icon');return ['viewBox','width','height','stroke-width','stroke-linecap','stroke-linejoin'].every(k=>a.getAttribute(k)===b.getAttribute(k))&&a.querySelector('rect').outerHTML===b.querySelector('rect').outerHTML&&b.querySelectorAll('path').length===0;});
