@@ -61,9 +61,9 @@ test('legacy settings migrate without changing saved meaning',()=>{
  assert.equal(B.normalizeSettings({mode:'frame'},3).mode,'frame');
  assert.equal(B.normalizeSettings({mode:'video'},3).mode,'video');
 });
-test('StillClip is video only first second; ignores editor',()=>{
+test('StillClip uses selected duration and ignores the segment editor',()=>{
  const c=B.build(input({mode:'still'},[{start:'bad',end:'bad'}])).command;
- assert.match(c,/-f "bv"/);assert.match(c,/--download-sections "\*0-1"/);assert.doesNotMatch(c,/bad/);
+ assert.match(c,/-f "bv"/);assert.match(c,/--download-sections "\*0-0\.5"/);assert.doesNotMatch(c,/bad/);
 });
 function frameFixture(t) {
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'frame-112-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -223,9 +223,9 @@ test('Frame presets default to 0.5 seconds and preserve older saved custom value
  for (const value of ['0','0.035','0.5','1']) execFileSync('bash',['-n'],{input:build('custom',value)});
  for (const invalid of ['-1','1.01','abc','Infinity','']) assert.throws(()=>build('custom',invalid));
  const clip=(frameTime,frameCustomTime='')=>B.build({links:story(1),settings:{mode:'still',engine:'normal',frameTime,frameCustomTime}}).command;
- assert.match(clip(undefined),/--download-sections "\\*0-0.5"/);
- assert.match(clip('1.0'),/--download-sections "\\*0-1"/);
- assert.match(clip('custom','0.75'),/--download-sections "\\*0-0.75"/);
+ assert.match(clip(undefined),/--download-sections "\*0-0\.5"/);
+ assert.match(clip('1.0'),/--download-sections "\*0-1"/);
+ assert.match(clip('custom','0.75'),/--download-sections "\*0-0\.75"/);
  const collection=B.build({links:'https://instagram.com/stories/story.account',settings:{mode:'frame'},selection:{only:'2'}}).command;
  assert.ok(collection.includes('SELECT=(--playlist-items "2")'));assert.ok(collection.includes('YTDLP=("$HOME/yt-dlp-0xvid/bin/yt-dlp")'));
  execFileSync('bash',['-n'],{input:build('1.0')});
