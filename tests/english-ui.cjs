@@ -265,7 +265,10 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
 assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=frame]').nextElementSibling.dataset.value),'frame_sclip');
   assert.equal(await page.locator('#modes button[data-value]').count(),6);
-  assert.equal(await page.locator('#modes [data-value=frame_sclip] strong').textContent(),'Frame + SClip');
+  assert.deepEqual(await page.locator('#engines button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Normal','Experimental']);
+  assert.deepEqual(await page.locator('#modes button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Full Video','Silent Video','Audio Only','Short Clip','Single Frame','Clip and Frame']);
+  assert.equal(await page.locator('#modes [data-value=frame_sclip] strong').textContent(),'Clip and Frame');
+  assert.doesNotMatch(await page.locator('body').innerText(),/Standard|Frame Only|Frame \+ SClip|Video \+ Audio|S\+V|S\+C/);
   assert.equal(await page.locator('#modes [data-value=frame_sclip] small').textContent(),'Short clip and frame');
   assert.deepEqual(await page.locator('#modes [data-value=frame_sclip] svg').evaluate(svg=>({width:svg.getAttribute('width'),height:svg.getAttribute('height')})),{width:'24',height:'24'});
   assert.match(await page.locator('#modes [data-value=frame_sclip] svg').evaluate(svg=>svg.innerHTML),/M5 19h18/);
