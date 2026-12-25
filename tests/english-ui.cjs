@@ -331,7 +331,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
    await page.click('#modes [data-value=frame_sclip]');
    assert.equal(await page.textContent('#modeHint'),'Short clip and frame are saved together.');
    const hintFits=await page.evaluate(()=>{const el=document.getElementById('modeHint'),line=parseFloat(getComputedStyle(el).lineHeight);return el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=line+1;});
-   assert.equal(hintFits,true,'English Frame + SClip hint must fit on one line at '+width+' px');
+   assert.equal(hintFits,true,'English Clip and Frame hint must fit on one line at '+width+' px');
    const copyGlyph=await page.locator('#copy .copy-icon').evaluate(svg=>({width:parseFloat(getComputedStyle(svg).width),height:parseFloat(getComputedStyle(svg).height)}));
    assert.deepEqual(copyGlyph,{width:20,height:20});
    const iconParity=await page.evaluate(()=>{const a=document.querySelector('#notesBtn .notes-icon'),b=document.querySelector('#copy .copy-icon');return ['viewBox','width','height','stroke-width','stroke-linecap','stroke-linejoin'].every(k=>a.getAttribute(k)===b.getAttribute(k))&&a.querySelector('rect').outerHTML===b.querySelector('rect').outerHTML&&b.querySelectorAll('path').length===0;});
