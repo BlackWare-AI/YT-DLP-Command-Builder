@@ -93,10 +93,10 @@ test('Clip and Frame produces a matching SClip and nearest JPG at 1/24/30/60 FPS
  assert.match(command,/^bash -c '/);assert.match(command,/--no-overwrites -f "bv" --download-sections "\*0-1"/);
  assert.match(command,/-q:v 1 -pix_fmt yuvj444p/);assert.match(command,/trap cleanup EXIT/);
  assert.doesNotMatch(command,/FRAME_TIME|\bawk\b|show_entries frame|force-keyframes|compression_level|\.png/);assert.match(command,/read -r -d/);
- assert.equal(B.defaults.frameTime,'0.5');assert.match(command,/prev_selected_t/);
+ assert.equal(B.defaults.frameTime,'1.0');assert.match(command,/prev_selected_t/);
  let count=0;
- for(const [kind,target] of [['one',.5],['fps24',.5],['fps30',.5],['fps60',.5],['short',.5],['vfr',.5],['fps30',.51],['fps30',.52],['short',.85]]) {
-  const settings=target===.5 ? {} : {frameTime:'custom',frameCustomTime:String(target)};
+ for(const [kind,target] of [['one',1],['fps24',1],['fps30',1],['fps60',1],['short',1],['vfr',1]]) {
+  const settings={frameTime:'1.0'};
   const result=f.run(undefined,settings,{FRAME_KIND:kind});assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 0 \| Başarısız: 0/);
   const file=path.join(f.output,`account-20261029-1530-${String(++count).padStart(2,'0')}.jpg`);
   assert.deepEqual(fs.readFileSync(file),f.expected(f.sources[kind],target),kind+' nearest frame, source dimensions, one JPG encoding');
@@ -193,14 +193,13 @@ exec ${B.quote(realMv)} "$@"
  for(const file of fs.readdirSync(f.clipOutput))fs.rmSync(path.join(f.clipOutput,file));const publish=f.run();assert.equal(publish.status,1);assert.match(publish.stderr,/JPG veya SClip hedef klasöre aktarılamadı/);
  assert.deepEqual(fs.readdirSync(f.output).sort(),before);assert.deepEqual(fs.readdirSync(f.clipOutput).sort(),beforeClips);f.clean();
 });
-test('Frame migrates removed A/B and times, preserves Story selection, and validates custom time',()=>{
- const old=B.normalizeSettings({mode:'frame',frameTime:'1',frameOutput:'A'},2);assert.equal(old.frameTime,'0.5');assert.equal(old.frameOutput,undefined);
- const build=(frameTime,frameCustomTime='')=>B.build({links:story(1),settings:{mode:'frame',engine:'normal',frameTime,frameCustomTime}}).command;
- assert.ok(build('custom','0.75').includes('abs(t-0.75)'));assert.ok(build('1').includes('abs(t-0.5)'));assert.ok(build('first').includes('abs(t-0.5)'));
- for(const invalid of ['-1','1.01','abc','Infinity','']) assert.throws(()=>build('custom',invalid));
+test('Frame time is fixed at 1.0 seconds and preserves Story selection',()=>{
+ const old=B.normalizeSettings({mode:'frame',frameTime:'0.5',frameCustomTime:'0.75',frameOutput:'A'},2);assert.equal(old.frameTime,'1.0');assert.equal(old.frameCustomTime,undefined);assert.equal(old.frameOutput,undefined);
+ const build=(frameTime)=>B.build({links:story(1),settings:{mode:'frame',engine:'normal',frameTime}}).command;
+ assert.ok(build('1.0').includes('abs(t-1.0)'));assert.ok(build('0.5').includes('abs(t-1.0)'));assert.ok(build('custom').includes('abs(t-1.0)'));
  const collection=B.build({links:'https://instagram.com/stories/story.account',settings:{mode:'frame'},selection:{only:'2'}}).command;
  assert.ok(collection.includes('SELECT=(--playlist-items "2")'));assert.ok(collection.includes('YTDLP=("$HOME/yt-dlp-story-test/bin/yt-dlp")'));
- for (const frameCustomTime of ['0','0.035','0.5','1']) execFileSync('bash',['-n'],{input:build('custom',frameCustomTime)});
+ execFileSync('bash',['-n'],{input:build('1.0')});
 });
 test('three sections are options of one process and use numbered filenames',()=>{
  const r=B.build(input({},[{start:'27',end:'45'},{start:'52',end:'Son'},{start:'75',end:'90'}]));

@@ -253,12 +253,12 @@ async function reloadWithState(page,state,key) {
   await page.fill('#links','reel/TimeGate');assert.equal(await page.locator('#cutSection').isVisible(),true);
   assert.match(await page.textContent('#output'),/--download-sections "\*0-3"/);
   await page.click('#fullVideo');await page.click('#modes [data-value=frame]');
-  await page.click('#frameTimes [data-frame-time=custom]');await page.fill('#frameCustomTime','0.75');
-  await page.fill('#links','');await page.reload();assert.equal(await page.locator('#frameSection').isVisible(),false);
-  assert.equal(await page.inputValue('#frameCustomTime'),'0.75');
-  await page.fill('#links','reel/TimeGate');assert.equal(await page.locator('#frameSection').isVisible(),true);
-  assert.match(await page.textContent('#output'),/abs\(t-0\.75\)/);
-  await page.click('#frameTimes [data-frame-time="0.5"]');await page.fill('#links','');await page.click('#modes [data-value=av]');
+  assert.equal(await page.locator('#frameTimes button').count(),1);
+  assert.equal(await page.locator('#frameTimes [data-frame-time="1.0"]').textContent(),'1.0 seconds');
+  assert.equal(await page.locator('#frameCustomTime').count(),0);
+  assert.equal(await page.locator('#frameDescription').count(),0);
+  assert.match(await page.textContent('#output'),/abs\(t-1\.0\)/);
+  await page.fill('#links','');await page.click('#modes [data-value=av]');
   assert.equal(await page.textContent('#checkUpdate'),'');assert.equal(await page.locator('#checkUpdate svg').count(),1);
   assert.equal(await page.locator('#checkUpdate').evaluate(el=>getComputedStyle(el).color),'rgb(187, 187, 187)');
   assert.equal(await page.locator('#copy').innerText(),'Copy');
@@ -297,9 +297,10 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   }
   assert.match(await page.textContent('#output'),/Successful pairs:/);
   assert.doesNotMatch(await page.textContent('#output'),/Başarılı|başarısız|bulunamadı|çözünürlüğü/);
-  await page.click('#frameTimes [data-frame-time=custom]');await page.fill('#frameCustomTime','2');
-  assert.match(await page.textContent('#error'),/between 0 and 1 second/);
-  await page.click('#frameTimes [data-frame-time="0.5"]');
+  assert.equal(await page.locator('#frameTimes button').count(),1);
+  assert.equal(await page.locator('#frameTimes [data-frame-time="1.0"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#frameCustomTime').count(),0);
+  assert.equal(await page.locator('#frameDescription').count(),0);
   await page.click('#copy');
   await page.waitForFunction(()=>document.getElementById('links').value==='');
   assert.match(await page.textContent('#status'),/Command copied/);

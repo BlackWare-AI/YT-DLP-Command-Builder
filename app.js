@@ -193,14 +193,12 @@ function renderButtons() {
       b.classList.toggle('active',active); b.setAttribute('aria-pressed',String(active));
     }
   }
-  $('frameCustomTime').hidden = state.settings.frameTime!=='custom';
   for(const button of $('frameTimes').querySelectorAll('button[data-frame-time]')) {
     const active=button.dataset.frameTime===state.settings.frameTime;
     button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   }
   $('modeHint').dataset.mode=state.settings.mode;
-  $('modeHint').textContent={av:'En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.',video:'En iyi sessiz video akışı. Ses eklenmez.',audio:'En iyi ses akışı, kaynak biçimi korunarak çıkarılır.',still:'En iyi sessiz video akışından ilk 1 saniye.',frame:'İlk saniyeden seçilen zamanda tek JPG kare; geçici video silinir.',frame_sclip:'Kısa kesit ve kare birlikte kaydedilir.'}[state.settings.mode];
-  $('frameDescription').textContent=state.settings.mode==='frame' ? 'Tek JPG · geçici video otomatik silinir. FFmpeg gerekir.' : 'JPG + 1 sn video · FFmpeg gerekir.';
+  $('modeHint').textContent={av:'En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.',video:'En iyi sessiz video akışı. Ses eklenmez.',audio:'En iyi ses akışı, kaynak biçimi korunarak çıkarılır.',still:'En iyi sessiz video akışından ilk 1 saniye.',frame:'İlk saniyenin sonunda tek JPG kare; geçici video silinir.',frame_sclip:'Kısa kesit ve kare birlikte kaydedilir.'}[state.settings.mode];
 }
 function renderCuts() {
   $('cuts').textContent='';
@@ -299,7 +297,6 @@ function hydrate() {
   $('links').value=state.links; $('newLink').value=state.newLink; $('notes').value=state[activeNotesField()] || '';notesEditorSnapshot=$('notes').value;
   renderNotesTabs();
   $('extraCommands').value=state.settings.extraCommands || '';
-  $('frameCustomTime').value=state.settings.frameCustomTime || '';
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','extraCommands','copyAction'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
@@ -342,8 +339,7 @@ function commandChainSummary(result) {
   } else if(mode==='still') {
     range=formatChainTime('0')+'–'+formatChainTime('1');
   } else if(mode==='frame'||mode==='frame_sclip') {
-    const frame=settings.frameTime==='custom' ? settings.frameCustomTime : '0.5';
-    range=formatChainTime(frame);
+    range=formatChainTime('1.0');
   }
   const urls=(result.urls||[]).map(value=>{
     try {
@@ -615,7 +611,6 @@ $('frameTimes').onclick=e=>{
   const button=e.target.closest('button[data-frame-time]');if(!button)return;
   state.settings.frameTime=button.dataset.frameTime;save();renderButtons();preview();
 };
-$('frameCustomTime').oninput=()=>{state.settings.frameCustomTime=$('frameCustomTime').value;scheduleSave();schedulePreview();};
 function appendLinks(text, fromClipboard) {
   const urls=Builder.parseUrls(text,fromClipboard);
   if(!urls.length) throw Error(fromClipboard ? 'Panoda uygun Instagram bağlantısı yok.' : 'Eklemek için bir Instagram bağlantısı girin.');
@@ -700,8 +695,8 @@ $('copy').onclick=async()=>{
     if(JSON.stringify(state.cuts)===JSON.stringify(snapshot.cuts)) state.cuts=[];
     if(JSON.stringify(state.selection)===JSON.stringify(snapshot.selection)) state.selection={only:'',after:'',before:''};
     if(['frame','frame_sclip'].includes(snapshot.settings.mode) && state.settings.mode===snapshot.settings.mode &&
-      state.settings.frameTime===snapshot.settings.frameTime && state.settings.frameCustomTime===snapshot.settings.frameCustomTime)
-      state.settings={...state.settings,frameTime:'0.5',frameCustomTime:''};
+      state.settings.frameTime===snapshot.settings.frameTime)
+      state.settings={...state.settings,frameTime:'1.0'};
     try { persist(); }
     catch(e) {
       state.history=oldHistory; state.links=oldLinks; state.cuts=oldCuts; state.selection=oldSelection;

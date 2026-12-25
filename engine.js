@@ -7,7 +7,7 @@
   const defaults = Object.freeze({engine:'experimental', mode:'av',
     folder:'$HOME/storage/shared/Download/Apps/YT-DLPTemp',
     cookies:'$HOME/storage/shared/Download/Apps/YT-DLPTemp/cookies.txt',
-    frameTime:'0.5', frameCustomTime:'',
+    frameTime:'1.0',
     requests:'2', min:'6', max:'16', thumb:true, overwrite:true, copyAction:'clipboard'});
   function normalizeSettings(settings, schema) {
     const result = {...defaults, ...settings};
@@ -15,7 +15,8 @@
     if (schema === 2 && result.mode === 'frame') result.mode = 'frame_sclip';
     delete result.audioFormat;
     delete result.frameOutput;
-    if (!['0.5','custom'].includes(result.frameTime)) result.frameTime='0.5';
+    result.frameTime='1.0';
+    delete result.frameCustomTime;
     return result;
   }
   // Escape every expansion-sensitive character inside a double-quoted argument.
@@ -373,12 +374,8 @@
     // One counter increment per downloaded section/item, without IDs or mode suffixes.
     return '%(channel,uploader,creator|unknown)s-%(upload_date,timestamp>%Y%m%d|undated)s-%(timestamp>%H%M|0000)s-%(autonumber)02d.%(ext)s';
   }
-  function frameTimestamp(settings) {
-    const selected=String(settings.frameTime || '0.5');
-    const raw=selected==='custom' ? String(settings.frameCustomTime || '').trim() : '0.5';
-    if(!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(raw) || !Number.isFinite(Number(raw)) || Number(raw)>1)
-      throw Error('Frame zamanı 0 ile 1 saniye arasında olmalı.');
-    return String(Number(raw));
+  function frameTimestamp() {
+    return '1.0';
   }
   function buildFrameSclipCommand(settings, urls, items, min, max, req, cookies, language, keepClip) {
     const message=(tr,en)=>language==='en' ? en : tr;
