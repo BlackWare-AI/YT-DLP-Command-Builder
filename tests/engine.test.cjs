@@ -22,10 +22,11 @@ test('short Instagram routes become full command URLs',()=>{
 });
 test('non Instagram URLs rejected',()=>assert.throws(()=>B.parseUrls('https://www.youtube.com/watch?v=abc')));
 test('Normal uses Termux PATH Nightly; Experimental uses the isolated 0xvid executable',()=>{
+ const flatten=command=>command.replace(/\\\n\s*/g,' ');
  const normal=B.build(input({engine:'normal'})).command;
  const experimental=B.build(input({engine:'experimental'})).command;
- assert.ok(normal.startsWith('yt-dlp --ignore-config --no-playlist'));
- assert.ok(experimental.startsWith('"$HOME/yt-dlp-0xvid/bin/yt-dlp" --ignore-config --no-playlist'));
+ assert.ok(flatten(normal).startsWith('yt-dlp --ignore-config --no-playlist'));
+ assert.ok(flatten(experimental).startsWith('"$HOME/yt-dlp-0xvid/bin/yt-dlp" --ignore-config --no-playlist'));
  assert.doesNotMatch(normal+experimental,/yt-dlp-story-test/);
  for(const mode of ['av','video','audio','still','frame','frame_sclip']) for(const engine of ['normal','experimental']) {
   const command=B.build(input({mode,engine})).command;
@@ -561,10 +562,16 @@ test('Single Frame honors selected engine and quoted output folder without creat
   assert.match(command,/-f "bv" --download-sections "\*0-1"/);assert.doesNotMatch(command,/force-keyframes/);execFileSync('bash',['-n'],{input:command});
  }
 });
-test('Normal PATH and Experimental 0xvid keep independent executable versions',{skip:!ffmpegAvailable},t=>{
- const f=frameFixture(t);
- assert.equal(execFileSync('yt-dlp',['--version'],{env:f.env,encoding:'utf8'}).trim(),'nightly-test');
- assert.equal(execFileSync(path.join(f.home,'yt-dlp-0xvid/bin/yt-dlp'),['--version'],{env:f.env,encoding:'utf8'}).trim(),'0xvid-test');
+test('Normal PATH and Experimental 0xvid keep independent executable versions',t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'yt-dlp-engine-versions-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const home=path.join(root,'home'),pathBin=path.join(root,'path-bin'),experimental=path.join(home,'yt-dlp-0xvid','bin');
+ fs.mkdirSync(pathBin,{recursive:true});fs.mkdirSync(experimental,{recursive:true});
+ const script=version=>`#!/usr/bin/env bash\\nif [[ \\"$1\\" == \\"--version\\" ]]; then printf '${version}\\\\n'; exit 0; fi\\nexit 9\\n`;
+ fs.writeFileSync(path.join(pathBin,'yt-dlp'),script('nightly-test'),{mode:0o755});
+ fs.writeFileSync(path.join(experimental,'yt-dlp'),script('0xvid-test'),{mode:0o755});
+ const env={...process.env,HOME:home,PATH:pathBin+path.delimiter+process.env.PATH};
+ assert.equal(execFileSync('yt-dlp',['--version'],{env,encoding:'utf8'}).trim(),'nightly-test');
+ assert.equal(execFileSync(path.join(experimental,'yt-dlp'),['--version'],{env,encoding:'utf8'}).trim(),'0xvid-test');
 });
 test('Clip and Frame rotation metadata preserves JPG dimensions and clip output',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t),base=path.join(f.root,'rotation-base.mp4');

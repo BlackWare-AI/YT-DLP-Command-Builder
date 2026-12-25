@@ -11,6 +11,11 @@ on:
       - 'styles.css'
       - 'notes-ui.js'
       - 'tests/release-smoke.sh'
+      - 'tests/engine.test.cjs'
+      - 'tests/ui.cjs'
+      - 'tests/english-ui.cjs'
+      - 'tests/notes-ui.cjs'
+      - 'tests/command-chain.cjs'
       - '.github/workflows/release.yml'
   workflow_dispatch:
 permissions:
