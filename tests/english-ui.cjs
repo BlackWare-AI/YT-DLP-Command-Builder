@@ -258,16 +258,16 @@ async function reloadWithState(page,state,key) {
   assert.equal(await page.locator('#frameTimes [data-frame-time="0.5"]').textContent(),'0.5 seconds');
   assert.equal(await page.locator('#frameTimes [data-frame-time="1.0"]').textContent(),'1.0 seconds');
   assert.equal(await page.getAttribute('#frameTimes [data-frame-time="0.5"]','aria-pressed'),'true');
-  assert.match(await page.textContent('#output'),/abs\\(t-0\\.5\\)/);
+  assert.match(await page.textContent('#output'),/abs\(t-0\.5\)/);
   await page.click('#frameTimes [data-frame-time="1.0"]');
   assert.equal(await page.getAttribute('#frameTimes [data-frame-time="1.0"]','aria-pressed'),'true');
-  assert.match(await page.textContent('#output'),/abs\\(t-1\\)/);
+  assert.match(await page.textContent('#output'),/abs\(t-1\)/);
   await page.click('#modes [data-value=still]');
   assert.equal(await page.locator('#frameSection').isVisible(),true);
-  assert.match(await page.textContent('#output'),/--download-sections "\\*0-1"/);
+  assert.match(await page.textContent('#output'),/--download-sections "\*0-1"/);
   await page.click('#frameTimes [data-frame-time="0.5"]');
   assert.equal(await page.getAttribute('#frameTimes [data-frame-time="0.5"]','aria-pressed'),'true');
-  assert.match(await page.textContent('#output'),/--download-sections "\\*0-0.5"/);
+  assert.match(await page.textContent('#output'),/--download-sections "\*0-0\.5"/);
   await page.evaluate(()=>{
     const state=JSON.parse(localStorage.getItem('builder.state'));
     state.settings.frameTime='custom';state.settings.frameCustomTime='0.75';
@@ -277,7 +277,7 @@ async function reloadWithState(page,state,key) {
   await page.fill('#links','reel/legacy-custom-en');
   await page.click('#modes [data-value=frame]');
   assert.equal(await page.locator('#frameCustomNote').textContent(),'Previously saved custom time is preserved: 0.75 seconds. Select 0.5 or 1.0 seconds to switch.');
-  assert.match(await page.textContent('#output'),/abs\\(t-0\\.75\\)/);
+  assert.match(await page.textContent('#output'),/abs\(t-0\.75\)/);
   await page.click('#frameTimes [data-frame-time="0.5"]');
   await page.waitForFunction(()=>{
     const settings=JSON.parse(localStorage.getItem('builder.state')).settings;
