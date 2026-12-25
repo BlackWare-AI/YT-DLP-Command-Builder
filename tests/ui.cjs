@@ -367,6 +367,7 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=frame]').nextElementSibling.dataset.value),'frame_sclip');
   assert.equal(await page.locator('#modes button[data-value]').count(),6);
    assert.deepEqual(await page.locator('#modes button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Tam Video','Yalnızca Video','Yalnızca Ses','Yalnızca Kesit','Yalnızca Kare','Kesit ve Kare']);
+   assert.deepEqual(await page.locator('#modes button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Tek dosyada','Yalnızca görüntü','En iyi kaynak sesi','İlk saniye · sessiz','Tek JPG kare','Kısa kesit ve kare']);
   assert.ok((await page.locator('#modes [data-value=frame_sclip] strong').textContent()).trim().length > 0, 'Clip and Frame mode label should be present');
   assert.equal(await page.locator('#modes [data-value=frame_sclip] small').textContent(),'Kısa kesit ve kare');
   assert.deepEqual(await page.locator('#modes [data-value=frame_sclip] svg').evaluate(svg=>({width:svg.getAttribute('width'),height:svg.getAttribute('height')})),{width:'24',height:'24'});
