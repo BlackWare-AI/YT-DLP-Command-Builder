@@ -299,6 +299,20 @@ const root=path.resolve(__dirname,'..');
   assert.match(englishSummary,/Normal · Full Video/);
   assert.doesNotMatch(englishSummary,/S\+V|S\+C|Deneysel|Tam Video/);
   await page.locator('#chainClose').click();
+  // Every English mode must persist its complete translated label in the chain summary.
+  const englishModes=[
+   ['av','Full Video'],['video','Silent Video'],['audio','Audio Only'],
+   ['still','Short Clip'],['frame','Single Frame'],['frame_sclip','Clip and Frame']
+  ];
+  for(const [index,[mode]] of englishModes.entries()) {
+   await page.locator('#modes button[data-value="'+mode+'"]').click();
+   await page.locator('#links').fill('https://www.instagram.com/reel/ENGLISHMODE'+index+'/');
+   await page.locator('#copy').click();
+   await page.waitForFunction(count=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===count,5+index);
+  }
+  const englishModeSummaries=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.slice(-6).map(x=>x.summary));
+  assert.deepEqual(englishModeSummaries,englishModes.map(([,label])=>'Normal · '+label));
+  assert.doesNotMatch(englishModeSummaries.join(' '),/S\\+V|S\\+C|Standard|Frame Only|Frame \\+ SClip/);
   await page.evaluate(()=>{document.documentElement.lang='tr';});
   console.log('Command Chain browser tests passed.');
  } finally {
