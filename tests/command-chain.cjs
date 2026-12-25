@@ -266,11 +266,11 @@ const root=path.resolve(__dirname,'..');
   const backup=JSON.parse(fs.readFileSync(await backupDownload.path(),'utf8'));
   assert.equal(backup.state.settings.copyAction,'chain');
   assert.equal(backup.state.commandChain.length,3);
-  assert.match(backup.state.commandChain[2].summary,/Kısa Kesit · 00:00–00:01/);
+  assert.match(backup.state.commandChain[2].summary,/Yalnızca Kesit · 00:00–00:01/);
   await page.locator('#historyBtn').click();
   await page.locator('#chainBtn').click();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
-  assert.match(await page.locator('.chain-record').last().textContent(),/Kısa Kesit · 00:00–00:01/);
+  assert.match(await page.locator('.chain-record').last().textContent(),/Yalnızca Kesit · 00:00–00:01/);
   // Verify a JSON backup restores chain records and the selected Copy behavior.
   await page.locator('#chainClear').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
@@ -301,8 +301,8 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#chainClose').click();
   // Every English mode must persist its complete translated label in the chain summary.
   const englishModes=[
-   ['av','Full Video'],['video','Silent Video'],['audio','Audio Only'],
-   ['still','Short Clip'],['frame','Single Frame'],['frame_sclip','Clip and Frame']
+   ['av','Full Video'],['video','Video Only'],['audio','Audio Only'],
+   ['still','Clip Only'],['frame','Single Frame'],['frame_sclip','Clip and Frame']
   ];
   for(const [index,[mode]] of englishModes.entries()) {
    await page.locator('#modes button[data-value="'+mode+'"]').click();
