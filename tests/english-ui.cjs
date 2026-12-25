@@ -266,7 +266,7 @@ async function reloadWithState(page,state,key) {
 assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=frame]').nextElementSibling.dataset.value),'frame_sclip');
   assert.equal(await page.locator('#modes button[data-value]').count(),6);
   assert.deepEqual(await page.locator('#engines button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Normal','Experimental']);
-  assert.deepEqual(await page.locator('#modes button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Full Video','Silent Video','Audio Only','Short Clip','Single Frame','Clip and Frame']);
+  assert.deepEqual(await page.locator('#modes button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Full Video','Video Only','Audio Only','Clip Only','Single Frame','Clip and Frame']);
   assert.equal(await page.locator('#modes [data-value=frame_sclip] strong').textContent(),'Clip and Frame');
   assert.doesNotMatch(await page.locator('body').innerText(),/Standard|Frame Only|Frame \+ SClip|Video \+ Audio|S\+V|S\+C/);
   assert.equal(await page.locator('#modes [data-value=frame_sclip] small').textContent(),'Short clip and frame');
