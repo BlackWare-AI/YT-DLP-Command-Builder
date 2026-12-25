@@ -129,7 +129,7 @@ test('Clip and Frame retains the original downloaded clip with VP9 ICC stream si
  const result=f.run(undefined,{}, {FRAME_KIND:'icc'});
  assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 0 \| Başarısız: 0/);
  const jpg=path.join(f.output,'account-20261029-1530-01.jpg');
- assert.deepEqual(fs.readFileSync(jpg),f.expected(source,.5));
+ assert.deepEqual(fs.readFileSync(jpg),f.expected(source,1.0));
  assert.deepEqual(fs.readFileSync(path.join(f.clipOutput,'account-20261029-1530-01.mkv')),fs.readFileSync(source));
  assert.equal(fs.readFileSync(f.env.FRAME_ENCODINGS,'utf8').trim().split('\n').length,1);f.clean();
 });
