@@ -190,7 +190,7 @@ const english={
   "\nÖğe seçimi: ": "\nItem selection: ",
   "\nKesitler: ": "\nSegments: ",
   "Bağlantılarını buraya topluca yapıştır…\n\nhttps://www.instagram.com/stories/hesap/123\nhttps://www.instagram.com/reel/ABC/": "Paste your links here…\n\nhttps://www.instagram.com/stories/username/123\nhttps://www.instagram.com/reel/ABC/",
-  "stories/hesap/123\nBiçim: V+S / V / S / SClip\nÖzel istek: …": "stories/username/123\nFormat: Full Video / Silent Video / Audio Only / Short Clip\nSpecial request: …"
+  "stories/hesap/123\nBiçim: V+S / V / S / SClip\nÖzel istek: …": "stories/username/123\nFormat: Full Video / Video Only / Audio Only / Clip Only\nSpecial request: …"
 };
 const locale=()=>language==='en' ? 'en-US' : 'tr-TR';
 const quantity=(n,tr,en)=>n+(language==='en' ? ' '+en+(n===1 ? '' : 's') : tr);
