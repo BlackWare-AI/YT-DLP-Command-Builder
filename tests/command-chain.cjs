@@ -312,7 +312,7 @@ const root=path.resolve(__dirname,'..');
   }
   const englishModeSummaries=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.slice(-6).map(x=>x.summary));
   assert.deepEqual(englishModeSummaries,englishModes.map(([,label])=>'Normal · '+label));
-  assert.doesNotMatch(englishModeSummaries.join(' '),/S\+V|S\+C|Standard|Frame Only|Frame \+ SClip/);
+  assert.doesNotMatch(englishModeSummaries.join(' '),/S\+V|S\+C|Standard|Frame Only|Frame \+ SClip|Silent Video|Short Clip/);
   await page.evaluate(()=>{document.documentElement.lang='tr';});
   console.log('Command Chain browser tests passed.');
  } finally {
