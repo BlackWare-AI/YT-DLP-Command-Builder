@@ -206,7 +206,7 @@ function renderButtons() {
   $('frameCustomNote').textContent=legacyCustom
     ? 'Önceden kaydedilmiş özel zaman korunuyor: '+String(state.settings.frameCustomTime || '—')+' saniye. Yeni seçim için 0,5 veya 1,0 saniyeye dokunun.'
     : '';
-  $('modeHint').textContent={av:'En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.',video:'En iyi sessiz video akışı. Ses eklenmez.',audio:'En iyi ses akışı, kaynak biçimi korunarak çıkarılır.',still:'En iyi sessiz video akışından seçilen süre.',frame:'Seçilen zamanda tek JPG kare; geçici video silinir.',frame_sclip:'Kısa kesit ve kare birlikte kaydedilir.'}[mode];
+  $('modeHint').textContent={av:'En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.',video:'En iyi sessiz video akışı. Ses eklenmez.',audio:'En iyi ses akışı, kaynak biçimi korunarak çıkarılır.',still:'En iyi sessiz video akışının ilk 1 saniyesi.',frame:'Seçilen zamanda tek JPG kare; geçici video silinir.',frame_sclip:'Kısa kesit ve kare birlikte kaydedilir.'}[mode];
 }
 function renderCuts() {
   $('cuts').textContent='';

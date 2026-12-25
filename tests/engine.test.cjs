@@ -61,9 +61,9 @@ test('legacy settings migrate without changing saved meaning',()=>{
  assert.equal(B.normalizeSettings({mode:'frame'},3).mode,'frame');
  assert.equal(B.normalizeSettings({mode:'video'},3).mode,'video');
 });
-test('StillClip uses selected duration and ignores the segment editor',()=>{
+test('StillClip always downloads the first second and ignores the segment editor',()=>{
  const c=B.build(input({mode:'still'},[{start:'bad',end:'bad'}])).command;
- assert.match(c,/-f "bv"/);assert.match(c,/--download-sections "\*0-0\.5"/);assert.doesNotMatch(c,/bad/);
+  assert.match(c,/-f "bv"/);assert.match(c,/--download-sections "\*0-1"/);assert.doesNotMatch(c,/bad/);
 });
 function frameFixture(t) {
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'frame-112-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
