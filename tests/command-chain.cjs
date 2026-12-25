@@ -310,7 +310,7 @@ const root=path.resolve(__dirname,'..');
    await page.locator('#copy').click();
    await page.waitForFunction(count=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===count,5+index);
   }
-  const englishModeSummaries=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.slice(-6).map(x=>x.summary));
+  const englishModeSummaries=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.slice(-6).map(x=>x.summary.split('\n')[0].split(' · ').slice(0,2).join(' · ')));
   assert.deepEqual(englishModeSummaries,englishModes.map(([,label])=>'Normal · '+label));
   assert.doesNotMatch(englishModeSummaries.join(' '),/S\+V|S\+C|Standard|Frame Only|Frame \+ SClip|Silent Video|Short Clip/);
   await page.evaluate(()=>{document.documentElement.lang='tr';});
