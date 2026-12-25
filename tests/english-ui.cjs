@@ -242,7 +242,7 @@ async function reloadWithState(page,state,key) {
     }
     await page.fill('#links','reel/TimeGate');
     assert.equal(await page.locator('#cutSection').isVisible(),['av','video'].includes(mode));
-    assert.equal(await page.locator('#frameSection').isVisible(),['still','frame','frame_sclip'].includes(mode));
+    assert.equal(await page.locator('#frameSection').isVisible(),['frame','frame_sclip'].includes(mode));
     await page.locator('#linkList button').click();
     assert.equal(await page.locator('#cutSection').isVisible(),false);
     assert.equal(await page.locator('#frameSection').isVisible(),false);
@@ -264,7 +264,7 @@ async function reloadWithState(page,state,key) {
   assert.match(await page.textContent('#output'),/abs\(t-1\)/);
   await page.click('#modes [data-value=still]');
    assert.equal(await page.locator('#frameSection').isVisible(),false);
-   assert.match(await page.textContent('#output'),/--download-sections "\*0-1"/);
+   assert.match(await page.textContent('#output'),/--download-sections "\*0-0\.5"/);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).settings.frameTime),'1.0');
   await page.evaluate(()=>{
     const state=JSON.parse(localStorage.getItem('builder.state'));
