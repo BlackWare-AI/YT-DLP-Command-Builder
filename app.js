@@ -330,9 +330,9 @@ function commandChainSummary(result) {
   const motor=settings.engine==='normal' ? commandChainMessage('Normal','Normal') : commandChainMessage('Deneysel','Experimental');
   const modes={
     av:commandChainMessage('Tam Video','Full Video'),
-    video:commandChainMessage('Sessiz Video','Silent Video'),
+    video:commandChainMessage('Yalnızca Video','Video Only'),
     audio:commandChainMessage('Yalnızca Ses','Audio Only'),
-    still:commandChainMessage('Kısa Kesit','Short Clip'),
+    still:commandChainMessage('Yalnızca Kesit','Clip Only'),
     frame:commandChainMessage('Yalnızca Kare','Single Frame'),
     frame_sclip:commandChainMessage('Kesit ve Kare','Clip and Frame')
   };
@@ -446,7 +446,7 @@ function exportText(text,filename) {
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function historyText(records) {
-  return records.map(h=>new Date(h.date).toLocaleString('tr-TR')+' | '+(Array.isArray(h.urls) ? h.urls.length : h.count)+' bağlantı | '+({frame:'Yalnızca Kare',frame_sclip:'Kesit + Kare',still:'Kısa Kesit'}[h.mode] || h.mode)+' | '+h.engine+
+  return records.map(h=>new Date(h.date).toLocaleString('tr-TR')+' | '+(Array.isArray(h.urls) ? h.urls.length : h.count)+' bağlantı | '+({video:'Yalnızca Video',frame:'Yalnızca Kare',frame_sclip:'Kesit ve Kare',still:'Yalnızca Kesit'}[h.mode] || h.mode)+' | '+h.engine+
     '\nYalnızca komut oluşturuldu ve kopyalandı.\n'+(h.urls || []).join('\n')+'\n'+
     (h.snapshot ? JSON.stringify(h.snapshot.settings,null,2)+'\nÖğe seçimi: '+JSON.stringify(h.snapshot.selection || {})+'\nKesitler: '+JSON.stringify(h.snapshot.cuts)+'\n' : '')+h.command).join('\n\n');
 }
@@ -514,7 +514,7 @@ function showHistory(keepPage=false) {
     const item=document.createElement('details'); item.className='history-item';
     const summary=document.createElement('summary');
     summary.textContent=d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' | '+(Array.isArray(h.urls) ? h.urls.length : h.count)+' bağlantı | '+
-      ({av:'Video + Ses',video:h.snapshot && [2,3].includes(h.snapshot.schema) ? 'Sessiz Video' : 'Video + Ses',audio:'Ses',still:'Kısa Kesit',frame:'Yalnızca Kare',frame_sclip:'Kesit + Kare'}[h.mode] || h.mode)+' | '+(h.engine==='normal'?'Normal':'Deneysel');
+      ({av:'Tam Video',video:'Yalnızca Video',audio:'Yalnızca Ses',still:'Yalnızca Kesit',frame:'Yalnızca Kare',frame_sclip:'Kesit ve Kare'}[h.mode] || h.mode)+' | '+(h.engine==='normal'?'Normal':'Deneysel');
     item.append(summary);
     let loaded=false;
     item.addEventListener('toggle',()=>{
