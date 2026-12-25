@@ -223,9 +223,10 @@ test('Frame presets default to 0.5 seconds and preserve older saved custom value
  for (const value of ['0','0.035','0.5','1']) execFileSync('bash',['-n'],{input:build('custom',value)});
  for (const invalid of ['-1','1.01','abc','Infinity','']) assert.throws(()=>build('custom',invalid));
  const clip=(frameTime,frameCustomTime='')=>B.build({links:story(1),settings:{mode:'still',engine:'normal',frameTime,frameCustomTime}}).command;
- assert.match(clip(undefined),/--download-sections "\*0-0\.5"/);
- assert.match(clip('1.0'),/--download-sections "\*0-1"/);
- assert.match(clip('custom','0.75'),/--download-sections "\*0-0\.75"/);
+ assert.match(clip(undefined),/--download-sections "\\*0-1"/);
+ assert.match(clip('0.5'),/--download-sections "\\*0-1"/);
+ assert.match(clip('1.0'),/--download-sections "\\*0-1"/);
+ assert.match(clip('custom','0.75'),/--download-sections "\\*0-1"/);
  const collection=B.build({links:'https://instagram.com/stories/story.account',settings:{mode:'frame'},selection:{only:'2'}}).command;
  assert.ok(collection.includes('SELECT=(--playlist-items "2")'));assert.ok(collection.includes('YTDLP=("$HOME/yt-dlp-0xvid/bin/yt-dlp")'));
  execFileSync('bash',['-n'],{input:build('1.0')});

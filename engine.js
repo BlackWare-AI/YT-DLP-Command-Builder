@@ -720,7 +720,7 @@
     const folder = ['frame','frame_sclip'].includes(s.mode) ? null : shellPath(s.folder.trim().replace(/\/+$/, '') + '/' + outputSubdir);
     const cookies = s.cookies.trim() ? shellPath(s.cookies) : null;
     const cuts = ['av','video'].includes(s.mode) ? (input.cuts || []).map(validateCut) :
-      s.mode === 'still' ? [{start:'0',end:frameTimestamp(s)}] : [];
+      s.mode === 'still' ? [{start:'0',end:'1'}] : [];
     if(['frame','frame_sclip'].includes(s.mode)) return {command:buildFrameCommand(s,urls,items,min,max,req,cookies,input.language,s.mode==='frame_sclip'),urls,settings:s,cuts:[],selection:input.selection||{},commandCount:1};
     const args = [engineExecutable(s.engine), '--ignore-config', '--no-playlist'];
     if (items) args.push('--playlist-items ' + quote(items));

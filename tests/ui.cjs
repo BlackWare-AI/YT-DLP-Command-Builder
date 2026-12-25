@@ -191,10 +191,9 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.equal(await page.getAttribute('#frameTimes [data-frame-time="1.0"]','aria-pressed'),'true');
   assert.match(await page.textContent('#output'),/abs\(t-1\)/);
   await page.click('#modes [data-value=still]');
-  assert.equal(await page.locator('#frameSection').isVisible(),true);
-  assert.match(await page.textContent('#output'),/--download-sections "\*0-1"/);
-  await page.click('#frameTimes [data-frame-time="0.5"]');
-  assert.equal(await page.getAttribute('#frameTimes [data-frame-time="0.5"]','aria-pressed'),'true');
+   assert.equal(await page.locator('#frameSection').isVisible(),false);
+   assert.match(await page.textContent('#output'),/--download-sections "\\*0-1"/);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).settings.frameTime),'1.0');
   assert.match(await page.textContent('#output'),/--download-sections "\*0-0\.5"/);
   await fillLinkField(page,'');await page.click('#modes [data-value=av]');
 await page.click('#checkUpdate');
