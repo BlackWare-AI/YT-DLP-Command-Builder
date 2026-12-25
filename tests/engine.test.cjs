@@ -87,7 +87,7 @@ function frameFixture(t) {
  }
  return {root,home,prefix,tools,sources,output,clipOutput,env,build,run,clean,expected};
 }
-test('Frame + SClip produces a matching SClip and nearest JPG at 1/24/30/60 FPS and variable FPS',{skip:!ffmpegAvailable},t=>{
+test('Clip and Frame produces a matching SClip and nearest JPG at 1/24/30/60 FPS and variable FPS',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);const command=f.build();
  assert.ok(command.includes('SClip'));
  assert.match(command,/^bash -c '/);assert.match(command,/--no-overwrites -f "bv" --download-sections "\*0-1"/);
@@ -106,7 +106,7 @@ test('Frame + SClip produces a matching SClip and nearest JPG at 1/24/30/60 FPS 
  }
  assert.equal(fs.readFileSync(f.env.FRAME_ENCODINGS,'utf8').trim().split('\n').length,count,'one JPEG encode per successful item');
 });
-test('Frame + SClip retains the original downloaded clip with VP9 ICC stream side data',{skip:!ffmpegAvailable},t=>{
+test('Clip and Frame retains the original downloaded clip with VP9 ICC stream side data',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);
  const source=path.join(f.root,'icc.mkv');
  fs.writeFileSync(source,Buffer.from(fs.readFileSync(path.join(__dirname,'fixtures/vp9-icc.mp4.base64'),'utf8'),'base64'));
@@ -119,7 +119,7 @@ test('Frame + SClip retains the original downloaded clip with VP9 ICC stream sid
  assert.deepEqual(fs.readFileSync(path.join(f.clipOutput,'account-20261029-1530-01.mkv')),fs.readFileSync(source));
  assert.equal(fs.readFileSync(f.env.FRAME_ENCODINGS,'utf8').trim().split('\n').length,1);f.clean();
 });
-test('Frame + SClip skips repeated bytes and preserves existing files',{skip:!ffmpegAvailable},t=>{
+test('Clip and Frame skips repeated bytes and preserves existing files',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.output,{recursive:true});fs.mkdirSync(f.clipOutput,{recursive:true});
  const prior=path.join(f.output,'account-20261029-1530-01.jpg');fs.writeFileSync(prior,'existing user JPG');
  const priorClip=path.join(f.clipOutput,'account-20261029-1530-01.mkv');fs.writeFileSync(priorClip,'existing user clip');
@@ -132,7 +132,7 @@ test('Frame + SClip skips repeated bytes and preserves existing files',{skip:!ff
  const blocked=path.join(f.root,'prefix-file');fs.writeFileSync(blocked,'keep');
  for(const file of fs.readdirSync(f.clipOutput))fs.rmSync(path.join(f.clipOutput,file));const fallback=f.run(undefined,{}, {PREFIX:blocked});assert.equal(fallback.status,0,fallback.stderr);assert.equal(fs.readFileSync(blocked,'utf8'),'keep');assert.deepEqual(fs.readdirSync(path.join(f.home,'.cache/yt-dlp-frame')),[]);f.clean();
 });
-test('Frame Only ignores the SClip duplicate list and preserves JPG-only behavior',{skip:!ffmpegAvailable},t=>{
+test('Single Frame ignores the SClip duplicate list and preserves JPG-only behavior',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
  fs.copyFileSync(f.sources.fps30,path.join(f.clipOutput,'same-video-different-name.mkv'));
  const command=f.build(undefined,{mode:'frame'});
@@ -142,7 +142,7 @@ test('Frame Only ignores the SClip duplicate list and preserves JPG-only behavio
  assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
  assert.deepEqual(fs.readdirSync(f.clipOutput),['same-video-different-name.mkv']);f.clean();
 });
-test('Frame + SClip skips identical bytes even when the saved filename differs',{skip:!ffmpegAvailable},t=>{
+test('Clip and Frame skips identical bytes even when the saved filename differs',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
  fs.copyFileSync(f.sources.fps30,path.join(f.clipOutput,'renamed-existing-video.mkv'));
  const result=f.run();assert.equal(result.status,0,result.stderr);
@@ -172,7 +172,7 @@ test('Frame counts source and existing-SClip SHA-256 read errors as failures wit
  assert.match(existingFailure.stdout,/Başarılı çift: 0 \| Tekrarlanan: 0 \| Başarısız: 1/);
  assert.deepEqual(fs.readdirSync(f.output),[]);assert.deepEqual(fs.readdirSync(f.clipOutput),['existing-video.mkv']);f.clean();
 });
-test('Frame + SClip keeps only complete JPG/SClip pairs and cleans failures and fallbacks',{skip:!ffmpegAvailable},t=>{
+test('Clip and Frame keeps only complete JPG/SClip pairs and cleans failures and fallbacks',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);
  const result=f.run('https://instagram.com/stories/bad/1 https://instagram.com/stories/empty/2 https://instagram.com/stories/account/3');
  assert.equal(result.status,1);assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 0 \| Başarısız: 2/);assert.match(result.stderr,/stories\/bad\/1 — indirme başarısız/);assert.match(result.stderr,/stories\/empty\/2 — video bulunamadı/);f.clean();
@@ -419,7 +419,7 @@ test('English changes only Frame messages and leaves download options and paths 
  }
 });
 
-test('English Frame + SClip translates paired-output messages and keeps the same command structure',()=>{
+test('English Clip and Frame translates paired-output messages and keeps the same command structure',()=>{
  const original=input({mode:'frame_sclip',cookies:'$HOME/Türkçe/cookies.txt'});
  const tr=B.build(original).command,en=B.build({...original,language:'en'}).command;
  assert.match(en,/Successful pairs: %d \| Duplicates: %d \| Failed: %d/);assert.doesNotMatch(en,/Başarılı çift:|Başarısız:/);
@@ -533,13 +533,13 @@ test('daily archive retains every accepted URL form after notes are removed or r
  const multi='(stories/a/1) V (stories/b/2) S';
  assert.equal(B.parseUrls(B.mergeDailyNotes(multi,'stories/a/1 V1s')).length,2);
 });
-test('Frame Only saves one JPG and never creates an SClip folder',{skip:!ffmpegAvailable},t=>{
+test('Single Frame saves one JPG and never creates an SClip folder',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);
  const result=f.run(undefined,{mode:'frame'});
  assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/Başarılı JPG: 1 \| Başarısız JPG: 0/);
  assert.ok(fs.existsSync(path.join(f.output,'account-20261029-1530-01.jpg')));assert.equal(fs.existsSync(f.clipOutput),false);f.clean();
 });
-test('Frame Only honors selected engine and quoted output folder without creating SClip output',()=>{
+test('Single Frame honors selected engine and quoted output folder without creating SClip output',()=>{
  const folder='/tmp/Çığ "quoted" $literal';
  for(const engine of ['normal','experimental']) {
   const command=B.build({links:story(1),settings:{...B.defaults,engine,mode:'frame',folder,cookies:'/tmp/cookies file.txt'}}).command;
@@ -548,7 +548,7 @@ test('Frame Only honors selected engine and quoted output folder without creatin
   assert.match(command,/-f "bv" --download-sections "\*0-1"/);assert.doesNotMatch(command,/force-keyframes/);execFileSync('bash',['-n'],{input:command});
  }
 });
-test('Frame + SClip rotation metadata preserves JPG dimensions and clip output',{skip:!ffmpegAvailable},t=>{
+test('Clip and Frame rotation metadata preserves JPG dimensions and clip output',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t),base=path.join(f.root,'rotation-base.mp4');
  execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=96x64:rate=30:duration=1','-c:v','libx264',base]);
  for(const [index,angle] of [90,180,270,-90].entries()) {
