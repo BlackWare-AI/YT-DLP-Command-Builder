@@ -345,8 +345,7 @@ function commandChainSummary(result) {
   if(Array.isArray(result.cuts)&&result.cuts.length) {
     range=result.cuts.map(c=>formatChainTime(c.start)+'–'+formatChainTime(c.end)).join(', ');
   } else if(mode==='still') {
-    const time=settings.frameTime==='custom' ? settings.frameCustomTime : (settings.frameTime || '0.5');
-    range=formatChainTime('0')+'–'+formatChainTime(time);
+    range=formatChainTime('0')+'–'+formatChainTime('1');
   } else if(mode==='frame'||mode==='frame_sclip') {
     const time=settings.frameTime==='custom' ? settings.frameCustomTime : (settings.frameTime || '0.5');
     range=formatChainTime(time);

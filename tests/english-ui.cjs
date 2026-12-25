@@ -135,7 +135,7 @@ async function reloadWithState(page,state,key) {
   await page.locator('#copy').click();
   await page.waitForFunction(()=>{const state=JSON.parse(localStorage.getItem('builder.state'));return state.commandChain.length===1&&state.links==='';});
   const englishChainSummary=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain[0].summary);
-  assert.match(englishChainSummary,/Clip Only · 00:00–00:00.5/);
+  assert.match(englishChainSummary,/Clip Only · 00:00–00:01/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'KEEP-EN-CLIPBOARD');
   await page.click('#settingsBtn');
   await page.click('#copyActionTrigger');
@@ -264,7 +264,7 @@ async function reloadWithState(page,state,key) {
   assert.match(await page.textContent('#output'),/abs\(t-1\)/);
   await page.click('#modes [data-value=still]');
    assert.equal(await page.locator('#frameSection').isVisible(),false);
-   assert.match(await page.textContent('#output'),/--download-sections "\*0-0\.5"/);
+   assert.match(await page.textContent('#output'),/--download-sections "\*0-1"/);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).settings.frameTime),'1.0');
   await page.evaluate(()=>{
     const state=JSON.parse(localStorage.getItem('builder.state'));
