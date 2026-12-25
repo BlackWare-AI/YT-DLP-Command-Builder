@@ -21,7 +21,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-v2-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   release:
