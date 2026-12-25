@@ -566,7 +566,7 @@ test('Normal PATH and Experimental 0xvid keep independent executable versions',t
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'yt-dlp-engine-versions-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const home=path.join(root,'home'),pathBin=path.join(root,'path-bin'),experimental=path.join(home,'yt-dlp-0xvid','bin');
  fs.mkdirSync(pathBin,{recursive:true});fs.mkdirSync(experimental,{recursive:true});
- const script=version=>`#!/usr/bin/env bash\\nif [[ \\"$1\\" == \\"--version\\" ]]; then printf '${version}\\\\n'; exit 0; fi\\nexit 9\\n`;
+ const script=version=>`#!/usr/bin/env bash\nif [[ "$1" == "--version" ]]; then printf '${version}\\n'; exit 0; fi\nexit 9\n`;
  fs.writeFileSync(path.join(pathBin,'yt-dlp'),script('nightly-test'),{mode:0o755});
  fs.writeFileSync(path.join(experimental,'yt-dlp'),script('0xvid-test'),{mode:0o755});
  const env={...process.env,HOME:home,PATH:pathBin+path.delimiter+process.env.PATH};
