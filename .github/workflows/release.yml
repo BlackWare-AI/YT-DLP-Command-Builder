@@ -60,6 +60,16 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/engine.test.cjs
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Verify Turkish and English UI, notes and command-chain regressions
+        run: |
+          node tests/ui.cjs
+          node tests/english-ui.cjs
+          node tests/notes-ui.cjs
+          node tests/command-chain.cjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

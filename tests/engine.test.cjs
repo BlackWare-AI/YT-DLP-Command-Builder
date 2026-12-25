@@ -21,7 +21,21 @@ test('short Instagram routes become full command URLs',()=>{
  assert.ok(B.build({...input(),links:'stories/victoria.tsuranova/4017147113884118209'}).command.includes('"https://www.instagram.com/stories/victoria.tsuranova/4017147113884118209"'));
 });
 test('non Instagram URLs rejected',()=>assert.throws(()=>B.parseUrls('https://www.youtube.com/watch?v=abc')));
-test('manual normal/experimental engines',()=>{assert.match(B.build(input({engine:'normal'})).command,/\n?yt-dlp/);assert.match(B.build(input()).command,/"\$HOME\/yt-dlp-story-test/);});
+test('Normal uses Termux PATH Nightly; Experimental uses the isolated 0xvid executable',()=>{
+ const normal=B.build(input({engine:'normal'})).command;
+ const experimental=B.build(input({engine:'experimental'})).command;
+ assert.ok(normal.startsWith('yt-dlp --ignore-config --no-playlist'));
+ assert.ok(experimental.startsWith('"$HOME/yt-dlp-0xvid/bin/yt-dlp" --ignore-config --no-playlist'));
+ assert.doesNotMatch(normal+experimental,/yt-dlp-story-test/);
+ for(const mode of ['av','video','audio','still','frame','frame_sclip']) for(const engine of ['normal','experimental']) {
+  const command=B.build(input({mode,engine})).command;
+  const expected=engine==='normal' ? 'yt-dlp' : B.shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp');
+  if(['frame','frame_sclip'].includes(mode)) assert.ok(command.includes('YTDLP=('+expected+')'));
+  else assert.ok(command.startsWith(expected+' --ignore-config'));
+  assert.doesNotMatch(command,/yt-dlp-story-test/);
+  execFileSync('bash',['-n'],{input:command});
+ }
+});
 test('video plus audio selects best independent streams with automatic merge container',()=>{
  const c=B.build(input({mode:'av'})).command;
  assert.match(c,/-f "bv\+ba\/b"/);assert.doesNotMatch(c,/--merge-output-format/);
@@ -54,15 +68,15 @@ test('StillClip is video only first second; ignores editor',()=>{
 function frameFixture(t) {
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'frame-112-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const home=path.join(root,"home ' $ files"),prefix=path.join(root,'private termux');fs.mkdirSync(home);fs.mkdirSync(prefix);
- const bin=path.join(home,'yt-dlp-story-test','bin');fs.mkdirSync(bin,{recursive:true});
+ const bin=path.join(home,'yt-dlp-0xvid','bin');fs.mkdirSync(bin,{recursive:true});
  const tools=path.join(root,'tools');fs.mkdirSync(tools);
  const sources={};
  for(const [name,rate,duration] of [['one',1,1],['fps24',24,1],['fps30',30,1],['fps60',60,1],['short',30,.2]]) {
   const file=path.join(root,name+'.mkv');execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i',`testsrc2=size=96x64:rate=${rate}:duration=${duration}`,'-c:v','ffv1',file]);sources[name]=file;
  }
  sources.vfr=path.join(root,'vfr.mkv');execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=96x64:rate=10:duration=1','-vf',"select='eq(n,0)+eq(n,2)+eq(n,4)+eq(n,9)'",'-fps_mode','vfr','-c:v','ffv1',sources.vfr]);
- fs.writeFileSync(path.join(bin,'yt-dlp'),`#!/usr/bin/env bash\nset -u\nURL= OUT=\nwhile (($#)); do case "$1" in -P) OUT=$2; shift 2;; --download-sections) [[ "$2" == "*0-1" ]] || exit 9; shift 2;; -f) [[ "$2" == bv ]] || exit 8; shift 2;; --) shift; URL=$1; shift;; *) shift;; esac; done\nprintf '%s\\n' "$URL" >> "$FRAME_LOG"\n[[ "$URL" == *bad* ]] && exit 1\n[[ "$URL" == *empty* ]] && exit 0\nif [[ "$URL" == *mixed* ]]; then cp -- "$FRAME_ROOT/fps30.mkv" "$OUT/duplicate-item.mkv"; cp -- "$FRAME_ROOT/fps24.mkv" "$OUT/new-item.mkv"; exit 0; fi\nSOURCE="$FRAME_ROOT/$FRAME_KIND.mkv"\n[[ "$URL" != *short* ]] || SOURCE="$FRAME_ROOT/short.mkv"\ncp -- "$SOURCE" "$OUT/account-20261029-1530-01.mkv"\nif [[ "$URL" == *multi* ]]; then cp -- "$SOURCE" "$OUT/account-20261029-1530-02.mkv"; fi\n`,{mode:0o755});
- fs.copyFileSync(path.join(bin,'yt-dlp'),path.join(tools,'yt-dlp'));
+ fs.writeFileSync(path.join(bin,'yt-dlp'),`#!/usr/bin/env bash\nset -u\nif [[ "$1" == "--version" ]]; then printf '0xvid-test\\n'; exit 0; fi\nURL= OUT=\nwhile (($#)); do case "$1" in -P) OUT=$2; shift 2;; --download-sections) [[ "$2" == "*0-1" ]] || exit 9; shift 2;; -f) [[ "$2" == bv ]] || exit 8; shift 2;; --) shift; URL=$1; shift;; *) shift;; esac; done\nprintf '%s\\n' "$URL" >> "$FRAME_LOG"\n[[ "$URL" == *bad* ]] && exit 1\n[[ "$URL" == *empty* ]] && exit 0\nif [[ "$URL" == *mixed* ]]; then cp -- "$FRAME_ROOT/fps30.mkv" "$OUT/duplicate-item.mkv"; cp -- "$FRAME_ROOT/fps24.mkv" "$OUT/new-item.mkv"; exit 0; fi\nSOURCE="$FRAME_ROOT/$FRAME_KIND.mkv"\n[[ "$URL" != *short* ]] || SOURCE="$FRAME_ROOT/short.mkv"\ncp -- "$SOURCE" "$OUT/account-20261029-1530-01.mkv"\nif [[ "$URL" == *multi* ]]; then cp -- "$SOURCE" "$OUT/account-20261029-1530-02.mkv"; fi\n`,{mode:0o755});
+ fs.writeFileSync(path.join(tools,'yt-dlp'),fs.readFileSync(path.join(bin,'yt-dlp'),'utf8').replace('0xvid-test','nightly-test'),{mode:0o755});
  const shaScript="#!/usr/bin/env bash\nif [[ \"${SHA_FAIL:-0}\" == 1 ]]; then exit 1; fi\nif [[ \"${SHA_FAIL_AFTER_SOURCE:-0}\" == 1 ]]; then n=0; [[ -f \"$SHA_COUNTER\" ]] && read -r n < \"$SHA_COUNTER\"; n=$((n+1)); printf \"%s\" \"$n\" > \"$SHA_COUNTER\"; [[ \"$n\" -ge 2 ]] && exit 1; fi\nexec REAL_SHA256SUM \"$@\"\n";
  const realSha=execFileSync('which',['sha256sum'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'sha256sum'),shaScript.replace('REAL_SHA256SUM',B.quote(realSha)),{mode:0o755});
@@ -198,7 +212,7 @@ test('Frame time is fixed at 1.0 seconds and preserves Story selection',()=>{
  const build=(frameTime)=>B.build({links:story(1),settings:{mode:'frame',engine:'normal',frameTime}}).command;
  assert.ok(build('1.0').includes('abs(t-1.0)'));assert.ok(build('0.5').includes('abs(t-1.0)'));assert.ok(build('custom').includes('abs(t-1.0)'));
  const collection=B.build({links:'https://instagram.com/stories/story.account',settings:{mode:'frame'},selection:{only:'2'}}).command;
- assert.ok(collection.includes('SELECT=(--playlist-items "2")'));assert.ok(collection.includes('YTDLP=("$HOME/yt-dlp-story-test/bin/yt-dlp")'));
+ assert.ok(collection.includes('SELECT=(--playlist-items "2")'));assert.ok(collection.includes('YTDLP=("$HOME/yt-dlp-0xvid/bin/yt-dlp")'));
  execFileSync('bash',['-n'],{input:build('1.0')});
 });
 test('three sections are options of one process and use numbered filenames',()=>{
@@ -542,10 +556,15 @@ test('Single Frame honors selected engine and quoted output folder without creat
  const folder='/tmp/Çığ "quoted" $literal';
  for(const engine of ['normal','experimental']) {
   const command=B.build({links:story(1),settings:{...B.defaults,engine,mode:'frame',folder,cookies:'/tmp/cookies file.txt'}}).command;
-  assert.ok(command.includes('YTDLP=('+(engine==='normal'?'yt-dlp':B.shellPath('$HOME/yt-dlp-story-test/bin/yt-dlp'))+')'));
+  assert.ok(command.includes('YTDLP=('+(engine==='normal'?'yt-dlp':B.shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp'))+')'));
   assert.ok(command.includes('OUT='+B.shellPath(folder+'/Frame')));assert.ok(command.includes('COOKIES=(--cookies '+B.shellPath('/tmp/cookies file.txt')+')'));
   assert.match(command,/-f "bv" --download-sections "\*0-1"/);assert.doesNotMatch(command,/force-keyframes/);execFileSync('bash',['-n'],{input:command});
  }
+});
+test('Normal PATH and Experimental 0xvid keep independent executable versions',{skip:!ffmpegAvailable},t=>{
+ const f=frameFixture(t);
+ assert.equal(execFileSync('yt-dlp',['--version'],{env:f.env,encoding:'utf8'}).trim(),'nightly-test');
+ assert.equal(execFileSync(path.join(f.home,'yt-dlp-0xvid/bin/yt-dlp'),['--version'],{env:f.env,encoding:'utf8'}).trim(),'0xvid-test');
 });
 test('Clip and Frame rotation metadata preserves JPG dimensions and clip output',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t),base=path.join(f.root,'rotation-base.mp4');

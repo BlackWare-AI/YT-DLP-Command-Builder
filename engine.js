@@ -28,6 +28,9 @@
     // Only the leading HOME is expanded; user-supplied dollars remain literal.
     return s.startsWith('$HOME') ? '"$HOME' + quote(s.slice(5)).slice(1) : quote(s);
   }
+  function engineExecutable(engine) {
+    return engine==='normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp');
+  }
   const reservedProfiles = new Set(['accounts','settings','explore','direct','about','legal','developer','developers','web','challenge','oauth','api','emails','directory','reels','reel','stories','p','tv']);
   function collectionKind(url) {
     const path = new URL(url).pathname;
@@ -386,7 +389,7 @@
     const lines=[
       "#!/usr/bin/env bash",
       "set -u",
-      'YTDLP=('+(settings.engine==='normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-story-test/bin/yt-dlp'))+')',
+      'YTDLP=('+(engineExecutable(settings.engine))+')',
       "COMMON=(--ignore-config --no-playlist)",
       cookies ? 'COOKIES=(--cookies '+cookies+')' : 'COOKIES=()',
       items ? 'SELECT=(--playlist-items '+quote(items)+')' : 'SELECT=()',
@@ -544,7 +547,7 @@
     const lines=[
       "#!/usr/bin/env bash",
       "set -u",
-      'YTDLP=('+(settings.engine==='normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-story-test/bin/yt-dlp'))+')',
+      'YTDLP=('+(engineExecutable(settings.engine))+')',
       "COMMON=(--ignore-config --no-playlist)",
       cookies ? 'COOKIES=(--cookies '+cookies+')' : 'COOKIES=()',
       items ? 'SELECT=(--playlist-items '+quote(items)+')' : 'SELECT=()',
@@ -716,7 +719,7 @@
     const cuts = ['av','video'].includes(s.mode) ? (input.cuts || []).map(validateCut) :
       s.mode === 'still' ? [{start:'0',end:'1'}] : [];
     if(['frame','frame_sclip'].includes(s.mode)) return {command:buildFrameCommand(s,urls,items,min,max,req,cookies,input.language,s.mode==='frame_sclip'),urls,settings:s,cuts:[],selection:input.selection||{},commandCount:1};
-    const args = [s.engine === 'normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-story-test/bin/yt-dlp'), '--ignore-config', '--no-playlist'];
+    const args = [engineExecutable(s.engine), '--ignore-config', '--no-playlist'];
     if (items) args.push('--playlist-items ' + quote(items));
     if (cookies) args.push('--cookies ' + cookies);
     args.push('--sleep-requests ' + req, '--sleep-interval ' + min, '--max-sleep-interval ' + max,
@@ -733,5 +736,5 @@
     return {command:args.join(' \\\n  '), urls, settings:s,
       cuts:['av','video'].includes(s.mode) ? cuts : [], selection:input.selection || {}, commandCount:1};
   }
-  return {defaults, normalizeSettings, quote, shellPath, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteFormatTag, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
+  return {defaults, normalizeSettings, quote, shellPath, engineExecutable, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteFormatTag, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
 });

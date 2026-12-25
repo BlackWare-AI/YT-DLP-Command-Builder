@@ -49,7 +49,9 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   const url='http://127.0.0.1:'+server.address().port;
-  await page.goto(url);assert.equal(await page.locator('#copyAction').inputValue(),'clipboard');assert.equal(await page.locator('#copyAction option').count(),2);assert.equal(await page.locator('#cuts .cut').count(),0);
+  await page.goto(url);
+  assert.deepEqual(await page.locator('#engines button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Nightly · Reels','0xvid · Story']);
+  assert.equal(await page.locator('#copyAction').inputValue(),'clipboard');assert.equal(await page.locator('#copyAction option').count(),2);assert.equal(await page.locator('#cuts .cut').count(),0);
   // Real input changes trigger the app's debounced persistence path.
   await fillLinkField(page,'reel/persistence.fixture');
   await page.waitForTimeout(260);
