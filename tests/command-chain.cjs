@@ -94,9 +94,9 @@ const root=path.resolve(__dirname,'..');
   assert.equal(actionLayout.notesGap,'5px');
   assert.equal(actionLayout.chainGap,'5px');
   assert.equal(actionLayout.copyGap,'5px');
-  assert.equal(actionLayout.chainSymbolPath,'M14.2 8.3 C15.0 7.6 15.1 6.8 14.5 6.0 C13.6 4.9 11.9 4.7 10.5 5.3 C8.7 6.0 7.8 7.7 7.9 9.3 C8.0 10.8 9.2 11.9 10.7 12.8 C12.1 13.7 13.9 14.3 15.0 15.6 C16.2 16.9 16.2 18.0 15.1 19.0 C13.9 19.9 12.2 19.8 10.8 19.2 C9.3 18.6 8.5 17.3 8.7 16.0');
+  assert.equal(actionLayout.chainSymbolPath,'M13.3 10.6 C14.5 10.1 15 9.4 15 8.5 C15 7.1 13.7 6 12 6 C10.3 6 9 7.1 9 8.5 C9 10.4 10.3 11.2 12 12 C13.7 12.8 15 13.6 15 15.5 C15 16.9 13.7 18 12 18 C10.3 18 9 16.9 9 15.5 C9 14.6 9.5 13.9 10.7 13.4');
   assert.equal(actionLayout.chainSymbolStroke,'1.7','Keep the original icon frame stroke weight.');
-  assert.equal(actionLayout.chainSymbolPathStroke,'2','Use a distinct but balanced inner loop stroke.');
+  assert.equal(actionLayout.chainSymbolPathStroke,null,'Use the SVG default stroke width for the supplied inner loop.');
   assert.equal(actionLayout.chainSymbolHasFrame,true,'Keep the original rounded-rectangle icon frame.');
   assert.equal(actionLayout.chainSymbolFrame,'5,3,14,18','Preserve the original icon frame dimensions.');
   const placeholderLayout=await page.locator('#links').evaluate(el=>({
