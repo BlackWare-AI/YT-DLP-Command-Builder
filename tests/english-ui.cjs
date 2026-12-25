@@ -134,7 +134,7 @@ async function reloadWithState(page,state,key) {
   await page.locator('#copy').click();
   await page.waitForFunction(()=>{const state=JSON.parse(localStorage.getItem('builder.state'));return state.commandChain.length===1&&state.links==='';});
   const englishChainSummary=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain[0].summary);
-  assert.match(englishChainSummary,/SClip · 00:00–00:01/);
+  assert.match(englishChainSummary,/Clip Only · 00:00–00:01/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'KEEP-EN-CLIPBOARD');
   await page.click('#settingsBtn');
   await page.click('#copyActionTrigger');
