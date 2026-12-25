@@ -625,7 +625,7 @@ await page.click('#checkUpdate');
   await page.locator('#settingsBtn').click();
   assert.match(await page.textContent('#output'),/--audio-format best[\s\S]*--embed-thumbnail/);
   await page.click('#copy');await page.waitForFunction(()=>document.getElementById('links').value==='');await fillLinkField(page,'https://instagram.com/reel/abc');await page.click('#modes [data-value=video]');assert.match(await page.textContent('#output'),/-f "bv"/);
-  await page.click('#modes [data-value=still]');assert.match(await page.textContent('#output'),/\*0-1/);
+  await page.click('#modes [data-value=still]');assert.match(await page.textContent('#output'),/\*0-0\.5/);
   await page.click('#historyBtn');assert.equal(await page.locator('.history-item').count(),2);
   const downloadPromise=page.waitForEvent('download');await page.click('#export');const download=await downloadPromise;
   const exported=fs.readFileSync(await download.path(),'utf8');assert.ok(exported.includes(command));assert.ok(exported.includes(compactNote));assert.match(exported,/NOT GÜNLÜĞÜ/);assert.match(exported,/LİNK NOTLARI/);
