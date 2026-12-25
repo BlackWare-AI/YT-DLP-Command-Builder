@@ -198,6 +198,8 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).lineHeight),'20px');
   assert.equal(await page.locator('.chain-record-wrap + .chain-record-wrap').first().evaluate(el=>getComputedStyle(el).marginTop),'20px');
   assert.ok((await page.locator('.chain-record').first().textContent()).includes('stories/ecekoksal/...'));
+  assert.ok((await page.locator('.chain-record').first().textContent()).includes('Tam Video'));
+  assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('Yalnızca Ses'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/123/);
   assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('reel/CHAINTWO/...'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/instagram\.com/);
@@ -222,8 +224,8 @@ const root=path.resolve(__dirname,'..');
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
   const now=Date.now();
   state.commandChain=[
-   {id:'expired',createdAt:now-3600001,command:'echo expired',summary:'yt-dlp · Audio'},
-   {id:'fresh',createdAt:now-1000,command:'echo fresh',summary:'yt-dlp · Audio'}
+   {id:'expired',createdAt:now-3600001,command:'echo expired',summary:'Normal · Yalnızca Ses'},
+   {id:'fresh',createdAt:now-1000,command:'echo fresh',summary:'Normal · Yalnızca Ses'}
   ];
   await page.evaluate(value=>{
    localStorage.setItem('builder.state',JSON.stringify(value));
@@ -264,11 +266,11 @@ const root=path.resolve(__dirname,'..');
   const backup=JSON.parse(fs.readFileSync(await backupDownload.path(),'utf8'));
   assert.equal(backup.state.settings.copyAction,'chain');
   assert.equal(backup.state.commandChain.length,3);
-  assert.match(backup.state.commandChain[2].summary,/SClip · 00:00–00:01/);
+  assert.match(backup.state.commandChain[2].summary,/Kısa Kesit · 00:00–00:01/);
   await page.locator('#historyBtn').click();
   await page.locator('#chainBtn').click();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
-  assert.match(await page.locator('.chain-record').last().textContent(),/SClip · 00:00–00:01/);
+  assert.match(await page.locator('.chain-record').last().textContent(),/Kısa Kesit · 00:00–00:01/);
   // Verify a JSON backup restores chain records and the selected Copy behavior.
   await page.locator('#chainClear').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===0);
