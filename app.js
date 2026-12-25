@@ -327,7 +327,7 @@ function formatChainTime(value) {
 }
 function commandChainSummary(result) {
   const settings=result.settings||{},mode=settings.mode;
-  const motor=settings.engine==='normal' ? 'yt-dlp' : 'yt-dlp-story-test';
+  const motor=settings.engine==='normal' ? 'Normal' : 'Deneysel';
   const modes={av:'S+V',video:'Video',audio:'Audio',still:'SClip',frame:'Capture',frame_sclip:'S+C'};
   let range='';
   if(Array.isArray(result.cuts)&&result.cuts.length) {
