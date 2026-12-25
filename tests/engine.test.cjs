@@ -30,9 +30,10 @@ test('Normal uses Termux PATH Nightly; Experimental uses the isolated 0xvid exec
  assert.doesNotMatch(normal+experimental,/yt-dlp-story-test/);
  for(const mode of ['av','video','audio','still','frame','frame_sclip']) for(const engine of ['normal','experimental']) {
   const command=B.build(input({mode,engine})).command;
+  const flat=flatten(command);
   const expected=engine==='normal' ? 'yt-dlp' : B.shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp');
   if(['frame','frame_sclip'].includes(mode)) assert.ok(command.includes('YTDLP=('+expected+')'));
-  else assert.ok(command.startsWith(expected+' --ignore-config'));
+  else assert.ok(flat.startsWith(expected+' --ignore-config'));
   assert.doesNotMatch(command,/yt-dlp-story-test/);
   execFileSync('bash',['-n'],{input:command});
  }
