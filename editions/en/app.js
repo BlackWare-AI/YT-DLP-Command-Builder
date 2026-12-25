@@ -16,8 +16,6 @@ const english={
   "En iyi kaynak sesi": "Best source audio",
   "Tam Video": "Full Video",
   "Kesit ve Kare": "Clip and Frame",
-  "Deneysel": "Experimental",
-  "Normal": "Normal",
   "Kısa Kesit": "Short Clip",
   "İlk saniye · sessiz": "First second · silent",
   "Yalnızca Kare": "Single Frame",
