@@ -171,7 +171,7 @@ def main():
             # and removes its temporary working directory even with an invalid TMPDIR.
             frame_home=folder/'frame-home';frame_home.mkdir()
             (frame_home/'cookies.txt').write_text('# Netscape HTTP Cookie File\n127.0.0.1\tFALSE\t/\tFALSE\t1893456000\tsessionid\tframe-fixture\n')
-            frame_bin=frame_home/'yt-dlp-story-test'/'bin';frame_bin.mkdir(parents=True)
+            frame_bin=frame_home/'yt-dlp-0xvid'/'bin';frame_bin.mkdir(parents=True)
             frame_bin.joinpath('yt-dlp').write_text(wrapper.read_text())
             frame_bin.joinpath('yt-dlp').chmod(0o755)
             frame_data=dict(links='https://www.instagram.com/stories/frame.fixture/501',cuts=[],selection={},settings=dict(engine='experimental',mode='frame',folder=str(output),cookies='$HOME/cookies.txt',requests='0',min='0',max='0'))

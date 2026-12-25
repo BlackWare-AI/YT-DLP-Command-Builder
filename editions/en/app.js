@@ -101,7 +101,8 @@ const english={
   "En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.": "Best video + best audio. yt-dlp chooses a compatible container.",
   "En iyi sessiz video akışı. Ses eklenmez.": "Best silent video stream. No audio is added.",
   "En iyi ses akışı, kaynak biçimi korunarak çıkarılır.": "The best audio stream is extracted in its source format.",
-  "En iyi sessiz video akışından ilk 1 saniye.": "The first second of the best silent video stream.",
+  "En iyi sessiz video akışından seçilen süre.": "A silent clip of the selected duration from the best video stream.",
+  "Seçilen zamanda tek JPG kare; geçici video silinir.": "One JPG frame at the selected time; the temporary video is deleted.",
   "İlk saniyeden tek JPG; geçici video silinir.": "One JPG from the first second; the temporary video is deleted.",
   "İlk saniyenin sonunda tek JPG kare; geçici video silinir.": "One JPG frame at the end of the first second; the temporary video is deleted.",
   "Saniye gir; sondan saymak için -3 / inf kullan. Tüm linkler ve kesitler tek komutta, çıktılar ayrı dosyalarda. Yeniden kodlama zorlanmaz; başlangıç anahtar kareye kayabilir.": "Enter seconds; use -3 / inf to count from the end. All links and segments use one command with separate output files. Re-encoding is not forced; the start may shift to a keyframe.",
@@ -325,7 +326,16 @@ function renderButtons() {
     button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   }
   $('modeHint').dataset.mode=state.settings.mode;
-  $('modeHint').textContent={av:t('En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.'),video:t('En iyi sessiz video akışı. Ses eklenmez.'),audio:t('En iyi ses akışı, kaynak biçimi korunarak çıkarılır.'),still:t('En iyi sessiz video akışından ilk 1 saniye.'),frame:t('İlk saniyenin sonunda tek JPG kare; geçici video silinir.'),frame_sclip:t('Kısa kesit ve kare birlikte kaydedilir.')}[state.settings.mode];
+  const mode=state.settings.mode;
+  $('frameTimeTitle').textContent=mode==='still' ? 'Clip duration' : t('Kare zamanı');
+  $('frameTimeTag').textContent=mode==='still' ? 'Silent video · SClip' : 'JPG · original resolution';
+  const legacyCustom=state.settings.frameTime==='custom';
+  $('frameCustomNote').hidden=!legacyCustom;
+  const savedCustomTime=String(state.settings.frameCustomTime || '—');
+  $('frameCustomNote').textContent=legacyCustom
+    ? 'Previously saved custom time is preserved: '+savedCustomTime+' seconds. Select 0.5 or 1.0 seconds to switch.'
+    : '';
+  $('modeHint').textContent={av:t('En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.'),video:t('En iyi sessiz video akışı. Ses eklenmez.'),audio:t('En iyi ses akışı, kaynak biçimi korunarak çıkarılır.'),still:t('En iyi sessiz video akışından seçilen süre.'),frame:t('Seçilen zamanda tek JPG kare; geçici video silinir.'),frame_sclip:t('Kısa kesit ve kare birlikte kaydedilir.')}[mode];
 }
 function renderCuts() {
   $('cuts').textContent='';
@@ -379,7 +389,7 @@ function renderSelection(urls) {
   if(key===renderedSelectionKey)return;
   renderedSelectionKey=key;
   $('cutSection').hidden = !urls.length || !['av','video'].includes(state.settings.mode);
-  $('frameSection').hidden = !urls.length || !['frame','frame_sclip'].includes(state.settings.mode);
+  $('frameSection').hidden = !urls.length || !['still','frame','frame_sclip'].includes(state.settings.mode);
   const kinds=urls.map(Builder.collectionKind).filter(Boolean);
   $('itemSection').hidden=!kinds.length;
   const active=kinds.length && Object.keys(state.selection).some(k=>String(state.selection[k]).trim());
@@ -438,9 +448,11 @@ function commandChainSummary(result) {
   if(Array.isArray(result.cuts)&&result.cuts.length) {
     range=result.cuts.map(c=>formatChainTime(c.start)+'–'+formatChainTime(c.end)).join(', ');
   } else if(mode==='still') {
-    range=formatChainTime('0')+'–'+formatChainTime('1');
+    const time=settings.frameTime==='custom' ? settings.frameCustomTime : (settings.frameTime || '0.5');
+    range=formatChainTime('0')+'–'+formatChainTime(time);
   } else if(mode==='frame'||mode==='frame_sclip') {
-    range=formatChainTime('1.0');
+    const time=settings.frameTime==='custom' ? settings.frameCustomTime : (settings.frameTime || '0.5');
+    range=formatChainTime(time);
   }
   const urls=(result.urls||[]).map(value=>{
     try {
@@ -759,9 +771,6 @@ $('copy').onclick=async()=>{
     if(state.links===snapshot.links) state.links='';
     if(JSON.stringify(state.cuts)===JSON.stringify(snapshot.cuts)) state.cuts=[];
     if(JSON.stringify(state.selection)===JSON.stringify(snapshot.selection)) state.selection={only:'',after:'',before:''};
-    if(['frame','frame_sclip'].includes(snapshot.settings.mode) && state.settings.mode===snapshot.settings.mode &&
-      state.settings.frameTime===snapshot.settings.frameTime)
-      state.settings={...state.settings,frameTime:'1.0'};
     try { persist(); }
     catch(e) {
       state.history=oldHistory; state.links=oldLinks; state.cuts=oldCuts; state.selection=oldSelection;

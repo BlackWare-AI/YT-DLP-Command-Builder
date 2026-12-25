@@ -7,7 +7,7 @@
   const defaults = Object.freeze({engine:'experimental', mode:'av',
     folder:'$HOME/storage/shared/Download/Apps/YT-DLPTemp',
     cookies:'$HOME/storage/shared/Download/Apps/YT-DLPTemp/cookies.txt',
-    frameTime:'1.0',
+    frameTime:'0.5', frameCustomTime:'',
     requests:'2', min:'6', max:'16', thumb:true, overwrite:true, copyAction:'clipboard'});
   function normalizeSettings(settings, schema) {
     const result = {...defaults, ...settings};
@@ -15,8 +15,7 @@
     if (schema === 2 && result.mode === 'frame') result.mode = 'frame_sclip';
     delete result.audioFormat;
     delete result.frameOutput;
-    result.frameTime='1.0';
-    delete result.frameCustomTime;
+    if (!['0.5','1.0','custom'].includes(result.frameTime)) result.frameTime='0.5';
     return result;
   }
   // Escape every expansion-sensitive character inside a double-quoted argument.
@@ -377,8 +376,12 @@
     // One counter increment per downloaded section/item, without IDs or mode suffixes.
     return '%(channel,uploader,creator|unknown)s-%(upload_date,timestamp>%Y%m%d|undated)s-%(timestamp>%H%M|0000)s-%(autonumber)02d.%(ext)s';
   }
-  function frameTimestamp() {
-    return '1.0';
+  function frameTimestamp(settings) {
+    const selected=String(settings.frameTime || '0.5');
+    const raw=selected==='custom' ? String(settings.frameCustomTime || '').trim() : selected;
+    if(!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(raw) || !Number.isFinite(Number(raw)) || Number(raw)>1)
+      throw Error('Frame zamanı 0 ile 1 saniye arasında olmalı.');
+    return String(Number(raw));
   }
   function buildFrameSclipCommand(settings, urls, items, min, max, req, cookies, language, keepClip) {
     const message=(tr,en)=>language==='en' ? en : tr;
@@ -717,7 +720,7 @@
     const folder = ['frame','frame_sclip'].includes(s.mode) ? null : shellPath(s.folder.trim().replace(/\/+$/, '') + '/' + outputSubdir);
     const cookies = s.cookies.trim() ? shellPath(s.cookies) : null;
     const cuts = ['av','video'].includes(s.mode) ? (input.cuts || []).map(validateCut) :
-      s.mode === 'still' ? [{start:'0',end:'1'}] : [];
+      s.mode === 'still' ? [{start:'0',end:frameTimestamp(s)}] : [];
     if(['frame','frame_sclip'].includes(s.mode)) return {command:buildFrameCommand(s,urls,items,min,max,req,cookies,input.language,s.mode==='frame_sclip'),urls,settings:s,cuts:[],selection:input.selection||{},commandCount:1};
     const args = [engineExecutable(s.engine), '--ignore-config', '--no-playlist'];
     if (items) args.push('--playlist-items ' + quote(items));

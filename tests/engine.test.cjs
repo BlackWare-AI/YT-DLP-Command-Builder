@@ -107,18 +107,20 @@ test('Clip and Frame produces a matching SClip and nearest JPG at 1/24/30/60 FPS
  assert.match(command,/^bash -c '/);assert.match(command,/--no-overwrites -f "bv" --download-sections "\*0-1"/);
  assert.match(command,/-q:v 1 -pix_fmt yuvj444p/);assert.match(command,/trap cleanup EXIT/);
  assert.doesNotMatch(command,/FRAME_TIME|\bawk\b|show_entries frame|force-keyframes|compression_level|\.png/);assert.match(command,/read -r -d/);
- assert.equal(B.defaults.frameTime,'1.0');assert.match(command,/prev_selected_t/);
- let count=0;
- for(const [kind,target] of [['one',1],['fps24',1],['fps30',1],['fps60',1],['short',1],['vfr',1]]) {
-  const settings={frameTime:'1.0'};
-  const result=f.run(undefined,settings,{FRAME_KIND:kind});assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 0 \| Başarısız: 0/);
-  const file=path.join(f.output,`account-20261029-1530-${String(++count).padStart(2,'0')}.jpg`);
-  assert.deepEqual(fs.readFileSync(file),f.expected(f.sources[kind],target),kind+' nearest frame, source dimensions, one JPG encoding');
-  const clip=path.join(f.clipOutput,`account-20261029-1530-${String(count).padStart(2,'0')}.mkv`);
-  assert.deepEqual(fs.readFileSync(clip),fs.readFileSync(f.sources[kind]),kind+' same downloaded one-second clip is retained in SClip');fs.rmSync(clip);
-  const meta=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',file],{encoding:'utf8'})).streams[0];assert.equal(meta.pix_fmt,'yuvj444p');assert.deepEqual([meta.width,meta.height],[96,64]);f.clean();
- }
- assert.equal(fs.readFileSync(f.env.FRAME_ENCODINGS,'utf8').trim().split('\n').length,count,'one JPEG encode per successful item');
+ assert.equal(B.defaults.frameTime,'0.5');assert.match(command,/prev_selected_t/);
+  let count=0;
+  for(const [kind,target,settings] of [
+   ['one',.5,{}],['fps24',.5,{}],['fps30',.5,{}],['fps60',.5,{}],['short',.5,{}],['vfr',.5,{}],
+   ['fps30',1,{frameTime:'1.0'}],['fps30',.51,{frameTime:'custom',frameCustomTime:'0.51'}],['fps30',.52,{frameTime:'custom',frameCustomTime:'0.52'}],['short',.85,{frameTime:'custom',frameCustomTime:'0.85'}]
+  ]) {
+   const result=f.run(undefined,settings,{FRAME_KIND:kind});assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/Başarılı çift: 1 \\| Tekrarlanan: 0 \\| Başarısız: 0/);
+   const file=path.join(f.output,'account-20261029-1530-'+String(++count).padStart(2,'0')+'.jpg');
+   assert.deepEqual(fs.readFileSync(file),f.expected(f.sources[kind],target),kind+' nearest frame, source dimensions, one JPG encoding');
+   const clip=path.join(f.clipOutput,'account-20261029-1530-'+String(count).padStart(2,'0')+'.mkv');
+   assert.deepEqual(fs.readFileSync(clip),fs.readFileSync(f.sources[kind]),kind+' same downloaded one-second clip is retained in SClip');fs.rmSync(clip);
+   const meta=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',file],{encoding:'utf8'})).streams[0];assert.equal(meta.pix_fmt,'yuvj444p');assert.deepEqual([meta.width,meta.height],[96,64]);f.clean();
+  }
+  assert.equal(fs.readFileSync(f.env.FRAME_ENCODINGS,'utf8').trim().split('\n').length,count,'one JPEG encode per successful item');
 });
 test('Clip and Frame retains the original downloaded clip with VP9 ICC stream side data',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);
@@ -129,7 +131,7 @@ test('Clip and Frame retains the original downloaded clip with VP9 ICC stream si
  const result=f.run(undefined,{}, {FRAME_KIND:'icc'});
  assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 0 \| Başarısız: 0/);
  const jpg=path.join(f.output,'account-20261029-1530-01.jpg');
- assert.deepEqual(fs.readFileSync(jpg),f.expected(source,1.0));
+ assert.deepEqual(fs.readFileSync(jpg),f.expected(source,.5));
  assert.deepEqual(fs.readFileSync(path.join(f.clipOutput,'account-20261029-1530-01.mkv')),fs.readFileSync(source));
  assert.equal(fs.readFileSync(f.env.FRAME_ENCODINGS,'utf8').trim().split('\n').length,1);f.clean();
 });
@@ -207,14 +209,28 @@ exec ${B.quote(realMv)} "$@"
  for(const file of fs.readdirSync(f.clipOutput))fs.rmSync(path.join(f.clipOutput,file));const publish=f.run();assert.equal(publish.status,1);assert.match(publish.stderr,/JPG veya SClip hedef klasöre aktarılamadı/);
  assert.deepEqual(fs.readdirSync(f.output).sort(),before);assert.deepEqual(fs.readdirSync(f.clipOutput).sort(),beforeClips);f.clean();
 });
-test('Frame time is fixed at 1.0 seconds and preserves Story selection',()=>{
- const old=B.normalizeSettings({mode:'frame',frameTime:'0.5',frameCustomTime:'0.75',frameOutput:'A'},2);assert.equal(old.frameTime,'1.0');assert.equal(old.frameCustomTime,undefined);assert.equal(old.frameOutput,undefined);
- const build=(frameTime)=>B.build({links:story(1),settings:{mode:'frame',engine:'normal',frameTime}}).command;
- assert.ok(build('1.0').includes('abs(t-1.0)'));assert.ok(build('0.5').includes('abs(t-1.0)'));assert.ok(build('custom').includes('abs(t-1.0)'));
+test('Frame presets default to 0.5 seconds and preserve older saved custom values',()=>{
+ const legacy=B.normalizeSettings({mode:'frame',frameTime:'custom',frameCustomTime:'0.75',frameOutput:'A'},3);
+ assert.equal(legacy.frameTime,'custom');assert.equal(legacy.frameCustomTime,'0.75');assert.equal(legacy.frameOutput,undefined);
+ const preset=B.normalizeSettings({mode:'frame',frameTime:'0.5',frameCustomTime:'0.75'},3);
+ assert.equal(preset.frameTime,'0.5');assert.equal(preset.frameCustomTime,'0.75');
+ assert.equal(B.normalizeSettings({mode:'frame',frameTime:'1.0'},3).frameTime,'1.0');
+ const build=(frameTime,frameCustomTime='')=>B.build({links:story(1),settings:{mode:'frame',engine:'normal',frameTime,frameCustomTime}}).command;
+ assert.ok(build(undefined).includes('abs(t-0.5)'));
+ assert.ok(build('0.5').includes('abs(t-0.5)'));
+ assert.ok(build('1.0').includes('abs(t-1)'));
+ assert.ok(build('custom','0.75').includes('abs(t-0.75)'));
+ for (const value of ['0','0.035','0.5','1']) execFileSync('bash',['-n'],{input:build('custom',value)});
+ for (const invalid of ['-1','1.01','abc','Infinity','']) assert.throws(()=>build('custom',invalid));
+ const clip=(frameTime,frameCustomTime='')=>B.build({links:story(1),settings:{mode:'still',engine:'normal',frameTime,frameCustomTime}}).command;
+ assert.match(clip(undefined),/--download-sections "\\*0-0.5"/);
+ assert.match(clip('1.0'),/--download-sections "\\*0-1"/);
+ assert.match(clip('custom','0.75'),/--download-sections "\\*0-0.75"/);
  const collection=B.build({links:'https://instagram.com/stories/story.account',settings:{mode:'frame'},selection:{only:'2'}}).command;
  assert.ok(collection.includes('SELECT=(--playlist-items "2")'));assert.ok(collection.includes('YTDLP=("$HOME/yt-dlp-0xvid/bin/yt-dlp")'));
  execFileSync('bash',['-n'],{input:build('1.0')});
 });
+
 test('three sections are options of one process and use numbered filenames',()=>{
  const r=B.build(input({},[{start:'27',end:'45'},{start:'52',end:'Son'},{start:'75',end:'90'}]));
  assert.equal(r.commandCount,1);assert.equal((r.command.match(/--download-sections/g)||[]).length,3);assert.match(r.command,/%\(autonumber\)02d/);assert.doesNotMatch(r.command,/%\(id\)|-cut|%\(section_start\)/);
@@ -584,7 +600,7 @@ test('Clip and Frame rotation metadata preserves JPG dimensions and clip output'
   const result=f.run(undefined,{engine:index%2?'normal':'experimental'},{FRAME_KIND:kind});assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/Başarılı çift: 1/);
   const jpg=path.join(f.output,'account-20261029-1530-01.jpg');
   const meta=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',jpg],{encoding:'utf8'})).streams[0];
-  assert.deepEqual([meta.width,meta.height],angle===180?[96,64]:[64,96]);assert.equal(meta.pix_fmt,'yuvj444p');assert.deepEqual(fs.readFileSync(jpg),f.expected(source,1.0));f.clean();
+  assert.deepEqual([meta.width,meta.height],angle===180?[96,64]:[64,96]);assert.equal(meta.pix_fmt,'yuvj444p');assert.deepEqual(fs.readFileSync(jpg),f.expected(source,.5));f.clean();
  }
  assert.equal(fs.readFileSync(f.env.FRAME_ENCODINGS,'utf8').trim().split('\n').length,4);
 });

@@ -242,7 +242,7 @@ async function reloadWithState(page,state,key) {
     }
     await page.fill('#links','reel/TimeGate');
     assert.equal(await page.locator('#cutSection').isVisible(),['av','video'].includes(mode));
-    assert.equal(await page.locator('#frameSection').isVisible(),['frame','frame_sclip'].includes(mode));
+    assert.equal(await page.locator('#frameSection').isVisible(),['still','frame','frame_sclip'].includes(mode));
     await page.locator('#linkList button').click();
     assert.equal(await page.locator('#cutSection').isVisible(),false);
     assert.equal(await page.locator('#frameSection').isVisible(),false);
@@ -254,12 +254,36 @@ async function reloadWithState(page,state,key) {
   await page.fill('#links','reel/TimeGate');assert.equal(await page.locator('#cutSection').isVisible(),true);
   assert.match(await page.textContent('#output'),/--download-sections "\*0-3"/);
   await page.click('#fullVideo');await page.click('#modes [data-value=frame]');
-  assert.equal(await page.locator('#frameTimes button').count(),1);
+  assert.equal(await page.locator('#frameTimes button').count(),2);
+  assert.equal(await page.locator('#frameTimes [data-frame-time="0.5"]').textContent(),'0.5 seconds');
   assert.equal(await page.locator('#frameTimes [data-frame-time="1.0"]').textContent(),'1.0 seconds');
-  assert.equal(await page.locator('#frameCustomTime').count(),0);
-  assert.equal(await page.locator('#frameDescription').count(),0);
-  assert.match(await page.textContent('#output'),/abs\(t-1\.0\)/);
-  await page.fill('#links','');await page.click('#modes [data-value=av]');
+  assert.equal(await page.getAttribute('#frameTimes [data-frame-time="0.5"]','aria-pressed'),'true');
+  assert.match(await page.textContent('#output'),/abs\\(t-0\\.5\\)/);
+  await page.click('#frameTimes [data-frame-time="1.0"]');
+  assert.equal(await page.getAttribute('#frameTimes [data-frame-time="1.0"]','aria-pressed'),'true');
+  assert.match(await page.textContent('#output'),/abs\\(t-1\\)/);
+  await page.click('#modes [data-value=still]');
+  assert.equal(await page.locator('#frameSection').isVisible(),true);
+  assert.match(await page.textContent('#output'),/--download-sections "\\*0-1"/);
+  await page.click('#frameTimes [data-frame-time="0.5"]');
+  assert.equal(await page.getAttribute('#frameTimes [data-frame-time="0.5"]','aria-pressed'),'true');
+  assert.match(await page.textContent('#output'),/--download-sections "\\*0-0.5"/);
+  await page.evaluate(()=>{
+    const state=JSON.parse(localStorage.getItem('builder.state'));
+    state.settings.frameTime='custom';state.settings.frameCustomTime='0.75';
+    const raw=JSON.stringify(state);localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
+  });
+  await page.reload();
+  await page.fill('#links','reel/legacy-custom-en');
+  await page.click('#modes [data-value=frame]');
+  assert.equal(await page.locator('#frameCustomNote').textContent(),'Previously saved custom time is preserved: 0.75 seconds. Select 0.5 or 1.0 seconds to switch.');
+  assert.match(await page.textContent('#output'),/abs\\(t-0\\.75\\)/);
+  await page.click('#frameTimes [data-frame-time="0.5"]');
+  await page.waitForFunction(()=>{
+    const settings=JSON.parse(localStorage.getItem('builder.state')).settings;
+    return settings.frameTime==='0.5'&&settings.frameCustomTime==='0.75';
+  });
+await page.fill('#links','');await page.click('#modes [data-value=av]');
   assert.equal(await page.textContent('#checkUpdate'),'');assert.equal(await page.locator('#checkUpdate svg').count(),1);
   assert.equal(await page.locator('#checkUpdate').evaluate(el=>getComputedStyle(el).color),'rgb(187, 187, 187)');
   assert.equal(await page.locator('#copy').innerText(),'Copy');
@@ -268,7 +292,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.equal(await page.locator('#modes button[data-value]').count(),6);
   assert.deepEqual(await page.locator('#engines button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Normal','Experimental']);
   assert.deepEqual(await page.locator('#modes button[data-value] strong').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Full Video','Video Only','Audio Only','Clip Only','Single Frame','Clip and Frame']);
-  assert.deepEqual(await page.locator('#modes button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['In one file','Video only','Best source audio','First second · silent','One JPG frame','Short clip and frame']);
+  assert.deepEqual(await page.locator('#modes button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['In one file','Video only','Best source audio','Selected duration · silent','One JPG frame','Short clip and frame']);
   assert.equal(await page.locator('#modes [data-value=frame_sclip] strong').textContent(),'Clip and Frame');
   assert.doesNotMatch(await page.locator('body').innerText(),/Standard|Frame Only|Frame \+ SClip|Video \+ Audio|S\+V|S\+C|Silent Video|Short Clip/);
   assert.equal(await page.locator('#modes [data-value=frame_sclip] small').textContent(),'Short clip and frame');
@@ -296,12 +320,13 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
    await page.click('#modes [data-value='+mode+']');
    const hint=await page.textContent('#modeHint');
    assert.doesNotMatch(hint,/[çğıöşüÇĞİÖŞÜ]/);
-   if(mode==='frame') assert.equal(hint,'One JPG frame at the end of the first second; the temporary video is deleted.');
+   if(mode==='frame') assert.equal(hint,'One JPG frame at the selected time; the temporary video is deleted.');
   }
   assert.match(await page.textContent('#output'),/Successful pairs:/);
   assert.doesNotMatch(await page.textContent('#output'),/Başarılı|başarısız|bulunamadı|çözünürlüğü/);
-  assert.equal(await page.locator('#frameTimes button').count(),1);
-  assert.equal(await page.locator('#frameTimes [data-frame-time="1.0"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#frameTimes button').count(),2);
+  assert.equal(await page.locator('#frameTimes [data-frame-time="0.5"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#frameTimes [data-frame-time="1.0"]').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#frameCustomTime').count(),0);
   assert.equal(await page.locator('#frameDescription').count(),0);
   await page.click('#copy');
