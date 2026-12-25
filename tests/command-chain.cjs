@@ -288,6 +288,7 @@ const root=path.resolve(__dirname,'..');
   // English command-chain summaries must use full translated labels without shorthand symbols.
   await page.evaluate(()=>{document.documentElement.lang='en';});
   await setCopyAction('chain');
+  await page.locator('#engines button[data-value="normal"]').click();
   await page.locator('#modes button[data-value="av"]').click();
   await page.locator('#links').fill('https://www.instagram.com/reel/ENGLISHCHAIN/'); 
   await page.locator('#copy').click();
