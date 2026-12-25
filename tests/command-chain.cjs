@@ -285,6 +285,20 @@ const root=path.resolve(__dirname,'..');
   });
   await page.locator('#settingsBtn').click();
   assert.equal(await page.locator('#copyAction').inputValue(),'chain');
+  // English command-chain summaries must use full translated labels without shorthand symbols.
+  await page.evaluate(()=>{document.documentElement.lang='en';});
+  await setCopyAction('chain');
+  await page.locator('#modes button[data-value="av"]').click();
+  await page.locator('#links').fill('https://www.instagram.com/reel/ENGLISHCHAIN/'); 
+  await page.locator('#copy').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')).commandChain.length===4);
+  await page.locator('#chainBtn').click();
+  await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
+  const englishSummary=await page.locator('.chain-record').last().textContent();
+  assert.match(englishSummary,/Normal · Full Video/);
+  assert.doesNotMatch(englishSummary,/S\+V|S\+C|Deneysel|Tam Video/);
+  await page.locator('#chainClose').click();
+  await page.evaluate(()=>{document.documentElement.lang='tr';});
   console.log('Command Chain browser tests passed.');
  } finally {
   await browser.close();
