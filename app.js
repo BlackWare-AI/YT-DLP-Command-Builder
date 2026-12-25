@@ -198,7 +198,11 @@ function renderButtons() {
     button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   }
   $('modeHint').dataset.mode=state.settings.mode;
-  $('modeHint').textContent={av:'En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.',video:'En iyi sessiz video akışı. Ses eklenmez.',audio:'En iyi ses akışı, kaynak biçimi korunarak çıkarılır.',still:'En iyi sessiz video akışından ilk 1 saniye.',frame:'İlk saniyenin sonunda tek JPG kare; geçici video silinir.',frame_sclip:'Kısa kesit ve kare birlikte kaydedilir.'}[state.settings.mode];
+  const english=document.documentElement.lang==='en';
+  const hints=english
+    ? {av:'Best video + best audio. yt-dlp selects a compatible container.',video:'Best silent video stream. No audio is added.',audio:'Best audio stream, preserving the source format.',still:'First 1 second of the best silent video stream.',frame:'One JPG frame at the end of the first second; temporary video is deleted.',frame_sclip:'Short clip and frame are saved together.'}
+    : {av:'En iyi görüntü + en iyi ses. Uyumlu kapsayıcıyı yt-dlp seçer.',video:'En iyi sessiz video akışı. Ses eklenmez.',audio:'En iyi ses akışı, kaynak biçimi korunarak çıkarılır.',still:'En iyi sessiz video akışından ilk 1 saniye.',frame:'İlk saniyenin sonunda tek JPG kare; geçici video silinir.',frame_sclip:'Kısa kesit ve kare birlikte kaydedilir.'};
+  $('modeHint').textContent=hints[state.settings.mode];
 }
 function renderCuts() {
   $('cuts').textContent='';
