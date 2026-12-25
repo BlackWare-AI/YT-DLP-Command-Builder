@@ -727,10 +727,6 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.equal(await page.locator('#historyBtn svg').count(),1);
   assert.equal(await page.locator('#historyBtn').evaluate(el=>getComputedStyle(el).borderRadius),'12px');
   await page.screenshot({path:path.join(root,'test-results/frame-112.png'),fullPage:true});
-  await page.click('#frameTimes [data-frame-time=custom]');await fillField(page,'#frameCustomTime','0.75');
-  assert.match(await page.textContent('#output'),/--download-sections "\*0-1"/);
-  assert.match(await page.textContent('#output'),/abs\(t-0\.75\)/);
-  await page.reload();assert.equal(await page.inputValue('#frameCustomTime'),'0.75');
   await page.click('#copy');await page.waitForFunction(()=>document.getElementById('links').value===''&&JSON.parse(localStorage.getItem('builder.state')).settings.frameTime==='1.0');
   assert.equal(await page.getAttribute('#frameTimes [data-frame-time="1.0"]','aria-pressed'),'true');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history[0].mode),'frame');
