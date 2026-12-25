@@ -192,7 +192,7 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   assert.match(await page.textContent('#output'),/abs\(t-1\)/);
   await page.click('#modes [data-value=still]');
    assert.equal(await page.locator('#frameSection').isVisible(),false);
-   assert.match(await page.textContent('#output'),/--download-sections "\\*0-1"/);
+   assert.match(await page.textContent('#output'),/--download-sections "\*0-1"/);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).settings.frameTime),'1.0');
   assert.match(await page.textContent('#output'),/--download-sections "\*0-0\.5"/);
   await fillLinkField(page,'');await page.click('#modes [data-value=av]');
