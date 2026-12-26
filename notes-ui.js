@@ -6,11 +6,12 @@ window.NotesUI={attach(editor,options={}) {
   layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.appendChild(overlay);editor.parentNode.insertBefore(layer,editor.nextSibling);
   function clearOverlay(){while(overlay.firstChild)overlay.removeChild(overlay.firstChild);}
   let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='',measureMirror=null;
+  function clearMeasureMirror(){if(!measureMirror)return;while(measureMirror.firstChild)measureMirror.removeChild(measureMirror.firstChild);}
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
   function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;overlay.style.transform=top?'translateY(-'+top+'px)':'';}
   function measure(){
     frame=0;
-    if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;if(measureMirror)measureMirror.replaceChildren();return;}
+    if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;clearMeasureMirror();return;}
     const value=editor.value,hasRoute=routeCandidate.test(value);
     const groups=hasRoute?Builder.noteSeparatorGroups(value):[];
     const style=getComputedStyle(editor);
@@ -35,7 +36,7 @@ window.NotesUI={attach(editor,options={}) {
       textIndent:style.textIndent,textAlign:style.textAlign,direction:style.direction,
       fontKerning:style.fontKerning,fontFeatureSettings:style.fontFeatureSettings,
       fontVariant:style.fontVariant,fontStretch:style.fontStretch,textRendering:style.textRendering});
-    mirror.replaceChildren();
+    clearMeasureMirror();
     const operations=[];let tagCursor=0,groupCursor=0;
     // Both source lists are already ordered by offset; merge them in linear time.
     while(tagCursor<tags.length||groupCursor<groups.length) {

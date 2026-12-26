@@ -1026,7 +1026,9 @@ $('notes').addEventListener('pointerup',e=>{
   }
   Object.assign(notePointerMirror.style,{width:editor.clientWidth+'px',font:style.font,
     letterSpacing:style.letterSpacing,padding:style.padding});
-  notePointerMirror.replaceChildren(document.createTextNode(editor.value),notePointerMirrorEnd);
+  while(notePointerMirror.firstChild) notePointerMirror.removeChild(notePointerMirror.firstChild);
+  notePointerMirror.appendChild(document.createTextNode(editor.value));
+  notePointerMirror.appendChild(notePointerMirrorEnd);
   const padding=parseFloat(style.paddingTop);
   const lastLine=Math.floor((notePointerMirrorEnd.getBoundingClientRect().top-notePointerMirror.getBoundingClientRect().top-padding)/lineHeight);
   const targetLine=Math.floor((e.clientY-editor.getBoundingClientRect().top-parseFloat(style.borderTopWidth)+editor.scrollTop-padding)/lineHeight);
