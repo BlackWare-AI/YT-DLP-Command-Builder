@@ -324,6 +324,85 @@
     flush();
     return groups;
   }
+  // Shared one-entry analysis cache: the overlay and debounced link counter consume the same result.
+  let notesAnalysisSource=null,notesAnalysisResult=null;
+  function analyzeNotes(text) {
+    const source=String(text);
+    if(source===notesAnalysisSource && notesAnalysisResult) return notesAnalysisResult;
+    const lines=source.split(/\r?\n/),separatorGroups=[],visualTags=[],taggedLinkGroups=[];
+    const route=String.raw`(?:(?:https?:\\/\\/)?(?:www\\.)?instagram\\.com\\/)?(?:stories\\/[a-z0-9._]+(?:\\/[a-z0-9_-]+)?|(?:reel|p|tv)\\/[a-z0-9_-]+|(?:www\\.)?instagram\\.com\\/[a-z0-9._]+)\\/?(?:[?#][^\\s)]*)?`;
+    const visualPattern=new RegExp(String.raw`(^|[\\s(])(${route})(\\)?)\\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\\s|[(:])`,'gi');
+    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
+    let active=null,copyCategory=null;
+    const flush=()=>{
+      if(active && active.urls.length && active.anchors.length)
+        taggedLinkGroups.push({tag:active.tag,urls:active.urls,anchors:active.anchors});
+      active=null;
+    };
+    for(const line of lines) {
+      const urls=parseNoteUrls(line,true);
+      let nextCategory=null;
+      if(urls.length) {
+        const path=new URL(urls[0]).pathname.toLowerCase();
+        if(path.startsWith('/stories/')) nextCategory='stories';
+        else if(/^\\/(?:reel|p|tv)\\//.test(path)) nextCategory='reels';
+      }
+      const nextTag=noteFormatTag(line),lineEnd=position+line.length;
+      const sectionBoundary=category==='reels' && nextCategory==='stories';
+      const tagBoundary=nextTag!==null && tag!==null && nextTag!==tag;
+      if(sectionBoundary || tagBoundary) {
+        if(blank!==null || tagBoundary) {
+          const group={offset:blank!==null ? blank : position,count};
+          if(blank!==null) group.blankRow=true;
+          if(sectionBoundary) group.wall=true;
+          else if(tagBoundary && blank===null) group.gap=true;
+          separatorGroups.push(group);
+        }
+        count=0;
+      }
+      if(nextTag!==null) tag=nextTag;
+      if(nextCategory!==null) category=nextCategory;
+      if(tag!==null) count+=urls.length;
+      blank=line.trim() ? null : position;
+      if(line.trim()) terminalBlank=null;
+      else if(terminalBlank===null) terminalBlank=position;
+
+      visualPattern.lastIndex=0;
+      const lineTags=[];
+      let match;
+      while((match=visualPattern.exec(line))) {
+        if(!parseNoteUrls(match[2],true).length) continue;
+        const start=position+match.index+match[0].lastIndexOf(match[4]);
+        const range={start,end:start+match[4].length,text:match[4]};
+        visualTags.push(range);lineTags.push(range);
+      }
+
+      const copySectionBoundary=copyCategory==='reels' && nextCategory==='stories';
+      const copyTagBoundary=nextTag!==null && active!==null && active.tag!==nextTag;
+      if(copySectionBoundary || copyTagBoundary) flush();
+      if(nextTag!==null) {
+        if(!active) active={tag:nextTag,urls:[],anchors:[],urlSet:new Set()};
+        for(const anchor of lineTags) active.anchors.push(anchor);
+      }
+      if(active) for(const url of urls) {
+        if(!active.urlSet.has(url)) {active.urlSet.add(url);active.urls.push(url);}
+      }
+      if(nextCategory!==null) copyCategory=nextCategory;
+      position=lineEnd+1;
+    }
+    if(tag!==null) {
+      const group={offset:terminalBlank!==null ? terminalBlank : source.length,count,afterEnd:terminalBlank===null};
+      if(terminalBlank!==null) group.blankRow=true;
+      separatorGroups.push(group);
+    }
+    flush();
+    // Match the established counter semantics for pasted/legacy note forms.
+    const cleaned=cleanManualNotes(source);
+    const linkCount=cleaned.split(/\r?\n/).reduce((total,line)=>total+parseNoteUrls(line,true).length,0);
+    notesAnalysisSource=source;
+    notesAnalysisResult={separatorGroups,visualTags,taggedLinkGroups,linkCount};
+    return notesAnalysisResult;
+  }
   function parseInstagramUrls(text, skipInvalid, normalizeBare) {
     const urls = [], seen = new Set();
     const source = expandInstagramUrls(normalizeBare ? normalizeBareUsernames(String(text)) : String(text));
@@ -738,5 +817,5 @@
     return {command:args.join(' \\\n  '), urls, settings:s,
       cuts:['av','video'].includes(s.mode) ? cuts : [], selection:input.selection || {}, commandCount:1};
   }
-  return {defaults, normalizeSettings, quote, shellPath, engineExecutable, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteFormatTag, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
+  return {defaults, normalizeSettings, quote, shellPath, engineExecutable, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteFormatTag, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, analyzeNotes, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
 });
