@@ -118,7 +118,7 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   const compactContext=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
   const compactPage=await compactContext.newPage();
   const compactFixture=JSON.parse(JSON.stringify(fixtureBaseState));
-  compactFixture.history=[{date:new Date().toISOString(),count:1,urls:['reel/history.snapshot'],mode:'av',engine:'normal',command:'legacy duplicated command',snapshot:{schema:3,settings:compactFixture.settings,links:'reel/history.snapshot',cuts:[],selection:{only:'',after:'',before:''}}}];
+  compactFixture.history=[{date:new Date().toISOString(),count:1,urls:['reel/HistorySnapshot123'],mode:'av',engine:'normal',command:'legacy duplicated command',snapshot:{schema:3,settings:compactFixture.settings,links:'reel/HistorySnapshot123',cuts:[],selection:{only:'',after:'',before:''}}}];
   await seedStateOnNextNavigation(compactPage,compactFixture,'fixture-history-compaction');
   await compactPage.goto(url);
   const compactedState=await readStoredState(compactPage);
@@ -128,7 +128,7 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   await compactPage.locator('.history-item summary').first().click();
   await compactPage.locator('.history-item').first().getByRole('button',{name:'Kopyala',exact:true}).click();
   const rebuiltHistoryCommand=await compactPage.evaluate(()=>navigator.clipboard.readText());
-  assert.match(rebuiltHistoryCommand,/reel\/history\.snapshot/);assert.match(rebuiltHistoryCommand,/--no-playlist/);
+  assert.match(rebuiltHistoryCommand,/reel\/HistorySnapshot123/);assert.match(rebuiltHistoryCommand,/--no-playlist/);
   await compactContext.close();
 
   const previewContext=await browser.newContext({viewport:{width:390,height:844}});

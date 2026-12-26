@@ -198,12 +198,12 @@ async function readStoredState(page) {
   assert.equal(await pagedPage.locator('#historyMore').count(),0);await pagedContext.close();
   const compactContext=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']}),compactPage=await compactContext.newPage();
   const compactState=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
-  compactState.history=[{date:new Date().toISOString(),count:1,urls:['reel/history.snapshot'],mode:'video',engine:'normal',command:'legacy duplicate',snapshot:{schema:2,settings:compactState.settings,links:'reel/history.snapshot',cuts:[],selection:{only:'',after:'',before:''}}}];
+  compactState.history=[{date:new Date().toISOString(),count:1,urls:['reel/HistorySnapshot123'],mode:'video',engine:'normal',command:'legacy duplicate',snapshot:{schema:2,settings:compactState.settings,links:'reel/HistorySnapshot123',cuts:[],selection:{only:'',after:'',before:''}}}];
   await seedStateOnNextNavigation(compactPage,compactState,'fixture-en-history-compaction');await compactPage.goto(url);
   const compacted=await readStoredState(compactPage);assert.equal(Object.prototype.hasOwnProperty.call(compacted.history[0],'command'),false);assert.ok(compacted.history[0].snapshot);
   await compactPage.click('#historyBtn');await compactPage.locator('.history-day > summary').first().click();await compactPage.locator('.history-item summary').first().click();
   await compactPage.locator('.history-item').first().getByRole('button',{name:'Copy',exact:true}).click();
-  assert.match(await compactPage.evaluate(()=>navigator.clipboard.readText()),/reel\/history\.snapshot/);await compactContext.close();
+  assert.match(await compactPage.evaluate(()=>navigator.clipboard.readText()),/reel\/HistorySnapshot123/);await compactContext.close();
   const historyFixture=JSON.parse(JSON.stringify(stateBeforeHistoryFixture));
   const record=date=>({date,urls:['https://instagram.com/reel/example'],mode:'video',engine:'normal',command:'example'});
   historyFixture.history=[record('2026-10-29T12:00:00'),record('2026-10-28T12:00:00'),record('2026-10-29T10:00:00')];
