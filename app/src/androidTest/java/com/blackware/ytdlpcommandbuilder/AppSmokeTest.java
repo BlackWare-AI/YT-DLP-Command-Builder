@@ -133,7 +133,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V7') && state.notesDailyHistory[0].notes.includes('reel/Archive S') && state.notesDailyHistory[0].notes.split('archive.user/1').length===2"));
             js("document.getElementById('notesBtn').click();true");
             await("document.getElementById('notesDialog').open && document.getElementById('notes').clientWidth>0");
-            js("document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));true");
+            js("document.getElementById('notes').value='reel/Archive S\\nstories/archive.user/1 V';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));true");
             assertEquals("Two parsed tagged note dividers", "true", js("Builder.noteSeparatorGroups(document.getElementById('notes').value).length===2"));
             js("notesView.refreshNow();true");
             await("document.querySelectorAll('.notes-group-divider').length===2");
