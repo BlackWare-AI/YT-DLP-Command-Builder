@@ -127,7 +127,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         launch();
         try {
             await("document.readyState==='complete' && typeof NotesUI==='object'");
-            js("state.notesDailyHistory=[];state.notes='';document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
+            js("state.notesDailyHistory=[];state.notes='';document.getElementById('notesBtn').click();document.getElementById('notes').value='reel/Archive S\\nstories/archive.user/1 V';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V') && state.notesDailyHistory[0].notes.includes('reel/Archive S')"));
             js("document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V7';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V7') && state.notesDailyHistory[0].notes.includes('reel/Archive S') && state.notesDailyHistory[0].notes.split('archive.user/1').length===2"));
@@ -204,6 +204,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             await("document.getElementById('count').textContent==='3 bağlantı'");
             js("document.getElementById('paste').click();true");
             await("document.getElementById('count').textContent==='3 bağlantı'");
+            js("document.getElementById('commandDetails').open=true;true");
             js("document.getElementById('itemOnly').value='2';document.getElementById('itemOnly').dispatchEvent(new Event('input'));true");
             await("document.getElementById('output').textContent.includes('--playlist-items \"2\"')");
             js("document.getElementById('notesBtn').click();document.getElementById('notes').value='https://instagram.com/stories/stock.user/1 - SClip, sonra V+S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");

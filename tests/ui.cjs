@@ -596,6 +596,10 @@ await page.click('#checkUpdate');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && document.getElementById('notes').value==='');
   assert.equal(await splitPage.inputValue('#notes'),'');
   await splitPage.click('#notesClose');
+  // This test inspects generated output, so explicitly open the lazy command preview.
+  await splitPage.locator('#links').fill('https://instagram.com/reel/EXTRACOMMANDTEST/');
+  await splitPage.locator('#commandDetails').evaluate(el=>{el.open=true;});
+  await splitPage.waitForFunction(()=>document.getElementById('output').textContent.includes('EXTRACOMMANDTEST'));
   // The advanced setting is appended after the generated command without flattening shell continuations.
   await splitPage.click('#settingsBtn');
   assert.equal(await splitPage.locator('#extraCommands').isVisible(),true);
