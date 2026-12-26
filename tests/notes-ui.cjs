@@ -161,11 +161,13 @@ async function readStoredState(page) {
      if(key==='builder.draft'||key==='builder.draft.backup'){window.__perfWrites++;window.__perfWriteStacks.push(new Error().stack);}
      return originalSet.call(this,key,value);
     };
-    const originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags,originalClean=Builder.cleanManualNotes;
-    window.__perfCountCalls=0;window.__perfGroupCalls=0;window.__perfTagCalls=0;window.__perfCleanCalls=0;
+    const originalAnalysis=Builder.analyzeNotes,originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags,originalCopyGroups=Builder.noteTaggedLinkGroups,originalClean=Builder.cleanManualNotes;
+    window.__perfAnalysisCalls=0;window.__perfCountCalls=0;window.__perfGroupCalls=0;window.__perfTagCalls=0;window.__perfCopyGroupCalls=0;window.__perfCleanCalls=0;
+    Builder.analyzeNotes=function(value){window.__perfAnalysisCalls++;return originalAnalysis(value);};
     Builder.countNoteLinks=function(value){window.__perfCountCalls++;return originalCount(value);};
     Builder.noteSeparatorGroups=function(value){window.__perfGroupCalls++;return originalGroups(value);};
     Builder.noteVisualTags=function(value){window.__perfTagCalls++;return originalTags(value);};
+    Builder.noteTaggedLinkGroups=function(value,tags){window.__perfCopyGroupCalls++;return originalCopyGroups(value,tags);};
     Builder.cleanManualNotes=function(value){window.__perfCleanCalls++;return originalClean(value);};
     const editor=document.getElementById('notes');editor.focus();
     for(const char of 'stories/performance.user/123 V'){
@@ -174,11 +176,13 @@ async function readStoredState(page) {
     }
    });
    await perfPage.clock.runFor(650); // Let the 420 ms overlay debounce and animation frame settle before the 700 ms archive timer.
-   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,clean:window.__perfCleanCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
+   const notePerf=await perfPage.evaluate(()=>({writes:window.__perfWrites,analysis:window.__perfAnalysisCalls,count:window.__perfCountCalls,groups:window.__perfGroupCalls,tags:window.__perfTagCalls,copyGroups:window.__perfCopyGroupCalls,clean:window.__perfCleanCalls,status:document.getElementById('notesStatus').textContent,stacks:window.__perfWriteStacks}));
    assert.equal(notePerf.writes,2,JSON.stringify(notePerf));
+   assert.equal(notePerf.analysis,1,JSON.stringify(notePerf));
    assert.equal(notePerf.count,1,JSON.stringify(notePerf));
-   assert.equal(notePerf.groups,1,JSON.stringify(notePerf));
-   assert.equal(notePerf.tags,1,JSON.stringify(notePerf));
+   assert.equal(notePerf.groups,0,JSON.stringify(notePerf));
+   assert.equal(notePerf.tags,0,JSON.stringify(notePerf));
+   assert.equal(notePerf.copyGroups,0,JSON.stringify(notePerf));
    assert.equal(notePerf.clean,0,JSON.stringify(notePerf));
    assert.match(notePerf.status,/Kaydedildi|Saved/);
    await perfContext.close();
