@@ -177,7 +177,7 @@ test('Frame + SClip compares same-sized existing clips by SHA-256, not size alon
  const different=fs.readFileSync(f.sources.fps30);different[0]^=0xff;
  fs.writeFileSync(path.join(f.clipOutput,'same-size-different-content.mkv'),different);
  const result=f.run();assert.equal(result.status,0,result.stderr);
- assert.match(result.stdout,/Başarılı çift: 1 \\| Tekrarlanan: 0 \\| Başarısız: 0/);
+ assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 0 \| Başarısız: 0/);
  assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
  assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'source and same-sized candidate both require SHA-256');
  f.clean();
@@ -208,7 +208,7 @@ test('Frame + SClip reuses known SHA-256 values for clips saved earlier in the s
  const f=frameFixture(t);
  const links='https://instagram.com/stories/account.one/1 https://instagram.com/stories/account.two/2';
  const result=f.run(links);assert.equal(result.status,0,result.stderr);
- assert.match(result.stdout,/Başarılı çift: 1 \\| Tekrarlanan: 1 \\| Başarısız: 0/);
+ assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 1 \| Başarısız: 0/);
  assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'hash each downloaded source, but reuse the published clip hash');
  assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
  assert.deepEqual(fs.readdirSync(f.clipOutput),['account-20261029-1530-01.mkv']);
@@ -610,17 +610,17 @@ test('tag copy groups include only links under each visible tag and split at the
 });
 test('shared Link Notes analysis preserves overlay, copy-group and counter results',()=>{
  const fixtures=[
-  'reel/a V\\nreel/b\\nreel/c S\\nreel/d V\\nstories/e V',
-  'stories/a/1 V\\n\\nreel/b A12\\nreel/c SX1\\nstories/d/4 S',
-  'Serbest açıklama\\nreel/Clip V\\nstories/user/123 S\\nA stories/not-a-tag/5',
-  'https://www.instagram.com/reel/abc/?igsh=x V\\nhttps://instagram.com/stories/user/123?utm_source=x S'
+  'reel/a V\nreel/b\nreel/c S\nreel/d V\nstories/e V',
+  'stories/a/1 V\n\nreel/b A12\nreel/c SX1\nstories/d/4 S',
+  'Serbest açıklama\nreel/Clip V\nstories/user/123 S\nA stories/not-a-tag/5',
+  'https://www.instagram.com/reel/abc/?igsh=x V\nhttps://instagram.com/stories/user/123?utm_source=x S'
  ];
  for(const value of fixtures) {
   const analysis=B.analyzeNotes(value),tags=B.noteVisualTags(value);
   assert.deepEqual(analysis.separatorGroups,B.noteSeparatorGroups(value));
   assert.deepEqual(analysis.visualTags,tags);
   assert.deepEqual(analysis.taggedLinkGroups,B.noteTaggedLinkGroups(value,tags));
-  const expectedCount=B.cleanManualNotes(value).split(/\\r?\\n/).reduce((total,line)=>total+B.parseNoteUrls(line,true).length,0);
+  const expectedCount=B.cleanManualNotes(value).split(/\r?\n/).reduce((total,line)=>total+B.parseNoteUrls(line,true).length,0);
   assert.equal(analysis.linkCount,expectedCount);
   assert.strictEqual(B.analyzeNotes(value),analysis,'unchanged editor text reuses its analysis result');
  }
