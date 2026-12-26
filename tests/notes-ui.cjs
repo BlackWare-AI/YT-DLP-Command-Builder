@@ -6,8 +6,10 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 async function seedStateOnNextNavigation(page,state,key) {
  const raw=JSON.stringify(state);
+ await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{const details=document.getElementById('commandDetails');if(details)details.open=true;}));
  await page.addInitScript(({raw,key})=>{
   if(sessionStorage.getItem(key)==='1')return;
+  localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');
   localStorage.setItem('builder.state',raw);
   localStorage.setItem('builder.state.backup',raw);
   sessionStorage.setItem(key,'1');
@@ -16,6 +18,18 @@ async function seedStateOnNextNavigation(page,state,key) {
 async function reloadWithState(page,state,key) {
  await seedStateOnNextNavigation(page,state,key);
  await page.reload();
+}
+async function readStoredState(page) {
+ return page.evaluate(()=>{
+  const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
+  const bases=[read('builder.state'),read('builder.state.backup')].filter(value=>value&&Array.isArray(value.history));
+  const base=bases.sort((a,b)=>(b.storageRevision||0)-(a.storageRevision||0))[0] || {};
+  const drafts=[read('builder.draft'),read('builder.draft.backup')].filter(Boolean);
+  const draft=drafts.sort((a,b)=>(b.storageRevision||0)-(a.storageRevision||0))[0];
+  return draft && (draft.storageRevision||0)>(base.storageRevision||0)
+    ? {...base,...draft,history:base.history||[],notesDailyHistory:base.notesDailyHistory||[]}
+    : base;
+ });
 }
 (async()=>{
  const server=http.createServer((req,res)=>{
@@ -315,13 +329,13 @@ async function reloadWithState(page,state,key) {
    assert.equal(await page.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    await page.focus('#notes');await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('ControlOrMeta+C');
    const copied=await page.evaluate(()=>navigator.clipboard.readText());assert.equal(copied,shown);assert.doesNotMatch(copied,/- -/);
-   const log=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.find(x=>x.date==='2026-10-29').notes);
+   const log=async()=> (await readStoredState(page)).notesDailyHistory.find(x=>x.date==='2026-10-29').notes;
    assert.equal((await log()).split('\n').length,4);assert.doesNotMatch(await log(),/utm_source|- -/);
    await page.fill('#notes','stories/user.a/1 V7 (özel etiket)\nreel/New S');
    await page.clock.runFor(800);await page.click('#notesClose');
    let merged=await log();assert.match(merged,/user.a\/1 V7/);assert.doesNotMatch(merged,/özel etiket/);assert.match(merged,/reel\/B S/);assert.match(merged,/reel\/New S/);
    assert.equal((merged.match(/stories\/user.a\/1/g)||[]).length,1);
-   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory.length),1);
+   assert.equal((await readStoredState(page)).notesDailyHistory.length,1);
    await page.click('#notesBtn');
    await page.fill('#notes','stories/user.a/1 V\nwww.instagram.com/stories/domain.user/42?utm_source=x S\nstories/query.user/43?igsh=x V1s');
    await page.clock.runFor(800);
@@ -339,28 +353,28 @@ async function reloadWithState(page,state,key) {
    assert.match(await page.inputValue('#notes'),/retry.user/);
    await page.evaluate(()=>{Storage.prototype.setItem=window.restoreNotesStorage;saveNotes();window.prepareExit();});
    merged=await log();assert.match(merged,/retry.user/);
-   const revision=await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).storageRevision);
-   await page.clock.runFor(600001);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).storageRevision),revision);
+   const revision=(await readStoredState(page)).storageRevision;
+   await page.clock.runFor(600001);assert.equal((await readStoredState(page)).storageRevision,revision);
    await page.fill('#links','https://instagram.com/reel/commandOnly');await page.click('#copy');
    assert.equal(await log(),merged);assert.doesNotMatch(await log(),/commandOnly/);
    await page.click('#notesBtn');await page.click('#notesClear');await page.click('#confirmAccept');
    assert.equal(await page.inputValue('#notes'),'');assert.equal(await log(),merged);
    await page.click('#notesClose');await page.reload();assert.equal(await log(),merged);
    // Simulate durable drafts left by a killed process before the debounce fired.
-   await page.evaluate(()=>{
-    const saved=JSON.parse(localStorage.getItem('builder.state'));
-    saved.notes='stories/late.user/9 S';saved.notesStories='stories/late.user/9 S';saved.notesReels='';saved.activeNotesTab='stories';saved.notesDraftDate='2026-10-28';
-    const raw=JSON.stringify(saved);
+   const savedDraftFixture=await readStoredState(page);
+   savedDraftFixture.notes='stories/late.user/9 S';savedDraftFixture.notesStories='stories/late.user/9 S';savedDraftFixture.notesReels='';savedDraftFixture.activeNotesTab='stories';savedDraftFixture.notesDraftDate='2026-10-28';
+   await page.evaluate(saved=>{
+    const raw=JSON.stringify(saved);localStorage.removeItem('builder.draft');localStorage.removeItem('builder.draft.backup');
     localStorage.setItem('builder.state',raw);localStorage.setItem('builder.state.backup',raw);
-   });
+   },savedDraftFixture);
    // A new document reads the persisted draft; the old document cannot run a pagehide flush.
    const recovered=await context.newPage();await recovered.clock.install({time:new Date('2026-10-29T12:10:00+03:00')});
    await recovered.goto(url);
-   const recoveredLogs=await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).notesDailyHistory);
+   const recoveredLogs=(await readStoredState(recovered)).notesDailyHistory;
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-28').notes,/late.user\/9 S/);
    assert.match(recoveredLogs.find(r=>r.date==='2026-10-29').notes,/late.user\/9 S/);
    assert.equal(recoveredLogs.filter(r=>r.date==='2026-10-29').length,1);
-   assert.equal(await recovered.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')).history.length),1);
+   assert.equal((await readStoredState(recovered)).history.length,1);
    await recovered.close();
    // Keep responsive layout checks off the fake-clock page used for midnight recovery.
    // This avoids racing ResizeObserver's 420ms debounced overlay redraw in CI.
@@ -388,6 +402,7 @@ async function reloadWithState(page,state,key) {
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
+   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'one reusable measurement mirror is attached');
    fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await visual.screenshot({path:path.join(root,'test-results/notes-114-'+edition+'.png')});
    const dividerStyles=await visual.locator('.notes-group-divider').evaluateAll(nodes=>nodes.map(node=>{
@@ -405,12 +420,14 @@ async function reloadWithState(page,state,key) {
     assert.ok(Math.abs(wallAfter.y-wallBefore.y)<=0.5,JSON.stringify({wallBefore,wallAfter}));
    }
    await visual.fill('#notes','reel/single V');
+   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'single-route edit reuses the mirror');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0);
    assert.equal(await visual.inputValue('#notes'),'reel/single V\n');
    assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    await visual.fill('#notes','reel/first V\nreel/second S');
+   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'subsequent note measurement reuses the same mirror');
    await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0 &&
@@ -418,6 +435,15 @@ async function reloadWithState(page,state,key) {
      document.getElementById('notes').value==='reel/first V\n\nreel/second S\n');
    assert.equal(await visual.inputValue('#notes'),'reel/first V\n\nreel/second S\n');
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
+   for(const pointerId of [77,78]) {
+    await visual.evaluate(pointerId=>{
+     const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect();
+     editor.setRangeText('',editor.value.length,editor.value.length,'end');
+     editor.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId,clientX:rect.left+12,clientY:rect.bottom+90}));
+     editor.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId,clientX:rect.left+12,clientY:rect.bottom+90}));
+    },pointerId);
+    assert.equal(await visual.locator('.notes-pointer-measure-mirror').count(),1,'pointer measurement mirror is reused');
+   }
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
@@ -552,14 +578,14 @@ async function reloadWithState(page,state,key) {
    await visual.fill('#notes',draft);await visual.locator('#notes').blur();
    assert.equal(await visual.inputValue('#notes'),draft);
    await visual.click('#notesClose');
-   const visualState=JSON.parse(await visual.evaluate(()=>localStorage.getItem('builder.state')));
+   const visualState=await readStoredState(visual);
    visualState.notesDailyHistory=[{date:'2026-10-20',notes:'Başlık burada\nstories/legacy.user/7 VS2s (açıklama)\nSerbest metin'}];
    await reloadWithState(visual,visualState,'fixture-legacy-daily-notes-'+edition);
    await visual.click('#historyBtn');await visual.click('#notesLogTab');
    await visual.locator('.daily-note-item>summary').last().click();
    assert.equal(await visual.locator('.daily-note-item pre').textContent(),'stories/legacy.user/7 VS2s');
    assert.equal(await visual.locator('.daily-note-item>summary').last().evaluate(el=>getComputedStyle(el,'::after').content),'none');
-   const savedVisualState=await visual.evaluate(()=>JSON.parse(localStorage.getItem('builder.state')));
+   const savedVisualState=await readStoredState(visual);
    assert.match(savedVisualState.notesDailyHistory.find(record=>record.date==='2026-10-20').notes,/Serbest metin/);
    const historyExportPromise=visual.waitForEvent('download');
    await visual.click('#historyTab');

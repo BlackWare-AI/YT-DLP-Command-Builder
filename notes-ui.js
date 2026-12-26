@@ -5,12 +5,12 @@ window.NotesUI={attach(editor,options={}) {
   const layer=document.createElement('div'),overlay=document.createElement('div');
   layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.appendChild(overlay);editor.parentNode.insertBefore(layer,editor.nextSibling);
   function clearOverlay(){while(overlay.firstChild)overlay.removeChild(overlay.firstChild);}
-  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='';
+  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='',measureMirror=null;
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
   function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;overlay.style.transform=top?'translateY(-'+top+'px)':'';}
   function measure(){
     frame=0;
-    if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;return;}
+    if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;if(measureMirror)measureMirror.replaceChildren();return;}
     const value=editor.value,hasRoute=routeCandidate.test(value);
     const groups=hasRoute?Builder.noteSeparatorGroups(value):[];
     const style=getComputedStyle(editor);
@@ -22,14 +22,20 @@ window.NotesUI={attach(editor,options={}) {
     if(!groups.length&&!tags.length)return;
     const copyGroupByStart=new Map();
     for(const group of copyGroups) for(const anchor of group.anchors) copyGroupByStart.set(anchor.start,group);
-    const mirror=document.createElement('div');
-    Object.assign(mirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',boxSizing:'border-box',
-      width:editor.clientWidth+'px',whiteSpace:style.whiteSpace,font:style.font,
+    if(!measureMirror) {
+      measureMirror=document.createElement('div');
+      measureMirror.className='notes-measure-mirror';
+      Object.assign(measureMirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',boxSizing:'border-box',border:'0'});
+      document.body.appendChild(measureMirror);
+    }
+    const mirror=measureMirror;
+    Object.assign(mirror.style,{width:editor.clientWidth+'px',whiteSpace:style.whiteSpace,font:style.font,
       lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing,
-      tabSize:style.tabSize,padding:style.padding,border:'0',wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,
+      tabSize:style.tabSize,padding:style.padding,wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,
       textIndent:style.textIndent,textAlign:style.textAlign,direction:style.direction,
       fontKerning:style.fontKerning,fontFeatureSettings:style.fontFeatureSettings,
       fontVariant:style.fontVariant,fontStretch:style.fontStretch,textRendering:style.textRendering});
+    mirror.replaceChildren();
     const operations=[];let tagCursor=0,groupCursor=0;
     // Both source lists are already ordered by offset; merge them in linear time.
     while(tagCursor<tags.length||groupCursor<groups.length) {
@@ -55,11 +61,9 @@ window.NotesUI={attach(editor,options={}) {
         markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
       }
     }
-    mirror.appendChild(document.createTextNode(value.slice(previous)));document.body.appendChild(mirror);
-    const mirrorRect=mirror.getBoundingClientRect();
+    mirror.appendChild(document.createTextNode(value.slice(previous)));const mirrorRect=mirror.getBoundingClientRect();
     const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
     const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,blankRow:item.blankRow,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
-    mirror.parentNode.removeChild(mirror);
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     const overlayNodes=document.createDocumentFragment();
     for(const item of measuredTags){
