@@ -13,7 +13,8 @@ window.NotesUI={attach(editor,options={}) {
     frame=0;
     if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;clearMeasureMirror();return;}
     const value=editor.value,hasRoute=routeCandidate.test(value);
-    const analysis=hasRoute?Builder.analyzeNotes(value):null;\n    const groups=analysis ? analysis.separatorGroups : [];
+    const analysis=hasRoute?Builder.analyzeNotes(value):null;
+    const groups=analysis ? analysis.separatorGroups : [];
     const style=getComputedStyle(editor);
     const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing,style.wordBreak,style.overflowWrap,style.whiteSpace,style.textIndent,style.textAlign,style.direction].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
