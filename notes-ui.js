@@ -13,13 +13,13 @@ window.NotesUI={attach(editor,options={}) {
     frame=0;
     if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;clearMeasureMirror();return;}
     const value=editor.value,hasRoute=routeCandidate.test(value);
-    const groups=hasRoute?Builder.noteSeparatorGroups(value):[];
+    const analysis=hasRoute?Builder.analyzeNotes(value):null;\n    const groups=analysis ? analysis.separatorGroups : [];
     const style=getComputedStyle(editor);
     const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing,style.wordBreak,style.overflowWrap,style.whiteSpace,style.textIndent,style.textAlign,style.direction].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
     measuredValue=value;measuredGeometry=geometry;clearOverlay();lastScrollTop=null;overlay.style.transform='';
     if(!hasRoute)return;
-    const tags=Builder.noteVisualTags(value),copyGroups=Builder.noteTaggedLinkGroups(value,tags);
+    const tags=analysis.visualTags,copyGroups=analysis.taggedLinkGroups;
     if(!groups.length&&!tags.length)return;
     const copyGroupByStart=new Map();
     for(const group of copyGroups) for(const anchor of group.anchors) copyGroupByStart.set(anchor.start,group);
