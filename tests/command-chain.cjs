@@ -16,6 +16,7 @@ const root=path.resolve(__dirname,'..');
  try {
   const context=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
   const page=await context.newPage();
+  // Read the archive plus the newest valid draft, matching the app's recovery view.
   await page.addInitScript(()=>{
    window.readPersistedState=()=>{
     const parse=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch(e){return null;}};
