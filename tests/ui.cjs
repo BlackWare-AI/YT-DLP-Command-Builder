@@ -620,6 +620,8 @@ await page.click('#checkUpdate');
   assert.ok(composedCommand.includes('INSDrive" '+lineContinuation+' -P --transfers 4'));
   await splitPage.reload();
   assert.equal(await splitPage.inputValue('#extraCommands'),extraCommands);
+  await splitPage.locator('#commandDetails').evaluate(el=>{el.open=true;});
+  await splitPage.waitForFunction(()=>document.getElementById('output').textContent.includes('rclone sync'));
   assert.ok((await splitPage.textContent('#output')).endsWith(' && '+extraCommands));
   const expectedCommand=await splitPage.textContent('#output');
   await splitPage.click('#copy');
