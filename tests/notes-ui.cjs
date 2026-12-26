@@ -155,7 +155,7 @@ async function readStoredState(page) {
    await perfPage.evaluate(()=>{
     const originalSet=Storage.prototype.setItem;window.__perfWrites=0;window.__perfWriteStacks=[];
     Storage.prototype.setItem=function(key,value){
-     if(key==='builder.state'||key==='builder.state.backup'){window.__perfWrites++;window.__perfWriteStacks.push(new Error().stack);}
+     if(key==='builder.draft'||key==='builder.draft.backup'){window.__perfWrites++;window.__perfWriteStacks.push(new Error().stack);}
      return originalSet.call(this,key,value);
     };
     const originalCount=Builder.countNoteLinks,originalGroups=Builder.noteSeparatorGroups,originalTags=Builder.noteVisualTags,originalClean=Builder.cleanManualNotes;
@@ -187,7 +187,7 @@ async function readStoredState(page) {
    await linkPerfPage.evaluate(()=>{
     const originalSet=Storage.prototype.setItem;window.__linkWrites=0;window.__linkWriteStacks=[];
     Storage.prototype.setItem=function(key,value){
-     if(key==='builder.state'||key==='builder.state.backup'){window.__linkWrites++;window.__linkWriteStacks.push(new Error().stack);}
+     if(key==='builder.draft'||key==='builder.draft.backup'){window.__linkWrites++;window.__linkWriteStacks.push(new Error().stack);}
      return originalSet.call(this,key,value);
     };
     const editor=document.getElementById('links');editor.focus();
