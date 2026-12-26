@@ -428,7 +428,7 @@
   // Command parsing keeps bare-username compatibility; Link Notes only accepts explicit routes.
   function parseUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,true); }
   function parseNoteUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,false); }
-  function countNoteLinks(text) { return analyzeNotes(text).linkCount; }
+  function countNoteLinks(text) { const source=String(text); return (source===notesAnalysisSource && notesAnalysisResult ? notesAnalysisResult : analyzeNotes(source)).linkCount; }
   function numeric(value, label) {
     if (!/^\d+(?:\.\d+)?$/.test(String(value).trim()) || !Number.isFinite(Number(value)))
       throw Error(label + ' sıfır veya pozitif bir sayı olmalı.');
