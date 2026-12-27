@@ -35,9 +35,10 @@ async function readStoredState(page) {
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),english=url.pathname.startsWith('/en/');
   const name=url.pathname.replace(/^\/(?:en\/)?/,'') || 'index.html';
-  if(!['index.html','app.js','engine.js','styles.css','notes-ui.js'].includes(name)){res.writeHead(404);res.end();return;}
+  if(!['index.html','app.js','engine.js','app-version.js','styles.css','notes-ui.js'].includes(name)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':'text/html');
-  res.end(fs.readFileSync(path.join(root,english && ['index.html','app.js'].includes(name)?'editions/en':'',name)));
+  if(name==='app-version.js') res.end('window.APP_VERSION='+JSON.stringify(fs.readFileSync(path.join(root,'.github/release-version'),'utf8').trim())+';');
+  else res.end(fs.readFileSync(path.join(root,english && ['index.html','app.js'].includes(name)?'editions/en':'',name)));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch();
@@ -627,7 +628,9 @@ async function readStoredState(page) {
     assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR\n$/);
     await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
     assert.equal(await orderingPage.locator('.notes-section-wall').count(),1);
-    assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),0);
+    assert.equal(await orderingPage.locator('.notes-group-divider svg').count(),0,'Measure must not create per-divider SVG nodes');
+   assert.notEqual(await orderingPage.locator('.notes-section-wall').evaluate(el=>getComputedStyle(el).backgroundImage),'none','Section wall must use CSS drawing');
+   assert.equal(await orderingPage.locator('.notes-section-wall-row').count(),0);
     assert.deepEqual(orderingErrors,[]);
     await orderingContext.close();
    // Extra trailing empty rows must not push the final divider away from the last link.
