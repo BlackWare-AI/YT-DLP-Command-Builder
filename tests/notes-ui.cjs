@@ -278,13 +278,26 @@ async function readStoredState(page) {
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
     assert.equal(await page.locator('.notes-section-wall .notes-group-count').count(),0);
-    assert.equal(await page.locator('.notes-section-wall svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
-   assert.equal(await page.locator('.notes-section-wall svg line').getAttribute('stroke-dasharray'),'1.5 3');
-   const taggedDivider=page.locator('.notes-group-divider:not(.notes-section-wall)').first();
-   assert.equal(await taggedDivider.locator('svg line').evaluate(el=>getComputedStyle(el).strokeLinecap),'round');
-   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-dasharray'),'0 7');
-   assert.equal(await taggedDivider.locator('svg line').getAttribute('stroke-width'),'2.5');
-   assert.equal(await page.locator('.notes-tag-group-gap').count(),0);
+    const wallStyle=await page.locator('.notes-section-wall').evaluate(el=>({
+     backgroundImage:getComputedStyle(el).backgroundImage,
+     backgroundSize:getComputedStyle(el).backgroundSize,
+     backgroundRepeat:getComputedStyle(el).backgroundRepeat
+    }));
+    assert.match(wallStyle.backgroundImage,/repeating-linear-gradient/);
+    assert.equal(wallStyle.backgroundRepeat,'repeat-x');
+    assert.match(wallStyle.backgroundSize,/px 2px$/);
+    const taggedDivider=page.locator('.notes-group-divider:not(.notes-section-wall)').first();
+    const taggedStyle=await taggedDivider.evaluate(el=>({
+     backgroundImage:getComputedStyle(el).backgroundImage,
+     backgroundSize:getComputedStyle(el).backgroundSize,
+     backgroundRepeat:getComputedStyle(el).backgroundRepeat,
+     height:el.getBoundingClientRect().height
+    }));
+    assert.match(taggedStyle.backgroundImage,/radial-gradient/);
+    assert.equal(taggedStyle.backgroundSize,'7px 3px');
+    assert.equal(taggedStyle.backgroundRepeat,'repeat-x');
+    assert.equal(taggedStyle.height,18);
+    assert.equal(await page.locator('.notes-tag-group-gap').count(),0);
    assert.equal(await page.locator('.notes-section-wall.notes-tag-group-gap').count(),0);
    const groupGapStyle=await page.locator('.notes-group-divider:not(.notes-section-wall)').first().evaluate(el=>({
     dividerHeight:el.getBoundingClientRect().height,
