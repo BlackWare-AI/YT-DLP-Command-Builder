@@ -35,9 +35,10 @@ jobs:
         run: |
           import os, pathlib, re
           requested = pathlib.Path('.github/release-version').read_text().strip()
-          configured = re.search(r'versionName = "([^"]+)"', pathlib.Path('app/build.gradle.kts').read_text()).group(1)
-          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', requested) or requested != configured:
-              raise SystemExit('Release marker must match Android versionName')
+          gradle = pathlib.Path('app/build.gradle.kts').read_text()
+          uses_marker = re.search(r'versionName\s*=\s*appVersion', gradle) is not None
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', requested) or not uses_marker:
+              raise SystemExit('Release marker must be a valid version and drive Android versionName')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'version={requested}\n')
       - name: Check signing configuration
