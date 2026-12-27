@@ -34,9 +34,10 @@ async function readStoredState(page) {
 (async()=>{
  const server=http.createServer((req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
-  if(!['index.html','engine.js','app.js','styles.css','notes-ui.js'].includes(name)){res.writeHead(404);res.end();return;}
+  if(!['index.html','engine.js','app.js','app-version.js','styles.css','notes-ui.js'].includes(name)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':'text/html');
-  res.end(fs.readFileSync(path.join(root,['index.html','app.js'].includes(name)?'editions/en':'',name)));
+  if(name==='app-version.js') res.end('window.APP_VERSION='+JSON.stringify(fs.readFileSync(path.join(root,'.github/release-version'),'utf8').trim())+';');
+  else res.end(fs.readFileSync(path.join(root,['index.html','app.js'].includes(name)?'editions/en':'',name)));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch();
@@ -402,6 +403,37 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   }
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:path.join(root,'test-results/fixed-english.png'),fullPage:true});
+  const backupPage=await context.newPage();
+  await backupPage.goto(url);
+  await backupPage.waitForFunction(()=>typeof window.APP_VERSION==='string' && typeof window.receiveBackupImport==='function');
+  await backupPage.click('#historyBtn');
+  const initialBackupPromise=backupPage.waitForEvent('download');await backupPage.click('#exportSettings');
+  const initialBackupDownload=await initialBackupPromise;
+  const unsafeBackup=JSON.parse(fs.readFileSync(await initialBackupDownload.path(),'utf8'));
+  unsafeBackup.state.settings.extraCommands='echo BACKUP_UNTRUSTED';
+  unsafeBackup.state.commandChain=[{id:'unsafe-chain',command:'echo CHAIN_UNTRUSTED',summary:'Imported chain',createdAt:Date.now()}];
+  unsafeBackup.state.history=[{date:new Date().toISOString(),command:'echo HISTORY_UNTRUSTED',urls:[],mode:'audio',engine:'normal',snapshot:{settings:{extraCommands:'echo SNAPSHOT_UNTRUSTED'},links:'',cuts:[]}}];
+  const unsafeRaw=JSON.stringify(unsafeBackup);
+  await backupPage.evaluate(raw=>{window.receiveBackupImport(raw);},unsafeRaw);
+  await backupPage.locator('#confirmDialog[open]').waitFor();await backupPage.click('#confirmAccept');
+  await backupPage.locator('#confirmDialog[open]').waitFor();
+  assert.match(await backupPage.textContent('#confirmMessage'),/custom shell commands/i);
+  await backupPage.click('#confirmCancel');
+  await backupPage.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('builder.state')||'null');return s&&s.history&&s.history.length===1&&s.history[0].snapshot;});
+  let restored=await readStoredState(backupPage);
+  assert.equal(restored.settings.extraCommands,'');assert.deepEqual(restored.commandChain,[]);
+  assert.equal(Object.prototype.hasOwnProperty.call(restored.history[0],'command'),false);
+  assert.equal(restored.history[0].snapshot.settings.extraCommands,'');
+  await backupPage.evaluate(raw=>{window.receiveBackupImport(raw);},unsafeRaw);
+  await backupPage.locator('#confirmDialog[open]').waitFor();await backupPage.click('#confirmAccept');
+  await backupPage.locator('#confirmDialog[open]').waitFor();await backupPage.click('#confirmAccept');
+  await backupPage.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')||'null').settings.extraCommands==='echo BACKUP_UNTRUSTED');
+  restored=await readStoredState(backupPage);
+  assert.equal(restored.commandChain[0].command,'echo CHAIN_UNTRUSTED');
+  assert.equal(restored.history[0].command,'echo HISTORY_UNTRUSTED');
+  assert.equal(restored.history[0].snapshot.settings.extraCommands,'echo SNAPSHOT_UNTRUSTED');
+  assert.equal(unsafeBackup.version,await backupPage.evaluate(()=>window.APP_VERSION));
+  await backupPage.close();
   assert.deepEqual(errors,[]);
   console.log('PASS: fixed English edition, no language control, localized product copy, preserved notes/history and update styling');
  } finally {await browser.close();await new Promise(r=>server.close(r));}
