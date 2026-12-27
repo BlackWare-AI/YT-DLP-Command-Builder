@@ -256,8 +256,16 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         try {
             await("typeof window.APP_VERSION==='string' && window.APP_VERSION.length>0");
             assertEquals(BuildConfig.VERSION_NAME, js("window.APP_VERSION"));
-            getInstrumentation().runOnMainSync(() ->
-                activity.onActivityResult(MainActivity.IMPORT_BACKUP, Activity.RESULT_CANCELED, null));
+            getInstrumentation().runOnMainSync(() -> {
+                try {
+                    java.lang.reflect.Method dispatch = MainActivity.class.getDeclaredMethod(
+                        "onActivityResult", int.class, int.class, Intent.class);
+                    dispatch.setAccessible(true);
+                    dispatch.invoke(activity, MainActivity.IMPORT_BACKUP, Activity.RESULT_CANCELED, null);
+                } catch (Exception failure) {
+                    throw new AssertionError(failure);
+                }
+            });
             assertFalse("Cancelling backup selection must not finish the activity", activity.isFinishing());
         } finally {
             getInstrumentation().runOnMainSync(() -> activity.finish());
