@@ -249,6 +249,20 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             assertTrue("Two consecutive back presses exit",activity.isFinishing());
         } finally { getInstrumentation().runOnMainSync(() -> activity.finish()); }
     }
+    public void testBackupRequestCodeAndGeneratedVersionAsset() throws Exception {
+        assertFalse("Backup import and installer permission request codes must be distinct",
+            MainActivity.IMPORT_BACKUP == UpdateController.INSTALL_PERMISSION);
+        launch();
+        try {
+            await("typeof window.APP_VERSION==='string' && window.APP_VERSION.length>0");
+            assertEquals(BuildConfig.VERSION_NAME, js("window.APP_VERSION"));
+            getInstrumentation().runOnMainSync(() ->
+                activity.onActivityResult(MainActivity.IMPORT_BACKUP, Activity.RESULT_CANCELED, null));
+            assertFalse("Cancelling backup selection must not finish the activity", activity.isFinishing());
+        } finally {
+            getInstrumentation().runOnMainSync(() -> activity.finish());
+        }
+    }
     public void testFixedEdition() throws Exception {
         launch();
         try {
