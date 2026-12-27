@@ -663,9 +663,15 @@ function askConfirm(message,{title=t('Silme işlemi'),accept=t('Sil')}={}) {
   $('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmAccept').textContent=accept;
   return new Promise(resolve=>{
     let settled=false;
+    const onClose=()=>{
+      // close events are queued; ignore an earlier prompt's event if a new prompt has already opened.
+      if(dialog.open)return;
+      dialog.removeEventListener('close',onClose);
+      if(!settled){settled=true;resolve(false);}
+    };
     const finish=value=>{if(settled)return;settled=true;dialog.close();resolve(value);};
     $('confirmCancel').onclick=()=>finish(false);$('confirmAccept').onclick=()=>finish(true);
-    dialog.addEventListener('close',()=>{if(!settled){settled=true;resolve(false);}},{once:true});
+    dialog.addEventListener('close',onClose);
     dialog.showModal();$('confirmCancel').focus();
   });
 }
