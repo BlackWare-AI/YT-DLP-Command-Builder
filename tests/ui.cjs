@@ -845,7 +845,8 @@ assert.equal((await readStoredState(page)).history[0].mode,'frame');
   const draftWrites=await nativePage.evaluate(()=>window.nativeWrites);
   assert.equal(draftWrites.length,2);assert.equal(draftWrites[1].kind,'draft');assert.ok(draftWrites[1].length<writes[0].length/10);
   await nativePage.close();
-  const backupPage=await context.newPage();
+  const backupContext=await browser.newContext({viewport:{width:390,height:844}});
+  const backupPage=await backupContext.newPage();
   await backupPage.goto(url);
   await backupPage.waitForFunction(()=>typeof window.APP_VERSION==='string' && typeof window.receiveBackupImport==='function');
   await backupPage.click('#historyBtn');
@@ -875,7 +876,7 @@ assert.equal((await readStoredState(page)).history[0].mode,'frame');
   assert.equal(restored.history[0].command,'echo HISTORY_UNTRUSTED');
   assert.equal(restored.history[0].snapshot.settings.extraCommands,'echo SNAPSHOT_UNTRUSTED');
   assert.equal(unsafeBackup.version,await backupPage.evaluate(()=>window.APP_VERSION));
-  await backupPage.close();
+  await backupContext.close();
   console.log('PASS: corrupt persistent data is preserved instead of overwritten');
  }catch(e){console.error('UI diagnostics:',await page.evaluate(()=>({status:document.getElementById('status').textContent,linkStatus:document.getElementById('linkStatus').textContent,error:document.getElementById('error').textContent})));throw e;}finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
