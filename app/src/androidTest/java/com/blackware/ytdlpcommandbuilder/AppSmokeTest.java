@@ -255,7 +255,8 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         launch();
         try {
             await("typeof window.APP_VERSION==='string' && window.APP_VERSION.length>0");
-            assertEquals(BuildConfig.VERSION_NAME, js("window.APP_VERSION"));
+            assertEquals(BuildConfig.VERSION_NAME,
+                (String)new org.json.JSONTokener(js("window.APP_VERSION")).nextValue());
             getInstrumentation().runOnMainSync(() -> {
                 try {
                     java.lang.reflect.Method dispatch = MainActivity.class.getDeclaredMethod(
