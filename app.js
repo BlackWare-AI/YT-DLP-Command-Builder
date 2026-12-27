@@ -831,10 +831,28 @@ function validateImportedBackup(raw) {
     throw Error('Yedek eksik veya bozuk; mevcut kayıtlar korunuyor.');
   return JSON.parse(JSON.stringify(incoming));
 }
+function hasImportedShellCommands(incoming) {
+  return Boolean(incoming.settings.extraCommands && incoming.settings.extraCommands.trim()) ||
+    (Array.isArray(incoming.commandChain) && incoming.commandChain.length>0) ||
+    incoming.history.some(record=>record && (typeof record.command==='string' ||
+      (record.snapshot && record.snapshot.settings && typeof record.snapshot.settings.extraCommands==='string' && record.snapshot.settings.extraCommands.trim())));
+}
+function stripImportedShellCommands(incoming) {
+  incoming.settings.extraCommands='';
+  incoming.commandChain=[];
+  for(const record of incoming.history) if(record && typeof record==='object') {
+    delete record.command;
+    if(record.snapshot && record.snapshot.settings) record.snapshot.settings.extraCommands='';
+  }
+}
 async function importBackupText(raw) {
   try {
     const imported=validateImportedBackup(raw);
-    if(!await askConfirm('JSON yedeğindeki ayarlar, işlem geçmişi, Not Günlüğü, Link Notları ve taslaklar mevcut kayıtların yerine tamamen geri yüklensin mi?',{title:'Yedeği içe aktar',accept:'Geri yükle'})) return;
+    if(!await askConfirm('JSON yedeğindeki ayarlar, işlem geçmişi, Not Günlüğü, Link Notları ve taslaklar geri yüklensin mi? Komutlar ayrıca onaylanmadıkça içe aktarılmaz.',{title:'Yedeği içe aktar',accept:'Geri yükle'})) return;
+    if(hasImportedShellCommands(imported)) {
+      const approve=await askConfirm('Bu yedek Ek Komutlar, komut zinciri veya işlem geçmişinde özel kabuk komutları içeriyor. Bunları geri yüklemek güvenilmeyen komutları kopyalanabilir alanlara taşıyabilir. Bu komutları yine de içe aktarmak istiyor musunuz?',{title:'Kabuk komutlarını geri yükle?',accept:'Komutları geri yükle'});
+      if(!approve) stripImportedShellCommands(imported);
+    }
     if(storageError) throw Error(storageError);
     if(!flushScheduledSave()) throw Error($('status').textContent || 'Veriler kaydedilemedi.');
     clearTimeout(notesArchiveTimer);
@@ -856,7 +874,7 @@ async function importBackupText(raw) {
 window.receiveBackupImport=importBackupText;
 $('importSettings').onclick=()=>{if(native && typeof native.importBackup==='function') native.importBackup();else $('importFile').click();};
 $('importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>20*1024*1024)throw Error('Dosya 20 MB sınırını aşıyor.');await importBackupText(await file.text());}catch(err){alert(err.message);}};
-$('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:'1.4.2',exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
+$('exportSettings').onclick=()=>{syncCombinedLinkNotes();exportText(JSON.stringify({app:'YT-DLP Command Builder',version:window.APP_VERSION,exportedAt:new Date().toISOString(),state},null,2),'yt-dlp-builder-backup.json');};
 $('export').onclick=()=>exportText(allHistoryText(),'yt-dlp-history.txt');
 function saveNotes() {
   notesEditorSnapshot=$('notes').value;
