@@ -313,7 +313,11 @@ async function readStoredState(page) {
     return {actual:divider.getBoundingClientRect().top,expected};
    });
    assert.ok(Math.abs(groupDividerAlignment.actual-groupDividerAlignment.expected)<=2,JSON.stringify(groupDividerAlignment));
-   assert.equal(await taggedDivider.locator('svg').getAttribute('viewBox'),null);
+   assert.equal(await taggedDivider.locator('svg').count(),0,'Measure dividers must not create SVG nodes');
+    const taggedDividerStyle=await taggedDivider.evaluate(el=>({background:getComputedStyle(el).backgroundImage,repeat:getComputedStyle(el).backgroundRepeat,size:getComputedStyle(el).backgroundSize}));
+    assert.match(taggedDividerStyle.background,/radial-gradient/);
+    assert.equal(taggedDividerStyle.repeat,'repeat-x');
+    assert.equal(taggedDividerStyle.size,'7px 3px');
    assert.equal(await page.locator('.notes-section-wall-row').count(),0);
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
    assert.ok(Math.abs(wallHeight.height-wallHeight.line)<=1 && wallHeight.animation==='none' && wallHeight.weight>=700,JSON.stringify(wallHeight));
