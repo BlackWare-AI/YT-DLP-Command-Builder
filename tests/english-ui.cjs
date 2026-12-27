@@ -427,7 +427,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.equal(backupImportState.history[0].snapshot.settings.extraCommands,'');
   await backupPage.evaluate(raw=>{window.receiveBackupImport(raw);},unsafeRaw);
   await backupPage.locator('#confirmDialog[open]').waitFor();await backupPage.click('#confirmAccept');
-  await backupPage.waitForFunction(()=>document.getElementById('confirmDialog').open && document.getElementById('confirmMessage').textContent.includes('Restore shell commands?'));
+  await backupPage.waitForFunction(()=>document.getElementById('confirmDialog').open && document.getElementById('confirmTitle').textContent.includes('Restore shell commands?'));
   await backupPage.click('#confirmAccept');
   await backupPage.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')||'null').settings.extraCommands==='echo BACKUP_UNTRUSTED');
   backupImportState=await readStoredState(backupPage);
