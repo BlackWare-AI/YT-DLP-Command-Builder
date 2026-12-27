@@ -53,9 +53,10 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
 (async()=>{
  const server=http.createServer((req,res)=>{
   const name=req.url==='/'?'index.html':req.url.slice(1);
-  if(!['index.html','engine.js','app.js','styles.css','notes-ui.js'].includes(name)){res.writeHead(404);res.end();return;}
+  if(!['index.html','engine.js','app.js','app-version.js','styles.css','notes-ui.js'].includes(name)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':'text/html');
-  res.end(fs.readFileSync(path.join(root,name)));
+  if(name==='app-version.js') res.end('window.APP_VERSION='+JSON.stringify(fs.readFileSync(path.join(root,'.github/release-version'),'utf8').trim())+';');
+  else res.end(fs.readFileSync(path.join(root,name)));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch();
@@ -844,6 +845,37 @@ assert.equal((await readStoredState(page)).history[0].mode,'frame');
   const draftWrites=await nativePage.evaluate(()=>window.nativeWrites);
   assert.equal(draftWrites.length,2);assert.equal(draftWrites[1].kind,'draft');assert.ok(draftWrites[1].length<writes[0].length/10);
   await nativePage.close();
+  const backupPage=await context.newPage();
+  await backupPage.goto(url);
+  await backupPage.waitForFunction(()=>typeof window.APP_VERSION==='string' && typeof window.receiveBackupImport==='function');
+  await backupPage.click('#historyBtn');
+  const initialBackupPromise=backupPage.waitForEvent('download');await backupPage.click('#exportSettings');
+  const initialBackupDownload=await initialBackupPromise;
+  const unsafeBackup=JSON.parse(fs.readFileSync(await initialBackupDownload.path(),'utf8'));
+  unsafeBackup.state.settings.extraCommands='echo BACKUP_UNTRUSTED';
+  unsafeBackup.state.commandChain=[{id:'unsafe-chain',command:'echo CHAIN_UNTRUSTED',summary:'Imported chain',createdAt:Date.now()}];
+  unsafeBackup.state.history=[{date:new Date().toISOString(),command:'echo HISTORY_UNTRUSTED',urls:[],mode:'audio',engine:'normal',snapshot:{settings:{extraCommands:'echo SNAPSHOT_UNTRUSTED'},links:'',cuts:[]}}];
+  const unsafeRaw=JSON.stringify(unsafeBackup);
+  await backupPage.evaluate(raw=>{window.receiveBackupImport(raw);},unsafeRaw);
+  await backupPage.locator('#confirmDialog[open]').waitFor();await backupPage.click('#confirmAccept');
+  await backupPage.locator('#confirmDialog[open]').waitFor();
+  assert.match(await backupPage.textContent('#confirmMessage'),/kabuk komutları/i);
+  await backupPage.click('#confirmCancel');
+  await backupPage.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('builder.state')||'null');return s&&s.history&&s.history.length===1&&s.history[0].snapshot;});
+  let restored=await readStoredState(backupPage);
+  assert.equal(restored.settings.extraCommands,'');assert.deepEqual(restored.commandChain,[]);
+  assert.equal(Object.prototype.hasOwnProperty.call(restored.history[0],'command'),false);
+  assert.equal(restored.history[0].snapshot.settings.extraCommands,'');
+  await backupPage.evaluate(raw=>{window.receiveBackupImport(raw);},unsafeRaw);
+  await backupPage.locator('#confirmDialog[open]').waitFor();await backupPage.click('#confirmAccept');
+  await backupPage.locator('#confirmDialog[open]').waitFor();await backupPage.click('#confirmAccept');
+  await backupPage.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')||'null').settings.extraCommands==='echo BACKUP_UNTRUSTED');
+  restored=await readStoredState(backupPage);
+  assert.equal(restored.commandChain[0].command,'echo CHAIN_UNTRUSTED');
+  assert.equal(restored.history[0].command,'echo HISTORY_UNTRUSTED');
+  assert.equal(restored.history[0].snapshot.settings.extraCommands,'echo SNAPSHOT_UNTRUSTED');
+  assert.equal(unsafeBackup.version,await backupPage.evaluate(()=>window.APP_VERSION));
+  await backupPage.close();
   console.log('PASS: corrupt persistent data is preserved instead of overwritten');
  }catch(e){console.error('UI diagnostics:',await page.evaluate(()=>({status:document.getElementById('status').textContent,linkStatus:document.getElementById('linkStatus').textContent,error:document.getElementById('error').textContent})));throw e;}finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
