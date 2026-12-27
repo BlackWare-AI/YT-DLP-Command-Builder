@@ -105,7 +105,7 @@ window.NotesUI={attach(editor,options={}) {
         divider.style.backgroundPosition='1px center';
       }else{
         divider.style.backgroundImage='radial-gradient(circle,#929292 1.25px,transparent 1.35px)';
-        divider.style.backgroundSize='7px 2px';
+        divider.style.backgroundSize='7px 3px';
         divider.style.backgroundPosition='-2.5px center';
       }
       divider.style.backgroundRepeat='repeat-x';
