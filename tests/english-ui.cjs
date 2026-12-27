@@ -403,7 +403,8 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   }
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:path.join(root,'test-results/fixed-english.png'),fullPage:true});
-  const backupPage=await context.newPage();
+  const backupContext=await browser.newContext({viewport:{width:390,height:844}});
+  const backupPage=await backupContext.newPage();
   await backupPage.goto(url);
   await backupPage.waitForFunction(()=>typeof window.APP_VERSION==='string' && typeof window.receiveBackupImport==='function');
   await backupPage.click('#historyBtn');
@@ -433,7 +434,7 @@ assert.equal(await page.evaluate(()=>document.querySelector('#modes [data-value=
   assert.equal(restored.history[0].command,'echo HISTORY_UNTRUSTED');
   assert.equal(restored.history[0].snapshot.settings.extraCommands,'echo SNAPSHOT_UNTRUSTED');
   assert.equal(unsafeBackup.version,await backupPage.evaluate(()=>window.APP_VERSION));
-  await backupPage.close();
+  await backupContext.close();
   assert.deepEqual(errors,[]);
   console.log('PASS: fixed English edition, no language control, localized product copy, preserved notes/history and update styling');
  } finally {await browser.close();await new Promise(r=>server.close(r));}
