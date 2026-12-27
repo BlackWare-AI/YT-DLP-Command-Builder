@@ -1,4 +1,5 @@
 name: Release APK
+# Release metadata is maintained in .github/release-notes.md.
 on:
   push:
     branches: [main]
