@@ -44,8 +44,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://app.local/";
     private static final int EXPORT_TEXT = 41;
-    private static final int IMPORT_BACKUP = 42;
-    private static final Set<String> ASSETS = new HashSet<>(Arrays.asList("index.html", "engine.js", "app.js", "styles.css", "notes-ui.js"));
+    static final int IMPORT_BACKUP = 43;
+    private static final Set<String> ASSETS = new HashSet<>(Arrays.asList("index.html", "engine.js", "app.js", "app-version.js", "styles.css", "notes-ui.js"));
     private WebView web;
     private UpdateController updater;
     private SharedPreferences prefs;
