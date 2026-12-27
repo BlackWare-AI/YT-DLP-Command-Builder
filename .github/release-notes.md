@@ -1,15 +1,19 @@
 ### Türkçe
-- Normal motor artık Termux PATH üzerinden yt-dlp Nightly'yi çağırır; Deneysel motor doğrudan `$HOME/yt-dlp-0xvid/bin/yt-dlp` yolunu kullanır.
-- Eski `yt-dlp-story-test` yolu kaldırıldı. Motorların sürüm ve çalıştırma yolları birbirinden bağımsız doğrulanır.
-- Motor kartı açıklamaları `Nightly · Reels` ve `0xvid · Story` olarak güncellendi.
-- Story, Reels, sürüm ayrımı, Bash komut sözdizimi, kesit, kare, SClip, komut zinciri ve ek komut regresyon testleri güncellendi.
-- Mevcut URL biriktirme, indirme seçenekleri, çıktı klasörleri ve indirme davranışları korundu.
-- Android sürümü 1.5.2 / versionCode 50.
+- Taslak verileri ile geçmiş/günlük arşivi ayrıştırıldı; kayıt kurtarma ve eski kayıtlarla uyumluluk iyileştirildi.
+- İşlem geçmişi 50 kayıtlık sayfalar halinde yüklenir; kapalı komut önizlemesi gereksiz yere yeniden çizilmez.
+- Link Notları yapıştırma temizliği ve etiket analizi iyileştirildi; Measure ayraçları SVG yerine CSS ile çizilir.
+- Frame JPG ve SClip dosya numaraları komut başına indekslenir; SClip SHA-256 sonuçları komut süresince önbelleğe alınır.
+- Medya boyut/yön bilgisi tek FFprobe sorgusuyla alınır; indirilen APK'nin SHA-256 özeti indirme sırasında hesaplanır.
+- Yedek içe aktarmada kabuk komutları varsayılan olarak geri yüklenmez; kullanıcı ayrı bir onay verirse içe aktarılır.
+- Yedek sürüm bilgisi uygulama sürümünden üretilir; Android yedek içe aktarma istek kodu güncelleyiciden ayrıldı.
+- Android 10+ · 1.5.3 · versionCode 51.
 
 ### English
-- Normal now invokes yt-dlp Nightly through the Termux PATH; Experimental invokes `$HOME/yt-dlp-0xvid/bin/yt-dlp` directly.
-- Removed the old `yt-dlp-story-test` path. Engine executable paths and version separation are tested independently.
-- Engine card descriptions now read `Nightly · Reels` and `0xvid · Story`.
-- Updated regression coverage for Stories, Reels, independent versions, Bash command syntax, cuts, frames, SClip, command chains and extra commands.
-- Existing URL accumulation, download options, output folders and download behavior remain unchanged.
-- Android version 1.5.2 / versionCode 50.
+- Separated draft state from history/archive data, improving recovery and compatibility with existing records.
+- History loads in pages of 50; closed command previews avoid unnecessary rerendering.
+- Improved Link Notes paste cleanup and tag analysis; Measure dividers now use CSS instead of SVG nodes.
+- Frame JPG and SClip filename numbers are indexed per command; SClip SHA-256 results are cached for the command lifetime.
+- Media dimensions/orientation use one FFprobe query; downloaded APK bytes are hashed while streaming.
+- Shell commands in imported backups are excluded by default and require separate user approval.
+- Backup version metadata is generated from the app version; Android backup import uses a request code separate from updater permissions.
+- Android 10+ · 1.5.3 · versionCode 51.
