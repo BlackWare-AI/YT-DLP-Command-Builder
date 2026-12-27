@@ -1,5 +1,7 @@
 plugins { id("com.android.application") }
 val englishEdition = providers.gradleProperty("appLanguage").orNull == "en"
+val appVersion = rootProject.file(".github/release-version").readText().trim()
+require(Regex("\\d+\\.\\d+\\.\\d+").matches(appVersion)) { "Invalid .github/release-version: $appVersion" }
 android {
     buildFeatures { buildConfig = true }
     namespace = "com.blackware.ytdlpcommandbuilder"
@@ -11,7 +13,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = 51
-        versionName = "1.5.3"
+        versionName = appVersion
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
     signingConfigs {
@@ -39,5 +41,10 @@ val copyWebAssets by tasks.registering(Sync::class) {
     from(rootProject.files("engine.js", "styles.css", "notes-ui.js"))
     from(rootProject.files(if (englishEdition) "editions/en/index.html" else "index.html", if (englishEdition) "editions/en/app.js" else "app.js"))
     into(layout.buildDirectory.dir("generated/webAssets"))
+    doLast {
+        val versionAsset = layout.buildDirectory.file("generated/webAssets/app-version.js").get().asFile
+        versionAsset.parentFile.mkdirs()
+        versionAsset.writeText("""window.APP_VERSION = "$appVersion";""", Charsets.UTF_8)
+    }
 }
 tasks.named("preBuild") { dependsOn(copyWebAssets) }
