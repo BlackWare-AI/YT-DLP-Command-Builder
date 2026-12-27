@@ -869,7 +869,7 @@ assert.equal((await readStoredState(page)).history[0].mode,'frame');
   assert.equal(backupImportState.history[0].snapshot.settings.extraCommands,'');
   await backupPage.evaluate(raw=>{window.receiveBackupImport(raw);},unsafeRaw);
   await backupPage.locator('#confirmDialog[open]').waitFor();await backupPage.click('#confirmAccept');
-  await backupPage.waitForFunction(()=>document.getElementById('confirmDialog').open && document.getElementById('confirmMessage').textContent.includes('Kabuk komutlarını geri yükle?'));
+  await backupPage.waitForFunction(()=>document.getElementById('confirmDialog').open && document.getElementById('confirmTitle').textContent.includes('Kabuk komutlarını geri yükle?'));
   await backupPage.click('#confirmAccept');
   await backupPage.waitForFunction(()=>JSON.parse(localStorage.getItem('builder.state')||'null').settings.extraCommands==='echo BACKUP_UNTRUSTED');
   backupImportState=await readStoredState(backupPage);
