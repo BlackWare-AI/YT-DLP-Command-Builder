@@ -296,6 +296,11 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(raw=>{void window.receiveBackupImport(raw);},JSON.stringify(backup));
   await page.waitForFunction(()=>document.querySelector('#confirmDialog').open);
   await page.locator('#confirmAccept').click();
+  // The first confirmation restores ordinary backup data. Shell commands
+  // require a separate, explicit approval before they can be imported.
+  await page.waitForFunction(()=>document.querySelector('#confirmDialog').open &&
+   document.querySelector('#confirmTitle').textContent==='Kabuk komutlarını geri yükle?');
+  await page.locator('#confirmAccept').click();
   await page.waitForFunction(()=>{
    const state=window.readPersistedState();
    return state.settings.copyAction==='chain'&&state.commandChain.length===3;
