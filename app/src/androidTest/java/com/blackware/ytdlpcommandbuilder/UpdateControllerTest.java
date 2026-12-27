@@ -99,6 +99,16 @@ public final class UpdateControllerTest extends InstrumentationTestCase {
         assertNotNull(offer());
         main(()->controller.close());
     }
+    public void testSha256HexMatchesKnownVector() throws Exception {
+        launch();
+        File fixture=File.createTempFile("sha256-vector-",".txt",activity.getCacheDir());
+        try {
+            try(FileOutputStream out=new FileOutputStream(fixture)) {
+                out.write("abc".getBytes(StandardCharsets.UTF_8));
+            }
+            assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",UpdateController.sha256(fixture));
+        } finally { fixture.delete(); }
+    }
     public void testCurrentHashAndSameVersionReplacement() throws Exception {
         launch();
         byte[] current=metadata(UpdateController.sha256(installed())).toString().getBytes(StandardCharsets.UTF_8);

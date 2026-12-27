@@ -127,13 +127,13 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         launch();
         try {
             await("document.readyState==='complete' && typeof NotesUI==='object'");
-            js("state.notesDailyHistory=[];state.notes='';document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
+            js("state.notesDailyHistory=[];state.notes='';document.getElementById('notesBtn').click();document.getElementById('notes').value='reel/Archive S\\nstories/archive.user/1 V';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V') && state.notesDailyHistory[0].notes.includes('reel/Archive S')"));
             js("document.getElementById('notesBtn').click();document.getElementById('notes').value='stories/archive.user/1 V7';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
             assertEquals("true",js("state.notesDailyHistory.length===1 && state.notesDailyHistory[0].notes.includes('archive.user/1 V7') && state.notesDailyHistory[0].notes.includes('reel/Archive S') && state.notesDailyHistory[0].notes.split('archive.user/1').length===2"));
             js("document.getElementById('notesBtn').click();true");
             await("document.getElementById('notesDialog').open && document.getElementById('notes').clientWidth>0");
-            js("document.getElementById('notes').value='stories/archive.user/1 V\\nreel/Archive S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));true");
+            js("document.getElementById('notes').value='reel/Archive S\\nstories/archive.user/1 V';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notes').dispatchEvent(new Event('blur'));true");
             assertEquals("Two parsed tagged note dividers", "true", js("Builder.noteSeparatorGroups(document.getElementById('notes').value).length===2"));
             js("notesView.refreshNow();true");
             await("document.querySelectorAll('.notes-group-divider').length===2");
@@ -204,6 +204,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             await("document.getElementById('count').textContent==='3 bağlantı'");
             js("document.getElementById('paste').click();true");
             await("document.getElementById('count').textContent==='3 bağlantı'");
+            js("document.getElementById('commandDetails').open=true;true");
             js("document.getElementById('itemOnly').value='2';document.getElementById('itemOnly').dispatchEvent(new Event('input'));true");
             await("document.getElementById('output').textContent.includes('--playlist-items \"2\"')");
             js("document.getElementById('notesBtn').click();document.getElementById('notes').value='https://instagram.com/stories/stock.user/1 - SClip, sonra V+S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
@@ -247,6 +248,29 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             while(!activity.isFinishing() && SystemClock.uptimeMillis()<deadline) SystemClock.sleep(100);
             assertTrue("Two consecutive back presses exit",activity.isFinishing());
         } finally { getInstrumentation().runOnMainSync(() -> activity.finish()); }
+    }
+    public void testBackupRequestCodeAndGeneratedVersionAsset() throws Exception {
+        assertFalse("Backup import and installer permission request codes must be distinct",
+            MainActivity.IMPORT_BACKUP == UpdateController.INSTALL_PERMISSION);
+        launch();
+        try {
+            await("typeof window.APP_VERSION==='string' && window.APP_VERSION.length>0");
+            assertEquals(BuildConfig.VERSION_NAME,
+                (String)new org.json.JSONTokener(js("window.APP_VERSION")).nextValue());
+            getInstrumentation().runOnMainSync(() -> {
+                try {
+                    java.lang.reflect.Method dispatch = MainActivity.class.getDeclaredMethod(
+                        "onActivityResult", int.class, int.class, Intent.class);
+                    dispatch.setAccessible(true);
+                    dispatch.invoke(activity, MainActivity.IMPORT_BACKUP, Activity.RESULT_CANCELED, null);
+                } catch (Exception failure) {
+                    throw new AssertionError(failure);
+                }
+            });
+            assertFalse("Cancelling backup selection must not finish the activity", activity.isFinishing());
+        } finally {
+            getInstrumentation().runOnMainSync(() -> activity.finish());
+        }
     }
     public void testFixedEdition() throws Exception {
         launch();

@@ -324,6 +324,85 @@
     flush();
     return groups;
   }
+  // Shared one-entry analysis cache: the overlay and debounced link counter consume the same result.
+  let notesAnalysisSource=null,notesAnalysisResult=null;
+  function analyzeNotes(text) {
+    const source=String(text);
+    if(source===notesAnalysisSource && notesAnalysisResult) return notesAnalysisResult;
+    const lines=source.split('\n'),separatorGroups=[],visualTags=[],taggedLinkGroups=[];
+    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
+    const visualPattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
+    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
+    let active=null,copyCategory=null;
+    const flush=()=>{
+      if(active && active.urls.length && active.anchors.length)
+        taggedLinkGroups.push({tag:active.tag,urls:active.urls,anchors:active.anchors});
+      active=null;
+    };
+    for(const line of lines) {
+      const urls=parseNoteUrls(line,true);
+      let nextCategory=null;
+      if(urls.length) {
+        const path=new URL(urls[0]).pathname.toLowerCase();
+        if(path.startsWith('/stories/')) nextCategory='stories';
+        else if(path.startsWith('/reel/')||path.startsWith('/p/')||path.startsWith('/tv/')) nextCategory='reels';
+      }
+      const nextTag=noteFormatTag(line),lineEnd=position+line.length;
+      const sectionBoundary=category==='reels' && nextCategory==='stories';
+      const tagBoundary=nextTag!==null && tag!==null && nextTag!==tag;
+      if(sectionBoundary || tagBoundary) {
+        if(blank!==null || tagBoundary) {
+          const group={offset:blank!==null ? blank : position,count};
+          if(blank!==null) group.blankRow=true;
+          if(sectionBoundary) group.wall=true;
+          else if(tagBoundary && blank===null) group.gap=true;
+          separatorGroups.push(group);
+        }
+        count=0;
+      }
+      if(nextTag!==null) tag=nextTag;
+      if(nextCategory!==null) category=nextCategory;
+      if(tag!==null) count+=urls.length;
+      blank=line.trim() ? null : position;
+      if(line.trim()) terminalBlank=null;
+      else if(terminalBlank===null) terminalBlank=position;
+
+      visualPattern.lastIndex=0;
+      const lineTags=[];
+      let match;
+      while((match=visualPattern.exec(line))) {
+        if(!parseNoteUrls(match[2],true).length) continue;
+        const start=position+match.index+match[0].lastIndexOf(match[4]);
+        const range={start,end:start+match[4].length,text:match[4]};
+        visualTags.push(range);lineTags.push(range);
+      }
+
+      const copySectionBoundary=copyCategory==='reels' && nextCategory==='stories';
+      const copyTagBoundary=nextTag!==null && active!==null && active.tag!==nextTag;
+      if(copySectionBoundary || copyTagBoundary) flush();
+      if(nextTag!==null) {
+        if(!active) active={tag:nextTag,urls:[],anchors:[],urlSet:new Set()};
+        for(const anchor of lineTags) active.anchors.push(anchor);
+      }
+      if(active) for(const url of urls) {
+        if(!active.urlSet.has(url)) {active.urlSet.add(url);active.urls.push(url);}
+      }
+      if(nextCategory!==null) copyCategory=nextCategory;
+      position=lineEnd+1;
+    }
+    if(tag!==null) {
+      const group={offset:terminalBlank!==null ? terminalBlank : source.length,count,afterEnd:terminalBlank===null};
+      if(terminalBlank!==null) group.blankRow=true;
+      separatorGroups.push(group);
+    }
+    flush();
+    // Match the established counter semantics for pasted/legacy note forms.
+    const cleaned=cleanManualNotes(source);
+    const linkCount=cleaned.split(/\r?\n/).reduce((total,line)=>total+parseNoteUrls(line,true).length,0);
+    notesAnalysisSource=source;
+    notesAnalysisResult={separatorGroups,visualTags,taggedLinkGroups,linkCount};
+    return notesAnalysisResult;
+  }
   function parseInstagramUrls(text, skipInvalid, normalizeBare) {
     const urls = [], seen = new Set();
     const source = expandInstagramUrls(normalizeBare ? normalizeBareUsernames(String(text)) : String(text));
@@ -349,9 +428,7 @@
   // Command parsing keeps bare-username compatibility; Link Notes only accepts explicit routes.
   function parseUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,true); }
   function parseNoteUrls(text, skipInvalid) { return parseInstagramUrls(text,skipInvalid,false); }
-  function countNoteLinks(text) {
-    return cleanManualNotes(text).split(/\r?\n/).reduce((count,line)=>count+parseNoteUrls(line,true).length,0);
-  }
+  function countNoteLinks(text) { const source=String(text); return (source===notesAnalysisSource && notesAnalysisResult ? notesAnalysisResult : analyzeNotes(source)).linkCount; }
   function numeric(value, label) {
     if (!/^\d+(?:\.\d+)?$/.test(String(value).trim()) || !Number.isFinite(Number(value)))
       throw Error(label + ' sıfır veya pozitif bir sayı olmalı.');
@@ -410,6 +487,21 @@
       "  mkdir -p -- \"$PRIVATE_BASE\" || exit 1",
       "fi",
       "RUN_TMP=$(mktemp -d \"$PRIVATE_BASE/ytdlp-frame.XXXXXX\") || exit 1",
+      "declare -A FRAME_NUMBER_INDEX=() CLIP_NUMBER_INDEX=() SCLIP_HASH_CACHE=()",
+      "index_output_numbers() {",
+      "  local FILE NAME",
+      "  find \"$OUT\" -maxdepth 1 -type f -print0 > \"$RUN_TMP/frame-index.nul\" || return 1",
+      "  while IFS= read -r -d '' FILE; do",
+      "    NAME=\${FILE##*/}",
+      "    if [[ \"$NAME\" =~ ^(.*)-([0-9]+)\\.jpg$ ]]; then FRAME_NUMBER_INDEX[\"\${BASH_REMATCH[1]}/\${BASH_REMATCH[2]}\"]=1; fi",
+      "  done < \"$RUN_TMP/frame-index.nul\"",
+      "  find \"$CLIP_OUT\" -maxdepth 1 -type f -print0 > \"$RUN_TMP/clip-index.nul\" || return 1",
+      "  while IFS= read -r -d '' FILE; do",
+      "    NAME=\${FILE##*/}",
+      "    if [[ \"$NAME\" =~ ^(.*)-([0-9]+)\\.([^./]+)$ ]]; then CLIP_NUMBER_INDEX[\"\${BASH_REMATCH[1]}/\${BASH_REMATCH[2]}.\${BASH_REMATCH[3]}\"]=1; fi",
+      "  done < \"$RUN_TMP/clip-index.nul\"",
+      "}",
+      "index_output_numbers || { rm -rf -- \"$RUN_TMP\"; printf '%s\\n' 'Output number index could not be created' >&2; exit 1; }",
       "PUBLISH_TMP=\"\"",
       ...(keepClip ? ["CLIP_PUBLISH_TMP=\"\""] : []),
       "cleanup() {",
@@ -427,17 +519,15 @@
       "  printf '%s\\n' \"$SIZE\"",
       "}",
       "source_dimensions() {",
-      "  local SIZE ORIENTATION ROTATION",
-      "  SIZE=$(video_dimensions \"$1\") || return 1",
-      "  ORIENTATION=$(ffprobe -v error -select_streams v:0 -show_entries stream_tags=rotate:stream_side_data=rotation -of default=noprint_wrappers=1 \"$1\" 2>/dev/null) || return 1",
-      "  case \"$ORIENTATION\" in",
-      "    *rotation=*) ROTATION=${ORIENTATION##*rotation=};;",
-      "    *TAG:rotate=*) ROTATION=${ORIENTATION##*TAG:rotate=};;",
-      "    *) ROTATION=0;;",
-      "  esac",
-      "  ROTATION=${ROTATION%%$'\\n'*}",
+      "  local META KEY VALUE WIDTH= HEIGHT= ROTATION=0 SIZE",
+      "  META=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height:stream_tags=rotate:stream_side_data=rotation -of default=noprint_wrappers=1 \"$1\" 2>/dev/null) || return 1",
+      "  while IFS='=' read -r KEY VALUE; do",
+      "    case \"$KEY\" in width) WIDTH=$VALUE;; height) HEIGHT=$VALUE;; rotation|TAG:rotate) ROTATION=$VALUE;; esac",
+      "  done <<< \"$META\"",
+      "  [[ \"$WIDTH\" =~ ^[1-9][0-9]*$ && \"$HEIGHT\" =~ ^[1-9][0-9]*$ ]] || return 1",
+      "  SIZE=\"\${WIDTH}x\${HEIGHT}\"",
       "  case \"$ROTATION\" in",
-      "    90|-90|270|-270|90.0*|-90.0*|270.0*|-270.0*) SIZE=\"${SIZE#*x}x${SIZE%x*}\";;",
+      "    90|-90|270|-270|90.0*|-90.0*|270.0*|-270.0*) SIZE=\"\${SIZE#*x}x\${SIZE%x*}\";;",
       "  esac",
       "  printf '%s\\n' \"$SIZE\"",
       "}",
@@ -455,11 +545,19 @@
       "  printf '%s\\n' \"$VALUE\"",
       "}",
       "find_duplicate_clip() {",
-      "  local EXPECTED=\"$1\" EXISTING EXISTING_HASH",
+      "  local EXPECTED=\"$1\" SOURCE_SIZE=\"$2\" EXISTING EXISTING_SIZE EXISTING_HASH CACHE_KEY",
       "  [[ -d \"$SCLIP_DIR\" && -r \"$SCLIP_DIR\" && -x \"$SCLIP_DIR\" ]] || return 2",
       "  find \"$SCLIP_DIR\" -maxdepth 1 -type f -print0 > \"$ITEM_TMP/sclip-files.nul\" 2>/dev/null || return 2",
       "  while IFS= read -r -d '' EXISTING; do",
-      "    EXISTING_HASH=$(hash_file \"$EXISTING\") || return 2",
+      "    EXISTING_SIZE=$(stat -c %s -- \"$EXISTING\" 2>/dev/null) || return 2",
+      "    [[ \"$EXISTING_SIZE\" == \"$SOURCE_SIZE\" ]] || continue",
+      "    CACHE_KEY=$EXISTING",
+      "    if [[ \${SCLIP_HASH_CACHE[\"$CACHE_KEY\"]+cached} ]]; then",
+      "      EXISTING_HASH=\${SCLIP_HASH_CACHE[\"$CACHE_KEY\"]}",
+      "    else",
+      "      EXISTING_HASH=$(hash_file \"$EXISTING\") || return 2",
+      "      SCLIP_HASH_CACHE[\"$CACHE_KEY\"]=$EXISTING_HASH",
+      "    fi",
       "    [[ \"$EXISTING_HASH\" == \"$EXPECTED\" ]] && return 0",
       "  done < \"$ITEM_TMP/sclip-files.nul\"",
       "  return 1",
@@ -489,8 +587,9 @@
       "    case \"$VIDEO\" in *.part|*.ytdl|*.jpg|*.json) continue;; esac",
       "    VIDEO_FOUND=1",
       "    SAVED=0",
+      "    SOURCE_SIZE=$(stat -c %s -- \"$VIDEO\" 2>/dev/null) || { URL_ITEM_FAILURES=$((URL_ITEM_FAILURES+1)); ERRORS+=(\"$URL — "+message("kaynak dosya boyutu okunamadı","could not read source file size")+"\"); continue; }",
       "    SOURCE_HASH=$(hash_file \"$VIDEO\") || { URL_ITEM_FAILURES=$((URL_ITEM_FAILURES+1)); ERRORS+=(\"$URL — "+message("SHA-256 özeti okunamadı","could not read SHA-256 hash")+"\"); continue; }",
-      "    find_duplicate_clip \"$SOURCE_HASH\"",
+      "    find_duplicate_clip \"$SOURCE_HASH\" \"$SOURCE_SIZE\"",
       "    DUPLICATE_STATUS=$?",
       "    if [[ $DUPLICATE_STATUS -eq 0 ]]; then DUPLICATES=$((DUPLICATES+1)); URL_DUPLICATES=$((URL_DUPLICATES+1)); continue; fi",
       "    if [[ $DUPLICATE_STATUS -ne 1 ]]; then URL_ITEM_FAILURES=$((URL_ITEM_FAILURES+1)); ERRORS+=(\"$URL — "+message("SClip dosyaları okunamadı veya hash alınamadı","could not read or hash existing SClip files")+"\"); continue; fi",
@@ -510,14 +609,15 @@
       "      SEQUENCE=1",
       "      while :; do",
       "        SUFFIX=$(printf '%02d' \"$SEQUENCE\"); TARGET=\"$OUT/$BASE-$SUFFIX.jpg\"; CLIP_TARGET=\"$CLIP_OUT/$BASE-$SUFFIX.$EXT\"",
-      "        if [[ -e \"$TARGET\" || -L \"$TARGET\" || -e \"$CLIP_TARGET\" || -L \"$CLIP_TARGET\" ]]; then SEQUENCE=$((SEQUENCE+1)); continue; fi",
+      "        KEY=\"$BASE/$SUFFIX\"; CLIP_KEY=\"$BASE/$SUFFIX.$EXT\"",
+      "        if [[ \${FRAME_NUMBER_INDEX[\"$KEY\"]+x} || \${CLIP_NUMBER_INDEX[\"$CLIP_KEY\"]+x} || -e \"$TARGET\" || -L \"$TARGET\" || -e \"$CLIP_TARGET\" || -L \"$CLIP_TARGET\" ]]; then SEQUENCE=$((SEQUENCE+1)); continue; fi",
       "        mv -nT -- \"$CLIP_STAGED\" \"$CLIP_TARGET\" 2>/dev/null || break",
       "        if [[ -e \"$CLIP_STAGED\" ]]; then",
       "          if [[ -e \"$CLIP_TARGET\" || -L \"$CLIP_TARGET\" ]]; then SEQUENCE=$((SEQUENCE+1)); continue; fi",
       "          break",
       "        fi",
       "        mv -nT -- \"$STAGED\" \"$TARGET\" 2>/dev/null || true",
-      "        if [[ ! -e \"$STAGED\" ]]; then SAVED=1; URL_SAVED=1; SUCCESS=$((SUCCESS+1)); break; fi",
+      "        if [[ ! -e \"$STAGED\" ]]; then FRAME_NUMBER_INDEX[\"$KEY\"]=1; CLIP_NUMBER_INDEX[\"$CLIP_KEY\"]=1; SCLIP_HASH_CACHE[\"$CLIP_TARGET\"]=\"$SOURCE_HASH\"; SAVED=1; URL_SAVED=1; SUCCESS=$((SUCCESS+1)); break; fi",
       "        rm -f -- \"$CLIP_TARGET\"",
       "        if [[ -e \"$TARGET\" || -L \"$TARGET\" ]]; then SEQUENCE=$((SEQUENCE+1)); continue; fi",
       "        break",
@@ -567,6 +667,16 @@
       "  mkdir -p -- \"$PRIVATE_BASE\" || exit 1",
       "fi",
       "RUN_TMP=$(mktemp -d \"$PRIVATE_BASE/ytdlp-frame.XXXXXX\") || exit 1",
+      "declare -A FRAME_NUMBER_INDEX=()",
+      "index_frame_numbers() {",
+      "  local FILE NAME",
+      "  find \"$OUT\" -maxdepth 1 -type f -print0 > \"$RUN_TMP/frame-index.nul\" || return 1",
+      "  while IFS= read -r -d '' FILE; do",
+      "    NAME=\${FILE##*/}",
+      "    if [[ \"$NAME\" =~ ^(.*)-([0-9]+)\\.jpg$ ]]; then FRAME_NUMBER_INDEX[\"\${BASH_REMATCH[1]}/\${BASH_REMATCH[2]}\"]=1; fi",
+      "  done < \"$RUN_TMP/frame-index.nul\"",
+      "}",
+      "index_frame_numbers || { rm -rf -- \"$RUN_TMP\"; printf '%s\\n' 'Output number index could not be created' >&2; exit 1; }",
       "PUBLISH_TMP=\"\"",
       ...(keepClip ? ["CLIP_PUBLISH_TMP=\"\""] : []),
       "cleanup() {",
@@ -584,17 +694,15 @@
       "  printf '%s\\n' \"$SIZE\"",
       "}",
       "source_dimensions() {",
-      "  local SIZE ORIENTATION ROTATION",
-      "  SIZE=$(video_dimensions \"$1\") || return 1",
-      "  ORIENTATION=$(ffprobe -v error -select_streams v:0 -show_entries stream_tags=rotate:stream_side_data=rotation -of default=noprint_wrappers=1 \"$1\" 2>/dev/null) || return 1",
-      "  case \"$ORIENTATION\" in",
-      "    *rotation=*) ROTATION=${ORIENTATION##*rotation=};;",
-      "    *TAG:rotate=*) ROTATION=${ORIENTATION##*TAG:rotate=};;",
-      "    *) ROTATION=0;;",
-      "  esac",
-      "  ROTATION=${ROTATION%%$'\\n'*}",
+      "  local META KEY VALUE WIDTH= HEIGHT= ROTATION=0 SIZE",
+      "  META=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height:stream_tags=rotate:stream_side_data=rotation -of default=noprint_wrappers=1 \"$1\" 2>/dev/null) || return 1",
+      "  while IFS='=' read -r KEY VALUE; do",
+      "    case \"$KEY\" in width) WIDTH=$VALUE;; height) HEIGHT=$VALUE;; rotation|TAG:rotate) ROTATION=$VALUE;; esac",
+      "  done <<< \"$META\"",
+      "  [[ \"$WIDTH\" =~ ^[1-9][0-9]*$ && \"$HEIGHT\" =~ ^[1-9][0-9]*$ ]] || return 1",
+      "  SIZE=\"\${WIDTH}x\${HEIGHT}\"",
       "  case \"$ROTATION\" in",
-      "    90|-90|270|-270|90.0*|-90.0*|270.0*|-270.0*) SIZE=\"${SIZE#*x}x${SIZE%x*}\";;",
+      "    90|-90|270|-270|90.0*|-90.0*|270.0*|-270.0*) SIZE=\"\${SIZE#*x}x\${SIZE%x*}\";;",
       "  esac",
       "  printf '%s\\n' \"$SIZE\"",
       "}",
@@ -669,9 +777,10 @@
         "      SEQUENCE=1",
         "      while :; do",
         "        SUFFIX=$(printf '%02d' \"$SEQUENCE\"); TARGET=\"$OUT/$BASE-$SUFFIX.jpg\"",
-        "        if [[ -e \"$TARGET\" || -L \"$TARGET\" ]]; then SEQUENCE=$((SEQUENCE+1)); continue; fi",
+        "KEY=\"$BASE/$SUFFIX\"",
+        "if [[ \${FRAME_NUMBER_INDEX[\"$KEY\"]+x} || -e \"$TARGET\" || -L \"$TARGET\" ]]; then SEQUENCE=$((SEQUENCE+1)); continue; fi",
         "        mv -nT -- \"$STAGED\" \"$TARGET\" 2>/dev/null || break",
-        "        if [[ ! -e \"$STAGED\" ]]; then SAVED=1; SUCCESS=$((SUCCESS+1)); break; fi",
+        "if [[ ! -e \"$STAGED\" ]]; then FRAME_NUMBER_INDEX[\"$KEY\"]=1; SAVED=1; SUCCESS=$((SUCCESS+1)); break; fi",
         "        [[ -e \"$TARGET\" || -L \"$TARGET\" ]] || break",
         "        SEQUENCE=$((SEQUENCE+1))",
         "      done",
@@ -739,5 +848,5 @@
     return {command:args.join(' \\\n  '), urls, settings:s,
       cuts:['av','video'].includes(s.mode) ? cuts : [], selection:input.selection || {}, commandCount:1};
   }
-  return {defaults, normalizeSettings, quote, shellPath, engineExecutable, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteFormatTag, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
+  return {defaults, normalizeSettings, quote, shellPath, engineExecutable, collectionKind, selectionSpec, normalizeBareUsernames, cleanNoteUrls, cleanNotes, cleanManualNotes, mergeDailyNotes, spaceNoteGroups, noteFormatTag, noteSeparatorOffsets, noteSeparatorGroups, noteVisualTags, noteTaggedLinkGroups, analyzeNotes, countNoteLinks, parseUrls, parseNoteUrls, removeUrl, validateCut, template, storyMetadata, build};
 });

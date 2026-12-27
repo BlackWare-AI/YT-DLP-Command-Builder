@@ -5,31 +5,39 @@ window.NotesUI={attach(editor,options={}) {
   const layer=document.createElement('div'),overlay=document.createElement('div');
   layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.appendChild(overlay);editor.parentNode.insertBefore(layer,editor.nextSibling);
   function clearOverlay(){while(overlay.firstChild)overlay.removeChild(overlay.firstChild);}
-  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='';
+  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='',measureMirror=null;
+  function clearMeasureMirror(){if(!measureMirror)return;while(measureMirror.firstChild)measureMirror.removeChild(measureMirror.firstChild);}
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
   function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;overlay.style.transform=top?'translateY(-'+top+'px)':'';}
   function measure(){
     frame=0;
-    if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;return;}
+    if(!editor.closest('dialog').open||!editor.clientWidth){measuredValue=null;clearMeasureMirror();return;}
     const value=editor.value,hasRoute=routeCandidate.test(value);
-    const groups=hasRoute?Builder.noteSeparatorGroups(value):[];
+    const analysis=hasRoute?Builder.analyzeNotes(value):null;
+    const groups=analysis ? analysis.separatorGroups : [];
     const style=getComputedStyle(editor);
     const geometry=[editor.clientWidth,style.font,style.lineHeight,style.padding,style.letterSpacing,style.wordBreak,style.overflowWrap,style.whiteSpace,style.textIndent,style.textAlign,style.direction].join('\u0000');
     if(value===measuredValue&&geometry===measuredGeometry){scroll();return;}
     measuredValue=value;measuredGeometry=geometry;clearOverlay();lastScrollTop=null;overlay.style.transform='';
     if(!hasRoute)return;
-    const tags=Builder.noteVisualTags(value),copyGroups=Builder.noteTaggedLinkGroups(value,tags);
+    const tags=analysis.visualTags,copyGroups=analysis.taggedLinkGroups;
     if(!groups.length&&!tags.length)return;
     const copyGroupByStart=new Map();
     for(const group of copyGroups) for(const anchor of group.anchors) copyGroupByStart.set(anchor.start,group);
-    const mirror=document.createElement('div');
-    Object.assign(mirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',boxSizing:'border-box',
-      width:editor.clientWidth+'px',whiteSpace:style.whiteSpace,font:style.font,
+    if(!measureMirror) {
+      measureMirror=document.createElement('div');
+      measureMirror.className='notes-measure-mirror';
+      Object.assign(measureMirror.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',boxSizing:'border-box',border:'0'});
+      document.body.appendChild(measureMirror);
+    }
+    const mirror=measureMirror;
+    Object.assign(mirror.style,{width:editor.clientWidth+'px',whiteSpace:style.whiteSpace,font:style.font,
       lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing,
-      tabSize:style.tabSize,padding:style.padding,border:'0',wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,
+      tabSize:style.tabSize,padding:style.padding,wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,
       textIndent:style.textIndent,textAlign:style.textAlign,direction:style.direction,
       fontKerning:style.fontKerning,fontFeatureSettings:style.fontFeatureSettings,
       fontVariant:style.fontVariant,fontStretch:style.fontStretch,textRendering:style.textRendering});
+    clearMeasureMirror();
     const operations=[];let tagCursor=0,groupCursor=0;
     // Both source lists are already ordered by offset; merge them in linear time.
     while(tagCursor<tags.length||groupCursor<groups.length) {
@@ -55,11 +63,9 @@ window.NotesUI={attach(editor,options={}) {
         markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
       }
     }
-    mirror.appendChild(document.createTextNode(value.slice(previous)));document.body.appendChild(mirror);
-    const mirrorRect=mirror.getBoundingClientRect();
+    mirror.appendChild(document.createTextNode(value.slice(previous)));const mirrorRect=mirror.getBoundingClientRect();
     const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
     const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,blankRow:item.blankRow,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
-    mirror.parentNode.removeChild(mirror);
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
     const overlayNodes=document.createDocumentFragment();
     for(const item of measuredTags){
@@ -90,19 +96,19 @@ window.NotesUI={attach(editor,options={}) {
     for(const item of measuredDividers){
       const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'')+(item.gap?' notes-tag-group-gap':'');
       divider.textContent='';
-      const dashSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      // Draw dividers with CSS backgrounds instead of allocating an SVG and line per group.
+      // Keep 2.5 px dots at 7 px centers; wall dash proportions scale with the former 100-unit SVG viewBox.
       if(item.wall){
-        dashSvg.setAttribute('viewBox','0 0 100 2');
-        dashSvg.setAttribute('preserveAspectRatio','none');
+        const scale=editor.clientWidth/100;
+        divider.style.backgroundImage='repeating-linear-gradient(to right,#929292 0 '+(1.5*scale)+'px,transparent '+(1.5*scale)+'px '+(4.5*scale)+'px)';
+        divider.style.backgroundSize=(4.5*scale)+'px 2px';
+        divider.style.backgroundPosition='1px center';
+      }else{
+        divider.style.backgroundImage='radial-gradient(circle,#929292 1.25px,transparent 1.35px)';
+        divider.style.backgroundSize='7px 3px';
+        divider.style.backgroundPosition='-2.5px center';
       }
-      dashSvg.setAttribute('aria-hidden','true');
-      const dashLine=document.createElementNS('http://www.w3.org/2000/svg','line');
-      dashLine.setAttribute('x1','1');dashLine.setAttribute('x2',item.wall?'99':'99%');dashLine.setAttribute('y1','1');dashLine.setAttribute('y2','1');
-      dashLine.setAttribute('stroke','#929292');dashLine.setAttribute('stroke-width',item.wall?'2':'2.5');
-      dashLine.setAttribute('stroke-linecap','round');
-      // Tagged-group dots are 2.5 px round marks with 7 px center-to-center spacing.
-      dashLine.setAttribute('stroke-dasharray',item.wall?'1.5 3':'0 7');
-      dashSvg.appendChild(dashLine);divider.appendChild(dashSvg);
+      divider.style.backgroundRepeat='repeat-x';
       const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.
       // A real empty editor row gives the divider a full line-height slot.

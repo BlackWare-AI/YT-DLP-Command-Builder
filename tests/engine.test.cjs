@@ -77,14 +77,13 @@ function frameFixture(t) {
  sources.vfr=path.join(root,'vfr.mkv');execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=96x64:rate=10:duration=1','-vf',"select='eq(n,0)+eq(n,2)+eq(n,4)+eq(n,9)'",'-fps_mode','vfr','-c:v','ffv1',sources.vfr]);
  fs.writeFileSync(path.join(bin,'yt-dlp'),`#!/usr/bin/env bash\nset -u\nif [[ "$1" == "--version" ]]; then printf '0xvid-test\\n'; exit 0; fi\nURL= OUT=\nwhile (($#)); do case "$1" in -P) OUT=$2; shift 2;; --download-sections) [[ "$2" == "*0-1" ]] || exit 9; shift 2;; -f) [[ "$2" == bv ]] || exit 8; shift 2;; --) shift; URL=$1; shift;; *) shift;; esac; done\nprintf '%s\\n' "$URL" >> "$FRAME_LOG"\n[[ "$URL" == *bad* ]] && exit 1\n[[ "$URL" == *empty* ]] && exit 0\nif [[ "$URL" == *mixed* ]]; then cp -- "$FRAME_ROOT/fps30.mkv" "$OUT/duplicate-item.mkv"; cp -- "$FRAME_ROOT/fps24.mkv" "$OUT/new-item.mkv"; exit 0; fi\nSOURCE="$FRAME_ROOT/$FRAME_KIND.mkv"\n[[ "$URL" != *short* ]] || SOURCE="$FRAME_ROOT/short.mkv"\ncp -- "$SOURCE" "$OUT/account-20261029-1530-01.mkv"\nif [[ "$URL" == *multi* ]]; then cp -- "$SOURCE" "$OUT/account-20261029-1530-02.mkv"; fi\n`,{mode:0o755});
  fs.writeFileSync(path.join(tools,'yt-dlp'),fs.readFileSync(path.join(bin,'yt-dlp'),'utf8').replace('0xvid-test','nightly-test'),{mode:0o755});
- const shaScript="#!/usr/bin/env bash\nif [[ \"${SHA_FAIL:-0}\" == 1 ]]; then exit 1; fi\nif [[ \"${SHA_FAIL_AFTER_SOURCE:-0}\" == 1 ]]; then n=0; [[ -f \"$SHA_COUNTER\" ]] && read -r n < \"$SHA_COUNTER\"; n=$((n+1)); printf \"%s\" \"$n\" > \"$SHA_COUNTER\"; [[ \"$n\" -ge 2 ]] && exit 1; fi\nexec REAL_SHA256SUM \"$@\"\n";
- const realSha=execFileSync('which',['sha256sum'],{encoding:'utf8'}).trim();
+ const shaScript="#!/usr/bin/env bash\nif [[ -n \"${SHA_LOG:-}\" ]]; then printf \"hash\\n\" >> \"$SHA_LOG\"; fi\nif [[ \"${SHA_FAIL:-0}\" == 1 ]]; then exit 1; fi\nif [[ \"${SHA_FAIL_AFTER_SOURCE:-0}\" == 1 ]]; then n=0; [[ -f \"$SHA_COUNTER\" ]] && read -r n < \"$SHA_COUNTER\"; n=$((n+1)); printf \"%s\" \"$n\" > \"$SHA_COUNTER\"; [[ \"$n\" -ge 2 ]] && exit 1; fi\nexec REAL_SHA256SUM \"$@\"\n";const realSha=execFileSync('which',['sha256sum'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'sha256sum'),shaScript.replace('REAL_SHA256SUM',B.quote(realSha)),{mode:0o755});
  const real=execFileSync('which',['ffmpeg'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'ffmpeg'),`#!/usr/bin/env bash\nif [[ " $* " == *" -q:v 1 "* ]]; then\n if [[ "\${FRAME_BEHAVIOR:-}" == signal ]]; then kill -TERM "$PPID"; exit 1; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == broken ]]; then printf broken > "\${@: -1}"; exit 0; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == fallback && " $* " == *" -vf "* ]]; then exit 0; fi\n printf '%s\\n' encode >> "$FRAME_ENCODINGS"\nfi\nexec ${B.quote(real)} "$@"\n`,{mode:0o755});
  const output=path.join(home,'storage/shared/Download/Apps/YT-DLPTemp/Frame');
  const clipOutput=path.join(home,'storage/shared/Download/Apps/YT-DLPTemp/SClip');
- const env={...process.env,HOME:home,PREFIX:prefix,TMPDIR:path.join(root,'missing','tmp'),PATH:tools+path.delimiter+process.env.PATH,FRAME_ROOT:root,FRAME_KIND:'fps30',FRAME_LOG:path.join(root,'urls.log'),FRAME_ENCODINGS:path.join(root,'encodings.log'),SHA_COUNTER:path.join(root,'sha-count')};
+ const env={...process.env,HOME:home,PREFIX:prefix,TMPDIR:path.join(root,'missing','tmp'),PATH:tools+path.delimiter+process.env.PATH,FRAME_ROOT:root,FRAME_KIND:'fps30',FRAME_LOG:path.join(root,'urls.log'),FRAME_ENCODINGS:path.join(root,'encodings.log'),SHA_COUNTER:path.join(root,'sha-count'),SHA_LOG:path.join(root,'sha.log')};
  function build(links='https://instagram.com/stories/account/123',settings={}) {return B.build({links,settings:{mode:'frame_sclip',cookies:'$HOME/cookies with $ literal.txt',requests:'0',min:'0',max:'0',...settings}}).command;}
  function run(links,settings={},extra={}) {const command=build(links,settings);execFileSync('bash',['-n'],{input:command});const result=spawnSync('bash',['-c',command],{env:{...env,...extra},encoding:'utf8',timeout:20000});assert.doesNotMatch((result.stdout||'')+(result.stderr||''),/Overwrite|Press Enter|\[y\/N\]|\[Y\/n\]/i);return result;}
  function clean() {
@@ -99,7 +98,7 @@ function frameFixture(t) {
   if(!first) for(let i=1;i<frames.length;i++) if(Math.abs(Number(frames[i].best_effort_timestamp_time)-start-target)<Math.abs(Number(frames[index].best_effort_timestamp_time)-start-target)-1e-8) index=i;
   const file=path.join(root,'expected.jpg');execFileSync(real,['-hide_banner','-loglevel','error','-nostdin','-y','-i',source,'-map','0:v:0','-vf',`select=eq(n\\,${index})`,'-frames:v','1','-q:v','1','-pix_fmt','yuvj444p',file]);return fs.readFileSync(file);
  }
- return {root,home,prefix,tools,sources,output,clipOutput,env,build,run,clean,expected};
+ return {root,home,prefix,tools,sources,output,clipOutput,env,build,run,clean,expected,shaLog:env.SHA_LOG};
 }
 test('Clip and Frame produces a matching SClip and nearest JPG at 1/24/30/60 FPS and variable FPS',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);const command=f.build();
@@ -148,6 +147,12 @@ test('Clip and Frame skips repeated bytes and preserves existing files',{skip:!f
  const blocked=path.join(f.root,'prefix-file');fs.writeFileSync(blocked,'keep');
  for(const file of fs.readdirSync(f.clipOutput))fs.rmSync(path.join(f.clipOutput,file));const fallback=f.run(undefined,{}, {PREFIX:blocked});assert.equal(fallback.status,0,fallback.stderr);assert.equal(fs.readFileSync(blocked,'utf8'),'keep');assert.deepEqual(fs.readdirSync(path.join(f.home,'.cache/yt-dlp-frame')),[]);f.clean();
 });
+test('Frame source metadata uses one combined FFprobe query for dimensions and orientation',()=>{
+ const command=B.build(input({mode:'frame'})).command;
+ assert.match(command,/-show_entries stream=width,height:stream_tags=rotate:stream_side_data=rotation/);
+ assert.match(command,/read -r KEY VALUE/);
+ assert.doesNotMatch(command,/-show_entries stream_tags=rotate:stream_side_data=rotation -of/);
+});
 test('Single Frame ignores the SClip duplicate list and preserves JPG-only behavior',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
  fs.copyFileSync(f.sources.fps30,path.join(f.clipOutput,'same-video-different-name.mkv'));
@@ -164,7 +169,58 @@ test('Clip and Frame skips identical bytes even when the saved filename differs'
  const result=f.run();assert.equal(result.status,0,result.stderr);
  assert.match(result.stdout,/Başarılı çift: 0 \| Tekrarlanan: 1 \| Başarısız: 0/);
  assert.equal(fs.readdirSync(f.output).length,0);
- assert.deepEqual(fs.readdirSync(f.clipOutput),['renamed-existing-video.mkv']);f.clean();
+ assert.deepEqual(fs.readdirSync(f.clipOutput),['renamed-existing-video.mkv']);
+ assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'hash source and same-sized existing clip');f.clean();
+});
+test('Frame + SClip compares same-sized existing clips by SHA-256, not size alone',{skip:!ffmpegAvailable},t=>{
+ const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
+ const different=fs.readFileSync(f.sources.fps30);different[0]^=0xff;
+ fs.writeFileSync(path.join(f.clipOutput,'same-size-different-content.mkv'),different);
+ const result=f.run();assert.equal(result.status,0,result.stderr);
+ assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 0 \| Başarısız: 0/);
+ assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
+ assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'source and same-sized candidate both require SHA-256');
+ f.clean();
+});
+test('Frame and SClip output indexes preserve the first free sequence number',{skip:!ffmpegAvailable},t=>{
+ const f=frameFixture(t);fs.mkdirSync(f.output,{recursive:true});fs.mkdirSync(f.clipOutput,{recursive:true});
+ for(const n of ['01','02','04']) {
+  fs.writeFileSync(path.join(f.output,'account-20261029-1530-'+n+'.jpg'),'occupied');
+  fs.writeFileSync(path.join(f.clipOutput,'account-20261029-1530-'+n+'.mkv'),'occupied');
+ }
+ const result=f.run();assert.equal(result.status,0,result.stderr);
+ assert.ok(fs.existsSync(path.join(f.output,'account-20261029-1530-03.jpg')));
+ assert.ok(fs.existsSync(path.join(f.clipOutput,'account-20261029-1530-03.mkv')));
+ assert.equal(fs.readFileSync(path.join(f.output,'account-20261029-1530-01.jpg'),'utf8'),'occupied');
+ assert.equal(fs.readFileSync(path.join(f.output,'account-20261029-1530-02.jpg'),'utf8'),'occupied');
+ assert.equal(fs.readFileSync(path.join(f.output,'account-20261029-1530-04.jpg'),'utf8'),'occupied');
+ f.clean();
+});
+test('Frame-only output index also reuses the first numbering gap',{skip:!ffmpegAvailable},t=>{
+ const f=frameFixture(t);fs.mkdirSync(f.output,{recursive:true});
+ for(const n of ['01','02','04']) fs.writeFileSync(path.join(f.output,'account-20261029-1530-'+n+'.jpg'),'occupied');
+ const result=f.run(undefined,{mode:'frame'});assert.equal(result.status,0,result.stderr);
+ assert.ok(fs.existsSync(path.join(f.output,'account-20261029-1530-03.jpg')));
+ assert.equal(fs.readdirSync(f.output).filter(name=>name.endsWith('.jpg')).length,4);
+ f.clean();
+});
+test('Frame + SClip reuses known SHA-256 values for clips saved earlier in the same run',{skip:!ffmpegAvailable},t=>{
+ const f=frameFixture(t);
+ const links='https://instagram.com/stories/account.one/1 https://instagram.com/stories/account.two/2';
+ const result=f.run(links);assert.equal(result.status,0,result.stderr);
+ assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 1 \| Başarısız: 0/);
+ assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'hash each downloaded source, but reuse the published clip hash');
+ assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
+ assert.deepEqual(fs.readdirSync(f.clipOutput),['account-20261029-1530-01.mkv']);
+ f.clean();
+});
+test('Frame + SClip skips SHA-256 for existing clips with a different file size',{skip:!ffmpegAvailable},t=>{
+ const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
+ fs.writeFileSync(path.join(f.clipOutput,'unrelated-size.mkv'),'not the same file size');
+ const result=f.run();assert.equal(result.status,0,result.stderr);
+ assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 0 \| Başarısız: 0/);
+ assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,1,'only the downloaded source should be hashed');
+ assert.deepEqual(fs.readdirSync(f.clipOutput).sort(),['account-20261029-1530-01.mkv','unrelated-size.mkv']);f.clean();
 });
 test('Frame continues after a duplicate video within the same URL and saves later new content',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
@@ -460,6 +516,7 @@ test('English Clip and Frame translates paired-output messages and keeps the sam
   ['geçici klasör oluşturulamadı','could not create temporary directory'],
   ['indirme başarısız','download failed'],
   ['video bulunamadı','video not found'],
+  ['kaynak dosya boyutu okunamadı','could not read source file size'],
   ['SHA-256 özeti okunamadı','could not read SHA-256 hash'],
   ['SClip dosyaları okunamadı veya hash alınamadı','could not read or hash existing SClip files'],
   ['kaynak çözünürlüğü okunamadı','could not read source dimensions'],
@@ -550,6 +607,23 @@ test('tag copy groups include only links under each visible tag and split at the
   ['/reel/a','/reel/b'],['/reel/c'],['/reel/d'],['/stories/e']
  ]);
  assert.deepEqual(groups.map(group=>group.anchors.length),[1,1,1,1]);
+});
+test('shared Link Notes analysis preserves overlay, copy-group and counter results',()=>{
+ const fixtures=[
+  'reel/a V\nreel/b\nreel/c S\nreel/d V\nstories/e V',
+  'stories/a/1 V\n\nreel/b A12\nreel/c SX1\nstories/d/4 S',
+  'Serbest açıklama\nreel/Clip V\nstories/user/123 S\nA stories/not-a-tag/5',
+  'https://www.instagram.com/reel/abc/?igsh=x V\nhttps://instagram.com/stories/user/123?utm_source=x S'
+ ];
+ for(const value of fixtures) {
+  const analysis=B.analyzeNotes(value),tags=B.noteVisualTags(value);
+  assert.deepEqual(analysis.separatorGroups,B.noteSeparatorGroups(value));
+  assert.deepEqual(analysis.visualTags,tags);
+  assert.deepEqual(analysis.taggedLinkGroups,B.noteTaggedLinkGroups(value,tags));
+  const expectedCount=B.cleanManualNotes(value).split(/\r?\n/).reduce((total,line)=>total+B.parseNoteUrls(line,true).length,0);
+  assert.equal(analysis.linkCount,expectedCount);
+  assert.strictEqual(B.analyzeNotes(value),analysis,'unchanged editor text reuses its analysis result');
+ }
 });
 test('daily archive retains every accepted URL form after notes are removed or retagged',()=>{
  const variants=['www.instagram.com/stories/b/2?utm_source=x','instagram.com/stories/b/2?psln=x','stories/b/2?utm_source=x','https://instagram.com/stories/b/2/?igsh=x','(stories/b/2/)','(www.instagram.com/stories/b/2)'];
