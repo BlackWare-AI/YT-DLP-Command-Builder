@@ -96,19 +96,19 @@ window.NotesUI={attach(editor,options={}) {
     for(const item of measuredDividers){
       const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'')+(item.gap?' notes-tag-group-gap':'');
       divider.textContent='';
-      const dashSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      // Draw dividers with CSS backgrounds instead of allocating an SVG and line per group.
+      // Keep 2.5 px dots at 7 px centers; wall dash proportions scale with the former 100-unit SVG viewBox.
       if(item.wall){
-        dashSvg.setAttribute('viewBox','0 0 100 2');
-        dashSvg.setAttribute('preserveAspectRatio','none');
+        const scale=editor.clientWidth/100;
+        divider.style.backgroundImage='repeating-linear-gradient(to right,#929292 0 '+(1.5*scale)+'px,transparent '+(1.5*scale)+'px '+(4.5*scale)+'px)';
+        divider.style.backgroundSize=(4.5*scale)+'px 2px';
+        divider.style.backgroundPosition='1px center';
+      }else{
+        divider.style.backgroundImage='radial-gradient(circle,#929292 1.25px,transparent 1.35px)';
+        divider.style.backgroundSize='7px 2px';
+        divider.style.backgroundPosition='-2.5px center';
       }
-      dashSvg.setAttribute('aria-hidden','true');
-      const dashLine=document.createElementNS('http://www.w3.org/2000/svg','line');
-      dashLine.setAttribute('x1','1');dashLine.setAttribute('x2',item.wall?'99':'99%');dashLine.setAttribute('y1','1');dashLine.setAttribute('y2','1');
-      dashLine.setAttribute('stroke','#929292');dashLine.setAttribute('stroke-width',item.wall?'2':'2.5');
-      dashLine.setAttribute('stroke-linecap','round');
-      // Tagged-group dots are 2.5 px round marks with 7 px center-to-center spacing.
-      dashLine.setAttribute('stroke-dasharray',item.wall?'1.5 3':'0 7');
-      dashSvg.appendChild(dashLine);divider.appendChild(dashSvg);
+      divider.style.backgroundRepeat='repeat-x';
       const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.
       // A real empty editor row gives the divider a full line-height slot.
