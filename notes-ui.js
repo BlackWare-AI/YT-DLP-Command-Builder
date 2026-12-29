@@ -139,7 +139,6 @@ window.NotesUI={attach(editor,options={}) {
       appendText(row,value.slice(cursor,end));
       if(!row.childNodes.length)row.appendChild(document.createTextNode('\\u00a0'));
       preview.appendChild(row);
-      for(const divider of separators.get(last+1)||[])addDivider(preview,divider);
       line=last+1;
     }
     for(const divider of separators.get(sourceLines.length)||[])addDivider(preview,divider);
