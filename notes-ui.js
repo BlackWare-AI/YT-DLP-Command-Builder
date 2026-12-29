@@ -110,11 +110,11 @@ window.NotesUI={attach(editor,options={}) {
     }
     for(const link of links){
       const rect=link.previewMarker.getBoundingClientRect(),label=document.createElement('span');label.className='notes-inline-link';label.textContent=link.text;
-      Object.assign(label.style,{left:(rect.left-previewRect.left+borderLeft-1)+'px',top:(rect.top-previewRect.top+borderTop-1)+'px',width:rect.width+'px',height:rect.height+'px'});overlayNodes.appendChild(label);
+      Object.assign(label.style,{left:(rect.left-previewRect.left+borderLeft-1)+'px',top:(rect.top-previewRect.top+borderTop-1)+'px',width:rect.width+'px',height:rect.height+'px',font:style.font,lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing});overlayNodes.appendChild(label);
     }
     for(const separator of inlineSeparators){
       const rect=separator.marker.getBoundingClientRect(),label=document.createElement('span');label.className='notes-inline-separator';label.textContent=separator.text;
-      Object.assign(label.style,{left:(rect.left-previewRect.left+borderLeft-1)+'px',top:(rect.top-previewRect.top+borderTop-1)+'px',width:rect.width+'px',height:rect.height+'px'});overlayNodes.appendChild(label);
+      Object.assign(label.style,{left:(rect.left-previewRect.left+borderLeft-1)+'px',top:(rect.top-previewRect.top+borderTop-1)+'px',width:rect.width+'px',height:rect.height+'px',font:style.font,lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing});overlayNodes.appendChild(label);
     }
     // Read each marker's geometry once and build the detached overlay immediately;
     // avoid intermediate measured-result arrays and their per-marker wrapper objects.
@@ -131,7 +131,15 @@ window.NotesUI={attach(editor,options={}) {
         chip.addEventListener('pointerdown',event=>event.preventDefault());
         chip.addEventListener('click',event=>{
           event.preventDefault();event.stopPropagation();
-          const copied=group.urls.join('\n');
+          const copied=group.urls.map(value=>{
+            try {
+              const url=new URL(value);
+              const parts=url.pathname.split('/').filter(Boolean);
+              if(parts[0]==='stories' && parts.length>=3) return parts[1]+'/'+parts[2];
+              if(parts[0]==='reel' && parts[1]) return 'reel/'+parts[1];
+              return value;
+            } catch(e) { return value; }
+          }).join('\n');
           if(onCopy) Promise.resolve(onCopy(copied,item.text,group.urls.length)).catch(()=>{});
           else if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copied).catch(()=>{});
         });
