@@ -584,19 +584,26 @@ async function readStoredState(page) {
    assert.equal(await visual.inputValue('#notes'),normalizedTagged);
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
-   const tagAlignment=await visual.evaluate(()=>{
-    const editor=document.getElementById('notes'),style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
-    const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
-    const chips=Array.from(document.querySelectorAll('.notes-inline-tag')),ranges=Builder.noteVisualTags(editor.value);
-    return chips.map((chip,index)=>{
-     const r=chip.getBoundingClientRect(),line=(editor.value.slice(0,ranges[index].start).match(/\n/g)||[]).length;
-     const expected=rect.top+borderTop+paddingTop+line*lineHeight+(lineHeight-r.height)/2;
-     return {top:r.top,expected,diff:r.top-expected};
+   // Grouped tags move to the visual end of their group while their source remains editable.
+    const movedTagFixture='reel/firstTag V\\nreel/secondTag V';
+    await visual.fill('#notes',movedTagFixture);
+    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===2 &&
+      document.querySelectorAll('.notes-inline-link').length===2);
+    const movedTagState=await visual.evaluate(()=>{
+     const chips=Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
+     const links=Array.from(document.querySelectorAll('.notes-inline-link'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
+     return {value:document.getElementById('notes').value,chips,links,hits:document.querySelectorAll('.notes-inline-tag-caret-hit').length};
     });
-   });
-   assert.equal(tagAlignment.length,3);
-   assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
-   // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
+    assert.equal(movedTagState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),movedTagFixture));
+    assert.equal(movedTagState.chips.length,2);
+    assert.equal(movedTagState.hits,2);
+    assert.ok(movedTagState.chips.every(chip=>chip.left>=movedTagState.links[1].right-1),JSON.stringify(movedTagState));
+    const firstTagEnd=await visual.evaluate(()=>Builder.noteVisualTags(document.getElementById('notes').value)[0].end);
+    await visual.locator('.notes-inline-tag-caret-hit').first().dispatchEvent('pointerdown',{pointerId:91});
+    assert.equal(await visual.locator('#notes').evaluate(el=>el.selectionStart),firstTagEnd,'tag right-edge hit area must place the caret after the source tag');
+    await visual.keyboard.type('X');
+    assert.match(await visual.inputValue('#notes'),/V X|VX/,'source tag remains editable from its relocated visual position');
+    // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);
