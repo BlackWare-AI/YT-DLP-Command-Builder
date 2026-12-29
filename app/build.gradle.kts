@@ -12,7 +12,7 @@ android {
         resValue("string", "app_name", if (englishEdition) "YT-DLP Command Builder EN" else "YT-DLP Command Builder")
         minSdk = 29
         targetSdk = 35
-        versionCode = 51
+        versionCode = 52
         versionName = appVersion
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }

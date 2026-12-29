@@ -464,6 +464,16 @@ test('standalone Instagram usernames become Story account URLs in main links and
   'stories/hilaalats V4S\nV1s\nstories/elisha__h S');
  assert.deepEqual(B.parseUrls('V1s'),[]);
 });
+test('username/Story ID shorthand becomes a canonical Story URL for command input',()=>{
+ const shorthand='hilaalats/4015971660985413663';
+ const canonical='https://www.instagram.com/stories/hilaalats/4015971660985413663';
+ assert.deepEqual(B.parseUrls(shorthand),[canonical]);
+ assert.deepEqual(B.parseUrls(shorthand+' V'),[canonical]);
+ assert.ok(B.build({...input(),links:shorthand}).command.includes('"'+canonical+'"'));
+ // Link Notes intentionally remains explicit-route-only; the visual preview never
+ // promotes an arbitrary username/number string into a Story link.
+ assert.deepEqual(B.parseNoteUrls(shorthand,true),[]);
+});
 
 test('Reels always precede Stories while each link keeps its exact category tag',()=>{
  const input=[

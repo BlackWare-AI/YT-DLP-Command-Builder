@@ -470,7 +470,7 @@ await page.click('#checkUpdate');
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
   const placeholder=await page.getAttribute('#links','placeholder');
-  assert.match(placeholder,/Bağlantılarını buraya yapıştır/);assert.match(placeholder,/Yapışık bağlantılar otomatik ayrılır/);assert.ok(placeholder.includes('stories/kullanıcıadı/123…/'),'Placeholder must include the current example Stories account path');assert.ok(/reel\/ABC(?:…)?\//.test(placeholder),'Placeholder must include an example Reel path');assert.doesNotMatch(placeholder,/https?:/);
+  assert.equal(placeholder,'kullanıcıadı/...123\nreel/...','Link placeholder must use the compact Story/Reel examples');
   assert.equal(await page.locator('.link-help').count(),0);
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'130px');
   await page.setViewportSize({width:320,height:844});

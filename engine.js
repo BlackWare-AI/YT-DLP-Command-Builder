@@ -65,7 +65,9 @@
       const match = line.match(bareUsernameLine);
       if (!match || formatOnlyLine.test(match[2]) || match[2].startsWith('.') || match[2].endsWith('.') || match[2].includes('..')) return line;
       const suffix=match[3];
-      if (suffix && !/^\s+(?:v\+\s*s|[vs][a-z0-9]*)(?:\b|(?=\())/i.test(suffix)) return line;
+      const storyIdSuffix=/^\/\d+(?:\s+.*)?$/.test(suffix);
+      const formatSuffix=/^\s+(?:v\+\s*s|[vs][a-z0-9]*)(?:\b|(?=\())/i.test(suffix);
+      if (suffix && !storyIdSuffix && !formatSuffix) return line;
       return match[1] + 'https://www.instagram.com/stories/' + match[2] + suffix;
     });
   }
