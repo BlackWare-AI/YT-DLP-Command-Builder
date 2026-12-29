@@ -16,7 +16,7 @@ An Android app that builds **yt-dlp commands for Instagram links** and prepares 
 3. Add Instagram Story, Reels, or post links.
 4. Choose an engine:
    - **Normal:** uses yt-dlp from Termux PATH.
-   - **Experimental:** uses [0xvd/yt-dlp-exp](https://github.com/0xvd/yt-dlp-exp) installed at `$HOME/yt-dlp-0xvd/bin/yt-dlp`.
+   - **Experimental:** uses [0xvd/yt-dlp-exp](https://github.com/0xvd/yt-dlp-exp), a fork of [yt-dlp](https://github.com/yt-dlp/yt-dlp) maintained by **0xvd**. Installed at `$HOME/yt-dlp-0xvd/bin/yt-dlp`.
 5. Choose a download mode; adjust item positions or video cuts if needed.
 6. Check the download folder and optional `cookies.txt` path in **Advanced settings**.
 7. Tap **Copy**, paste the command into Termux, and run it.
