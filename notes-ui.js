@@ -82,7 +82,8 @@ window.NotesUI={attach(editor,options={}) {
   }
   function renderNow() {
     renderTimer=0;
-    if(!editor.closest('dialog')?.open)return;
+    const activeDialog=editor.closest('dialog');
+    if(!activeDialog||!activeDialog.open)return;
     const value=editor.value,analysis=Builder.analyzeNotes(value);
     const links=routeLinks(value),tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const groupByTag=new Map();
@@ -157,7 +158,8 @@ window.NotesUI={attach(editor,options={}) {
     const index=row?rows.indexOf(row):rows.length-1;
     const starts=[];let pos=0;
     for(const line of editor.value.split(/\r?\n/)){starts.push(pos);pos+=line.length+1;}
-    const caret=starts[Math.max(0,index)]??editor.value.length;
+    const lineStart=starts[Math.max(0,index)];
+    const caret=lineStart!==undefined?lineStart:editor.value.length;
     enterEdit(caret,caret);
   });
   preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
