@@ -33,13 +33,6 @@ html.notes-open,html.notes-open body{overflow:hidden!important;overscroll-behavi
 #historyBtn.history-button,#settingsBtn.settings-button,#checkUpdate.update-button{border-radius:12px;display:flex;align-items:center;justify-content:center;background:#0a0a0a;border:1px solid #303030}
 
 
-/* Visual-only single-row dividers; the textarea and clipboard contain no dashes. */
-.notes-separator-layer{position:absolute;inset:1px;overflow:hidden;border-radius:11px;pointer-events:none;user-select:none;-webkit-user-select:none}
-.notes-separator-content{position:absolute;inset:0;pointer-events:none}
-.notes-group-divider{position:absolute;top:0;overflow:visible;white-space:nowrap;color:#929292;font-weight:700;letter-spacing:.35px;pointer-events:none;user-select:none;-webkit-user-select:none}.notes-group-divider{background-repeat:repeat-x;background-position:center}.notes-group-divider:not(.notes-section-wall){background-image:radial-gradient(circle,#929292 1.25px,transparent 1.35px);background-size:7px 3px}
-.notes-group-count{position:absolute;top:0;right:0;padding-left:6px;background:#000;color:#bbb;font-size:13px;font-weight:600;text-align:right;pointer-events:none;user-select:none;-webkit-user-select:none}
-.notes-inline-tag{position:absolute;display:block;box-sizing:border-box;height:14px;padding:0 2px;overflow:hidden;border:0;border-radius:6px;background:#fff;color:#000;font-family:system-ui,-apple-system,Arial,sans-serif;font-size:10px;font-weight:750;line-height:14px;text-align:center;white-space:pre;pointer-events:none;user-select:none;-webkit-user-select:none}
-
 /* Remove only the outer borders of the requested main cards. */
 .setup,.links-section,.item-section,.item-section.has-selection,#cutSection,#frameSection,.command-section{border-color:transparent;margin-bottom:4px}
 .copy-action{margin-bottom:8px}
@@ -183,18 +176,26 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 .setup.engine-hidden .section-top.second{margin-top:16px}
 
 
-/* Short black cover conceals tag/divider redraw during Reel/Stories switches. */
+/* Separate normal-flow preview and native raw-text editing modes. */
 .notes-editor{display:flex;flex-direction:column}
-.notes-field{position:relative;flex:1;min-height:0;overflow:hidden;border:1px solid #333;border-radius:12px;background:#000;box-shadow:none}
-.notes-field textarea{position:relative;z-index:1;display:block;width:100%;height:100%;min-height:0;margin:0;padding:8px 8px 64px;border:0;border-radius:11px;background:#000;outline:0;word-break:normal;overflow-wrap:anywhere}
-.notes-field .notes-separator-layer{inset:0;z-index:2;border-radius:11px}
-.notes-field::after{content:'';position:absolute;inset:1px;z-index:5;border-radius:11px;background:rgba(0,0,0,.10);opacity:0;pointer-events:none;transition:opacity .08s ease-out}
-.notes-editor.notes-switching .notes-field::after{opacity:1}
-.notes-editor>.notes-clear-button,.notes-editor>.paste-button,.notes-editor>.notes-tabs{z-index:7}
-.notes-field textarea,.notes-field .notes-separator-layer{transition:filter .08s ease-out}
-.notes-editor.notes-switching .notes-field textarea,.notes-editor.notes-switching .notes-field .notes-separator-layer{filter:blur(12px)}
-
-@media(prefers-reduced-motion:reduce){.notes-editor::after,.notes-editor textarea,.notes-editor .notes-separator-layer{transition:none}}
+.notes-field{position:relative;display:grid;grid-template:1fr / 1fr;flex:1;min-height:0;overflow:hidden;border:1px solid #333;border-radius:12px;background:#000;box-shadow:none}
+.notes-field textarea,.notes-preview-surface{grid-area:1 / 1;box-sizing:border-box;width:100%;height:100%;min-height:0;margin:0;padding:8px 8px 64px;border:0;border-radius:11px;background:#000;color:#eee;font:15px/18px system-ui,-apple-system,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;overflow-y:auto;overscroll-behavior:contain}
+.notes-field textarea{position:relative;z-index:1;display:block;outline:0;resize:none}
+.notes-preview-surface{position:relative;z-index:2;display:block;cursor:text;user-select:text;-webkit-user-select:text}
+.notes-field.is-preview textarea{opacity:0;pointer-events:none}
+.notes-field.is-editing .notes-preview-surface{display:none}
+.notes-field.is-editing textarea{opacity:1;pointer-events:auto}
+ .notes-preview-line{display:block;min-height:18px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.notes-inline-link{display:inline;color:#eee;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-decoration:none;cursor:text}
+.notes-inline-separator{display:inline;color:#999;white-space:pre;user-select:none;-webkit-user-select:none}
+.notes-tag-control{float:right;display:inline-flex;align-items:center;gap:0;margin:0 0 0 6px;white-space:nowrap}
+.notes-inline-tag{display:inline-block;box-sizing:border-box;min-width:14px;height:14px;margin:2px 0;padding:0 4px;border:0;border-radius:6px;background:#fff;color:#000;font:750 10px/14px system-ui,-apple-system,Arial,sans-serif;text-align:center;white-space:pre;cursor:pointer}
+.notes-inline-tag-caret-hit{display:inline-block;flex:0 0 12px;width:12px;height:18px;cursor:text}
+.notes-group-divider{position:relative;display:block;clear:both;width:100%;height:18px;margin:0;overflow:visible;color:#929292;font-weight:700;user-select:none;-webkit-user-select:none;background-image:radial-gradient(circle,#929292 1.25px,transparent 1.35px);background-size:7px 3px;background-position:-2.5px center;background-repeat:repeat-x}
+ .notes-group-count{position:absolute;top:0;right:0;padding-left:6px;background:#000;color:#bbb;font-size:13px;font-weight:600;text-align:right;user-select:none;-webkit-user-select:none}
+.notes-group-divider.notes-section-wall{background-image:repeating-linear-gradient(to right,#c5c5c5 0 3px,transparent 3px 7px);background-size:7px 2px;background-position:center;background-repeat:repeat-x}
+.notes-preview-surface:focus-visible{outline:0}
+@media(prefers-reduced-motion:reduce){.notes-editor::after,.notes-editor textarea{transition:none}}
 .setup.download-hidden .section-top.second{margin-bottom:0}
 .setup.download-hidden #modeHint{display:none}
 
@@ -214,7 +215,7 @@ main>section.setup:first-child{padding-top:8px}
 .footer-help{position:absolute;left:0;top:auto;bottom:calc(100% + 6px);z-index:12;width:min(320px,calc(100vw - 32px));margin:0;padding:10px 12px;border:1px solid #303030;border-radius:12px;background:#0a0a0a;color:#999;font-size:10px;line-height:1.5;text-align:left;box-shadow:0 6px 18px #000b}
 .footer-help:not([hidden]){animation:notes-help-enter .18s ease-out}
 @media(max-width:350px){.app-footer-header .footer-brand-copy h1{font-size:18px}.app-footer-header .footer-brand-copy h1 span{font-size:12px}.footer-brand{gap:5px}}
-@media(prefers-reduced-motion:reduce){.notes-field::after,.notes-field textarea,.notes-field .notes-separator-layer,.footer-help:not([hidden]){transition:none;animation:none}}
+@media(prefers-reduced-motion:reduce){.notes-field::after,.notes-field textarea,.footer-help:not([hidden]){transition:none;animation:none}}
 
 /* Refine only the requested home-screen vertical spacing. */
 .setup,.links-section,.item-section,#cutSection,#frameSection,.command-section{
@@ -265,7 +266,6 @@ main>section.setup:first-child{padding-top:8px}
 }
 #notesDialog .notes-inline-tag.notes-tag-copy:focus-visible{outline:1px solid #aaa;outline-offset:2px}
 #notesDialog .notes-inline-tag.notes-tag-copy:active{background:#e5e5e5;color:#000}
-#notesDialog .notes-inline-tag-caret-hit{position:absolute;display:block;pointer-events:auto;touch-action:manipulation;cursor:text;user-select:none;-webkit-user-select:none}
 
 
 /* v1.3.8: requested Link Notes typography, true divider rows and AMOLED actions. */
@@ -527,7 +527,4 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .copy-action-option-check{width:7px;height:7px;flex:none;border-radius:50%;background:#eee;opacity:0}
 .copy-action-option.selected .copy-action-option-check{opacity:1}
 
-/* Link Notes visual-only route previews; native textarea text stays intact. */
-.notes-inline-link-cover{position:absolute;display:block;background:#000;pointer-events:none;user-select:none;-webkit-user-select:none}
-.notes-inline-link{position:absolute;display:flex;align-items:center;box-sizing:border-box;overflow:hidden;padding:0 2px;border-radius:4px;background:#000;color:#eee;font:inherit;white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none}
-.notes-inline-separator{position:absolute;display:block;color:#999;font:inherit;white-space:pre;pointer-events:none;user-select:none;-webkit-user-select:none}
+/* Link previews use normal inline document flow. */
