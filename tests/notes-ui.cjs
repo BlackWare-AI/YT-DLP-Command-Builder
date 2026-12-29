@@ -652,6 +652,16 @@ async function readStoredState(page) {
    assert.equal(previewState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),previewFixture));
    assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/...789','anotherlongstoryusername/...874']);
    assert.deepEqual(previewState.separators,[' · ',' · ']);
+   await visual.locator('#notes').blur();
+   await visual.locator('.notes-inline-link').first().click();
+   const linkEdit=await visual.locator('#notes').evaluate(el=>({
+    editing:el.parentElement.classList.contains('is-editing'),
+    selected:el.value.slice(el.selectionStart,el.selectionEnd)
+   }));
+   assert.equal(linkEdit.editing,true,'tapping a shortened preview link must enter raw-text edit mode');
+   assert.equal(linkEdit.selected,'reel/inlineA','link hit testing must select its exact raw source range');
+   await visual.locator('#notes').blur();
+   assert.equal(await visual.locator('#notes').evaluate(el=>el.parentElement.classList.contains('is-preview')),true);
    assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
    assert.ok(previewState.links[3].top>previewState.links[2].top,'long Story previews should wrap naturally when they do not fit');
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
