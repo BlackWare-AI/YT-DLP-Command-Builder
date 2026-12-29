@@ -61,12 +61,13 @@ window.NotesUI={attach(editor,options={}) {
     mirrorNodes.appendChild(document.createTextNode(value.slice(previous)));
     mirror.appendChild(mirrorNodes);
     const mirrorRect=mirror.getBoundingClientRect();
-    const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
-    const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,blankRow:item.blankRow,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;
+    const halfLine=parseFloat(style.lineHeight)/2,wallScale=editor.clientWidth/100;
     const overlayNodes=document.createDocumentFragment();
-    for(const item of measuredTags){
-      const group=copyGroupByStart.get(item.start);
+    // Read each marker's geometry once and build the detached overlay immediately;
+    // avoid intermediate measured-result arrays and their per-marker wrapper objects.
+    for(const item of tagMarkers){
+      const rect=item.marker.getBoundingClientRect(),group=copyGroupByStart.get(item.start);
       const chip=document.createElement(group?'button':'span');
       chip.className='notes-inline-tag'+(group?' notes-tag-copy':'');
       chip.textContent=item.text;
@@ -85,20 +86,20 @@ window.NotesUI={attach(editor,options={}) {
       } else {
         chip.setAttribute('aria-hidden','true');
       }
-      const top=item.rect.top-mirrorRect.top+borderTop-1+(item.rect.height-14)/2;
-      const left=item.rect.left-mirrorRect.left+borderLeft-3;
-      Object.assign(chip.style,{left:left+'px',top:top+'px',width:(item.rect.width+4)+'px'});
+      const top=rect.top-mirrorRect.top+borderTop-1+(rect.height-14)/2;
+      const left=rect.left-mirrorRect.left+borderLeft-3;
+      Object.assign(chip.style,{left:left+'px',top:top+'px',width:(rect.width+4)+'px'});
       overlayNodes.appendChild(chip);
     }
-    for(const item of measuredDividers){
+    for(const item of markers){
+      const top=item.marker.getBoundingClientRect().top-mirrorRect.top;
       const divider=document.createElement('div');divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'')+(item.gap?' notes-tag-group-gap':'');
       divider.textContent='';
       // Draw dividers with CSS backgrounds instead of allocating an SVG and line per group.
       // Keep 2.5 px dots at 7 px centers; wall dash proportions scale with the former 100-unit SVG viewBox.
       if(item.wall){
-        const scale=editor.clientWidth/100;
-        divider.style.backgroundImage='repeating-linear-gradient(to right,#929292 0 '+(1.5*scale)+'px,transparent '+(1.5*scale)+'px '+(4.5*scale)+'px)';
-        divider.style.backgroundSize=(4.5*scale)+'px 2px';
+        divider.style.backgroundImage='repeating-linear-gradient(to right,#929292 0 '+(1.5*wallScale)+'px,transparent '+(1.5*wallScale)+'px '+(4.5*wallScale)+'px)';
+        divider.style.backgroundSize=(4.5*wallScale)+'px 2px';
         divider.style.backgroundPosition='1px center';
       }else{
         divider.style.backgroundImage='radial-gradient(circle,#929292 1.25px,transparent 1.35px)';
@@ -106,10 +107,9 @@ window.NotesUI={attach(editor,options={}) {
         divider.style.backgroundPosition='-2.5px center';
       }
       divider.style.backgroundRepeat='repeat-x';
-      const halfLine=parseFloat(style.lineHeight)/2;
       // Keep the dash center just above the following row so it never crosses URL text.
       // A real empty editor row gives the divider a full line-height slot.
-      const dividerTop=item.blankRow ? item.top : item.top-(item.wall?8:halfLine+1);
+      const dividerTop=item.blankRow ? top : top-(item.wall?8:halfLine+1);
       Object.assign(divider.style,{left:style.paddingLeft,right:style.paddingRight,top:dividerTop+'px',height:style.lineHeight,
         lineHeight:style.lineHeight,font:style.font,fontWeight:'700',letterSpacing:'.35px'});
       if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.appendChild(count);}
