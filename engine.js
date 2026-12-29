@@ -340,6 +340,7 @@
     const visualPattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
     let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
     let active=null,copyCategory=null;
+    const routeValidityCache=new Map();
     const flush=()=>{
       if(active && active.urls.length && active.anchors.length)
         taggedLinkGroups.push({tag:active.tag,urls:active.urls,anchors:active.anchors});
@@ -377,7 +378,12 @@
       const lineTags=[];
       let match;
       while((match=visualPattern.exec(line))) {
-        if(!parseNoteUrls(match[2],true).length) continue;
+        let validRoute=routeValidityCache.get(match[2]);
+        if(validRoute===undefined) {
+          validRoute=parseNoteUrls(match[2],true).length>0;
+          routeValidityCache.set(match[2],validRoute);
+        }
+        if(!validRoute) continue;
         const start=position+match.index+match[0].lastIndexOf(match[4]);
         const range={start,end:start+match[4].length,text:match[4]};
         visualTags.push(range);lineTags.push(range);
