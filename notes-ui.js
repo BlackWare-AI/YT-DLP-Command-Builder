@@ -20,7 +20,7 @@ window.NotesUI={attach(editor,options={}) {
     for(const line of value.split(/\r?\n/)){
       const match=routePattern.exec(line);
       if(match && Builder.parseNoteUrls(match[0],true).length){
-        const story=!!match[2],preview=story?match[2]+'/...'+match[3].slice(-3):'reel/'+match[4];
+        const story=!!match[2],preview=story?match[2].slice(8)+'/...'+match[3].slice(-3):'reel/'+match[4];
         links.push({start:linkOffset+match.index,end:linkOffset+match.index+match[0].length,raw:match[0],text:preview,category:story?'stories':'reels'});
       }
       linkOffset+=line.length+1;
