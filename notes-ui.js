@@ -82,32 +82,42 @@ window.NotesUI={attach(editor,options={}) {
     const links=routeLinks(value),tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const groupByTag=new Map();
     for(const group of groups)if(group.anchors.length)groupByTag.set(group.anchors[0].start,group);
-    const lineStarts=[];let offset=0;
-    const sourceLines=value.split(/\r?\n/);
+    const sourceLines=value.split(/\\r?\\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){lineStarts.push(offset);offset+=line.length+1;}
+    const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
+    const joinAfter=new Map();
+    for(let i=0;i+1<links.length;i++) {
+      const current=links[i],next=links[i+1];
+      if(current.category!==next.category)continue;
+      const between=value.slice(current.end,next.start);
+      const match=between.match(/^[ \\t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\\+S|VS2s)[ \\t]*)?\\r?\\n[ \\t]*$/i);
+      if(match)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
+    }
     const separators=new Map();
     for(const group of analysis.separatorGroups||[]) {
-      const index=lineStarts.findIndex(start=>start>=group.offset);
-      const key=index<0?sourceLines.length:index;
+      const index=lineStarts.findIndex(start=>start>=group.offset),key=index<0?sourceLines.length:index;
       if(!separators.has(key))separators.set(key,[]);
       separators.get(key).push(group);
     }
     clear(preview);
-    for(let i=0;i<sourceLines.length;i++) {
-      const lineText=sourceLines[i],lineStart=lineStarts[i],lineEnd=lineStart+lineText.length;
-      const lineDividers=separators.get(i)||[];
-      for(const divider of lineDividers)addDivider(preview,divider);
-      if(!lineText.trim()&&lineDividers.some(divider=>divider.blankRow))continue;
+    let line=0;
+    while(line<sourceLines.length) {
+      const first=line;let last=line;
+      while(joinAfter.has(last)&&last+1<sourceLines.length)last++;
+      for(const divider of separators.get(first)||[])addDivider(preview,divider);
+      const start=lineStarts[first],end=lineStarts[last]+sourceLines[last].length;
       const row=document.createElement('div');row.className='notes-preview-line';
-      const groupTag=tags.find(tag=>tag.start>=lineStart&&tag.start<lineEnd&&groupByTag.has(tag.start));
+      const groupTag=tags.find(tag=>tag.start>=start&&tag.start<end&&groupByTag.has(tag.start));
       if(groupTag)addTag(row,groupTag,groupByTag.get(groupTag.start));
-      const lineLinks=links.filter(link=>link.start>=lineStart&&link.end<=lineEnd);
-      const lineTags=tags.filter(tag=>tag.start>=lineStart&&tag.end<=lineEnd);
       const events=[];
-      for(const link of lineLinks)events.push({start:link.start,end:link.end,type:'link',item:link});
-      for(const tag of lineTags)events.push({start:tag.start,end:tag.end,type:'tag',item:tag});
-      events.sort((a,b)=>a.start-b.start);
-      let cursor=lineStart;
+      for(const link of links)if(link.start>=start&&link.end<=end)events.push({start:link.start,end:link.end,type:'link',item:link});
+      for(const tag of tags)if(tag.start>=start&&tag.end<=end)events.push({start:tag.start,end:tag.end,type:'tag',item:tag});
+      for(let current=first;current<last;current++) {
+        const join=joinAfter.get(current);
+        if(join)events.push({start:join.start,end:join.end,type:'separator'});
+      }
+      const rank={link:0,separator:1,tag:2};events.sort((x,y)=>x.start-y.start||rank[x.type]-rank[y.type]);
+      let cursor=start;
       for(const event of events) {
         if(event.start<cursor)continue;
         appendText(row,value.slice(cursor,event.start));
@@ -117,11 +127,15 @@ window.NotesUI={attach(editor,options={}) {
           anchor.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();enterEdit(event.item.start,event.item.end);});
           anchor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enterEdit(event.item.start,event.item.end);}});
           row.appendChild(anchor);cursor=event.end;
+        } else if(event.type==='separator') {
+          appendText(row,' · ');cursor=event.end;
         } else cursor=event.end;
       }
-      appendText(row,value.slice(cursor,lineEnd));
-      if(!row.childNodes.length)row.appendChild(document.createTextNode('\u00a0'));
+      appendText(row,value.slice(cursor,end));
+      if(!row.childNodes.length)row.appendChild(document.createTextNode('\\u00a0'));
       preview.appendChild(row);
+      for(const divider of separators.get(last+1)||[])addDivider(preview,divider);
+      line=last+1;
     }
     for(const divider of separators.get(sourceLines.length)||[])addDivider(preview,divider);
   }
