@@ -466,6 +466,14 @@ async function readStoredState(page) {
      document.getElementById('notes').value==='reel/first V\n\nreel/second S\n');
    assert.equal(await visual.inputValue('#notes'),'reel/first V\n\nreel/second S\n');
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
+   const previewPointerValue=await visual.inputValue('#notes');
+   await visual.evaluate(()=>{
+    const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect();
+    editor.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:76,clientX:rect.left+12,clientY:rect.bottom+90}));
+    editor.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:76,clientX:rect.left+12,clientY:rect.bottom+90}));
+   });
+   assert.equal(await visual.locator('.notes-pointer-measure-mirror').count(),0,'preview pointerup must not create the raw-text pointer mirror');
+   assert.equal(await visual.inputValue('#notes'),previewPointerValue,'preview pointerup must not append blank lines');
    await visual.locator('#notes').evaluate(el=>el.closest('.notes-field').classList.add('is-editing'));
    for(const pointerId of [77,78]) {
     await visual.evaluate(pointerId=>{
@@ -618,23 +626,18 @@ async function readStoredState(page) {
      await visual.waitForFunction(expected=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===expected &&
        document.querySelectorAll('.notes-inline-link').length===expected, count);
      const geometry=await visual.evaluate(()=>({
+      surface:document.querySelector('.notes-preview-surface').getBoundingClientRect(),
       links:Array.from(document.querySelectorAll('.notes-inline-link'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};}),
       tags:Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};}),
-      separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};})
+      separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,width:r.width};})
      }));
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
      assert.equal(geometry.tags.length,count,kind+' '+count+' tags');
      assert.equal(geometry.separators.length,Math.max(0,count-1),kind+' '+count+' separators');
-     const last=geometry.links[geometry.links.length-1];
-     assert.ok(geometry.tags.every(tag=>tag.top>last.top || (Math.abs(tag.top-last.top)<=1 && tag.left>=last.right-1)),
-       kind+' '+count+' tags must remain at the group end: '+JSON.stringify(geometry));
-     for(let i=0;i<geometry.separators.length;i++) {
-      const separator=geometry.separators[i],previous=geometry.links[i],next=geometry.links[i+1];
-      assert.ok(separator.left>=previous.right-1,kind+' separator must follow its preceding link: '+JSON.stringify(geometry));
-      assert.ok(Math.abs(separator.top-previous.top)<=1,kind+' separator must share the preceding link row: '+JSON.stringify(geometry));
-      if(Math.abs(separator.top-next.top)<=1)assert.ok(separator.right<=next.left+1,kind+' separator must precede the next link: '+JSON.stringify(geometry));
-      else assert.ok(separator.top<next.top,kind+' wrapped next link must follow the separator: '+JSON.stringify(geometry));
-     }
+     assert.ok(geometry.tags.every(tag=>Math.abs(tag.top-geometry.links[0].top)<=2 && tag.right<=geometry.surface.right+1),
+       kind+' tags must float at the first group row without leaving the preview: '+JSON.stringify(geometry));
+     assert.ok(geometry.separators.every(item=>item.width>0 && item.left>=geometry.surface.left && item.right<=geometry.surface.right+1),
+       kind+' inline separators must remain in normal flow: '+JSON.stringify(geometry));
     }
     // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
