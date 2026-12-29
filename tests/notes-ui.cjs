@@ -330,6 +330,7 @@ async function readStoredState(page) {
     return {actual:wall.getBoundingClientRect().top,expected};
    });
    assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
+   await page.locator('#notes').blur();
    const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    assert.equal(await taggedCopies.count(),2);
    const taggedCopy=taggedCopies.first();
@@ -339,11 +340,12 @@ async function readStoredState(page) {
    assert.equal(await taggedCopy.locator('svg').count(),0);
    assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().height),14);
    assert.equal(await taggedCopy.evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
-   assert.equal(await taggedCopy.evaluate(el=>el.closest('.notes-separator-layer').getAttribute('aria-hidden')),null);
-   await page.focus('#notes');await page.locator('#notes').evaluate(el=>el.setSelectionRange(2,7));
+   assert.equal(await taggedCopy.evaluate(el=>el.closest('.notes-preview-surface').getAttribute('aria-hidden')),null);
+   await page.locator('#notes').evaluate(el=>el.setSelectionRange(2,7));
    const selectionBeforeCopy=await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]);
    await taggedCopy.click();
-   assert.equal(await page.locator('#notes').evaluate(el=>el===document.activeElement),true);
+   assert.equal(await page.locator('#notes').evaluate(el=>el===document.activeElement),false,'copying a tag must not enter edit mode');
+   assert.equal(await page.locator('#notes').evaluate(el=>el.parentElement.classList.contains('is-preview')),true);
    assert.deepEqual(await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]),selectionBeforeCopy);
    const copiedGroup=await page.evaluate(()=>navigator.clipboard.readText());
    assert.deepEqual(copiedGroup.split('\n'),[
@@ -417,10 +419,9 @@ async function readStoredState(page) {
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='visible' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
-    const overlayScroll=await layoutPage.locator('#notes').evaluate(el=>{const layer=el.parentElement.querySelector('.notes-separator-layer'),before=layer.getBoundingClientRect().top;el.scrollTop=160;el.dispatchEvent(new Event('scroll'));return {scrollTop:el.scrollTop,layerTopBefore:before,layerTopAfter:layer.getBoundingClientRect().top,contentTransform:layer.querySelector('.notes-separator-content').style.transform};});
-    assert.equal(overlayScroll.scrollTop,160,JSON.stringify(overlayScroll));
-    assert.equal(overlayScroll.layerTopAfter,overlayScroll.layerTopBefore,JSON.stringify(overlayScroll));
-    assert.equal(overlayScroll.contentTransform,'translateY(-160px)',JSON.stringify(overlayScroll));
+    const previewScroll=await layoutPage.locator('.notes-preview-surface').evaluate(surface=>{surface.scrollTop=160;return {scrollTop:surface.scrollTop,overflow:getComputedStyle(surface).overflowY};});
+    assert.equal(previewScroll.scrollTop,160,JSON.stringify(previewScroll));
+    assert.equal(previewScroll.overflow,'auto',JSON.stringify(previewScroll));
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
    await layoutContext.close();
@@ -432,7 +433,7 @@ async function readStoredState(page) {
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
-   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'one reusable measurement mirror is attached');
+   assert.equal(await visual.locator('.notes-measure-mirror,.notes-preview-measure-mirror').count(),0,'preview uses no measurement mirrors');
    fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
    await visual.screenshot({path:path.join(root,'test-results/notes-114-'+edition+'.png')});
    const dividerStyles=await visual.locator('.notes-group-divider').evaluateAll(nodes=>nodes.map(node=>{
@@ -450,14 +451,14 @@ async function readStoredState(page) {
     assert.ok(Math.abs(wallAfter.y-wallBefore.y)<=0.5,JSON.stringify({wallBefore,wallAfter}));
    }
    await visual.fill('#notes','reel/single V');
-   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'single-route edit reuses the mirror');
+   assert.equal(await visual.locator('.notes-measure-mirror,.notes-preview-measure-mirror').count(),0,'single-route preview uses no measurement mirror');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===1 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0);
    assert.equal(await visual.inputValue('#notes'),'reel/single V\n');
    assert.equal(await visual.locator('#notes').evaluate(el=>el.classList.contains('notes-tag-group-spacing')),false);
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
    await visual.fill('#notes','reel/first V\nreel/second S');
-   assert.equal(await visual.locator('.notes-measure-mirror').count(),1,'subsequent note measurement reuses the same mirror');
+   assert.equal(await visual.locator('.notes-measure-mirror,.notes-preview-measure-mirror').count(),0,'subsequent previews use no measurement mirrors');
    await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===2 &&
      document.querySelectorAll('.notes-tag-group-gap').length===0 &&
@@ -465,6 +466,7 @@ async function readStoredState(page) {
      document.getElementById('notes').value==='reel/first V\n\nreel/second S\n');
    assert.equal(await visual.inputValue('#notes'),'reel/first V\n\nreel/second S\n');
    assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).lineHeight),'18px');
+   await visual.locator('#notes').evaluate(el=>el.closest('.notes-field').classList.add('is-editing'));
    for(const pointerId of [77,78]) {
     await visual.evaluate(pointerId=>{
      const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect();
@@ -474,6 +476,7 @@ async function readStoredState(page) {
     },pointerId);
     assert.equal(await visual.locator('.notes-pointer-measure-mirror').count(),1,'pointer measurement mirror is reused');
    }
+   await visual.locator('#notes').evaluate(el=>{el.closest('.notes-field').classList.remove('is-editing');el.closest('.notes-field').classList.add('is-preview');});
    if(edition==='tr') {
    await visual.fill('#notes','reel/transitionReel1 V');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
@@ -666,7 +669,7 @@ async function readStoredState(page) {
       top:node.getBoundingClientRect().top
      })),
      expectedDividerCount:analysis.separatorGroups.length,
-     hasTextNodes:!!document.querySelector('.notes-separator-content')};
+     hasTextNodes:!!document.querySelector('.notes-preview-surface')};
    });
    // The editor canonicalizes the Reel/Stories boundary to one blank row and
    // collapses excess trailing blank rows to the single terminal newline.
