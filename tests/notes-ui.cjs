@@ -347,8 +347,8 @@ async function readStoredState(page) {
    assert.deepEqual(await page.locator('#notes').evaluate(el=>[el.selectionStart,el.selectionEnd]),selectionBeforeCopy);
    const copiedGroup=await page.evaluate(()=>navigator.clipboard.readText());
    assert.deepEqual(copiedGroup.split('\n'),[
-    'https://www.instagram.com/stories/user.a/1',
-    'https://www.instagram.com/stories/user.c/3'
+    'user.a/1',
+    'user.c/3'
    ]);
    if(edition==='en') assert.match(await page.textContent('#notesStatus'),/Copied V group · 2 links/);
    else assert.match(await page.textContent('#notesStatus'),/grubu kopyalandı · 2 bağlantı/);
@@ -426,7 +426,7 @@ async function readStoredState(page) {
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
    const visual=await context.newPage();await visual.goto(url);
-   assert.equal(await visual.locator('#links').getAttribute('placeholder'),edition==='en'?'Paste your links here…\nFull URL or stories/... / reel/... · Joined Instagram links are separated automatically.\n\nstories/username/123/\nreel/ABC/':'kullanıcıadı/...123\nreel/...');
+   assert.equal(await visual.locator('#links').getAttribute('placeholder'),edition==='en'?'Paste your links here…\nFull URL or stories/... / reel/... · Joined Instagram links are separated automatically.\n\nstories/username/123/\nreel/ABC/':'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\n\nstories/kullanıcıadı/123…/\nreel/ABC…/');
    await visual.click('#notesBtn');
    assert.equal(await visual.locator('#notes').getAttribute('placeholder'),edition==='en'?'stories/username/123\nFormat: Full Video / Video Only / Audio Only / Clip Only / Single Frame / Clip and Frame\nSpecial request: …':'kullanıcıadı/...123\nreel/...');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();

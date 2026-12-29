@@ -415,6 +415,10 @@ function commandChainSummary(result) {
     try {
       const url=new URL(value);
       const parts=url.pathname.split('/').filter(Boolean);
+      if(parts[0]==='stories' && parts.length>=3)
+        return parts[1]+'/...'+parts[2].slice(-3);
+      if(parts[0]==='reel' && parts[1])
+        return 'reel/'+parts[1];
       return parts.length>1 ? parts.slice(0,2).join('/')+'/...' : (parts[0]||'...')+'/...';
     } catch(e) { return String(value); }
   });
