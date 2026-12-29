@@ -85,10 +85,11 @@ window.NotesUI={attach(editor,options={}) {
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){lineStarts.push(offset);offset+=line.length+1;}
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
+    const separatorOffsets=new Set((analysis.separatorGroups||[]).map(group=>group.offset));
     const joinAfter=new Map();
     for(let i=0;i+1<links.length;i++) {
       const current=links[i],next=links[i+1];
-      if(current.category!==next.category)continue;
+      if(current.category!==next.category||separatorOffsets.has(next.start))continue;
       const between=value.slice(current.end,next.start);
       const match=between.match(/^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i);
       if(match)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
@@ -107,8 +108,7 @@ window.NotesUI={attach(editor,options={}) {
       for(const divider of separators.get(first)||[])addDivider(preview,divider);
       const start=lineStarts[first],end=lineStarts[last]+sourceLines[last].length;
       const row=document.createElement('div');row.className='notes-preview-line';
-      const groupTag=tags.find(tag=>tag.start>=start&&tag.start<end&&groupByTag.has(tag.start));
-      if(groupTag)addTag(row,groupTag,groupByTag.get(groupTag.start));
+      for(const groupTag of tags)if(groupTag.start>=start&&groupTag.start<end&&groupByTag.has(groupTag.start))addTag(row,groupTag,groupByTag.get(groupTag.start));
       const events=[];
       for(const link of links)if(link.start>=start&&link.end<=end)events.push({start:link.start,end:link.end,type:'link',item:link});
       for(const tag of tags)if(tag.start>=start&&tag.end<=end)events.push({start:tag.start,end:tag.end,type:'tag',item:tag});
