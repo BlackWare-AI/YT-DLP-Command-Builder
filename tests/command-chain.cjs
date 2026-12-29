@@ -118,8 +118,11 @@ const root=path.resolve(__dirname,'..');
    paddingBottom:getComputedStyle(el).paddingBottom,resize:getComputedStyle(el).resize
   }));
   assert.equal(placeholderLayout.placeholder,[
-   'kullanıcıadı/...123',
-   'reel/...'
+   'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.',
+   '',
+   '',
+   'stories/kullanıcıadı/123…/',
+   'reel/ABC…/'
   ].join(String.fromCharCode(10)));
   assert.equal(placeholderLayout.minHeight,'130px');
   assert.equal(placeholderLayout.paddingBottom,'8px');
@@ -208,11 +211,11 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).fontSize),'15px');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).lineHeight),'20px');
   assert.equal(await page.locator('.chain-record-wrap + .chain-record-wrap').first().evaluate(el=>getComputedStyle(el).marginTop),'20px');
-  assert.ok((await page.locator('.chain-record').first().textContent()).includes('stories/ecekoksal/...'));
+  assert.ok((await page.locator('.chain-record').first().textContent()).includes('ecekoksal/...123'));
   assert.ok((await page.locator('.chain-record').first().textContent()).includes('Tam Video'));
   assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('Yalnızca Ses'));
-  assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/123/);
-  assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('reel/CHAINTWO/...'));
+  assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/stories\/|instagram\.com|\/123/);
+  assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('reel/CHAINTWO'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/instagram\.com/);
   const commands=await page.evaluate(()=>window.readPersistedState().commandChain.map(x=>x.command));
   await page.locator('#chainCopy').click();
