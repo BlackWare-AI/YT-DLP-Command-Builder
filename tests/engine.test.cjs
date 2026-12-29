@@ -13,6 +13,15 @@ test('five different Stories',()=>assert.equal(B.parseUrls([1,2,3,4,5].map(story
 test('glued URLs split before next scheme',()=>assert.equal(B.parseUrls(story(1)+story(2)+story(3)).length,3));
 test('deduplicate canonical URLs',()=>assert.equal(B.parseUrls(story(1)+' '+story(1).replace('?utm_source=abc','/')).length,1));
 test('Reels and posts',()=>assert.equal(B.parseUrls('https://instagram.com/reel/De5cfG-vaDc/?igsh=a https://www.instagram.com/p/abc/').length,2));
+test('command classification reuses canonical URL paths for collection and Story flags',()=>{
+ const profile=B.build({...input(),links:'https://www.instagram.com/example.user/',selection:{only:'3'}});
+ assert.match(profile.command,/--playlist-items "3"/);
+ const storyBuild=B.build({...input(),links:'https://www.instagram.com/stories/example.user/',selection:{after:'1'}});
+ assert.match(storyBuild.command,/--playlist-items "2:"/);
+ assert.match(storyBuild.command,/--parse-metadata/);
+ const reels=B.build({...input(),links:'https://www.instagram.com/reel/example123/'});
+ assert.doesNotMatch(reels.command,/--playlist-items/);
+});
 test('short Instagram routes become full command URLs',()=>{
  assert.deepEqual(B.parseUrls('stories/victoria.tsuranova/4017147113884118209\nreel/DfAEcuvKjin'),[
   'https://www.instagram.com/stories/victoria.tsuranova/4017147113884118209',

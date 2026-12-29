@@ -39,29 +39,23 @@ window.NotesUI={attach(editor,options={}) {
       fontVariant:style.fontVariant,fontStretch:style.fontStretch,textRendering:style.textRendering});
     clearMeasureMirror();
     const mirrorNodes=document.createDocumentFragment();
-    const operations=[];let tagCursor=0,groupCursor=0;
-    // Both source lists are already ordered by offset; merge them in linear time.
+    let previous=0,tagCursor=0,groupCursor=0;const markers=[],tagMarkers=[];
+    // Merge the ordered source ranges directly into the fragment; avoid an
+    // intermediate operations array and one temporary object per marker.
     while(tagCursor<tags.length||groupCursor<groups.length) {
       const tag=tags[tagCursor],group=groups[groupCursor];
       if(tag && (!group || tag.start<=group.offset)) {
-        operations.push({kind:'tag',offset:tag.start,end:tag.end,text:tag.text});
-        tagCursor++;
-      } else {
-        operations.push({kind:'divider',offset:group.offset,afterEnd:group.afterEnd,count:group.count,wall:group.wall,gap:group.gap,blankRow:group.blankRow});
-        groupCursor++;
-      }
-    }
-    let previous=0;const markers=[],tagMarkers=[];
-    for(const operation of operations){
-      mirrorNodes.appendChild(document.createTextNode(value.slice(previous,operation.offset)));
-      if(operation.kind==='tag'){
-        const marker=document.createElement('span');marker.textContent=operation.text;
+        mirrorNodes.appendChild(document.createTextNode(value.slice(previous,tag.start)));
+        const marker=document.createElement('span');marker.textContent=tag.text;
         Object.assign(marker.style,{font:style.font,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing});
-        mirrorNodes.appendChild(marker);tagMarkers.push({marker,text:operation.text,start:operation.offset});previous=operation.end;
-      }else{
-        if(operation.afterEnd&&!/[\r\n]$/.test(value))mirrorNodes.appendChild(document.createTextNode('\n'));
+        mirrorNodes.appendChild(marker);tagMarkers.push({marker,text:tag.text,start:tag.start});
+        previous=tag.end;tagCursor++;
+      } else {
+        mirrorNodes.appendChild(document.createTextNode(value.slice(previous,group.offset)));
+        if(group.afterEnd&&!/[\r\n]$/.test(value))mirrorNodes.appendChild(document.createTextNode('\n'));
         const marker=document.createElement('span');marker.textContent='\u200b';mirrorNodes.appendChild(marker);
-        markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
+        markers.push({marker,count:group.count,wall:group.wall,gap:group.gap,blankRow:group.blankRow});
+        previous=group.offset;groupCursor++;
       }
     }
     mirrorNodes.appendChild(document.createTextNode(value.slice(previous)));

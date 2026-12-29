@@ -31,13 +31,13 @@
     return engine==='normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp');
   }
   const reservedProfiles = new Set(['accounts','settings','explore','direct','about','legal','developer','developers','web','challenge','oauth','api','emails','directory','reels','reel','stories','p','tv']);
-  function collectionKind(url) {
-    const path = new URL(url).pathname;
+  function collectionKindFromPath(path) {
     if (/^\/stories\/[\w.]+$/.test(path)) return 'stories';
     if (/^\/p\/[\w-]+$/.test(path)) return 'post';
     if (/^\/[\w.]+$/.test(path) && !reservedProfiles.has(path.slice(1).toLowerCase())) return 'profile';
     return null;
   }
+  function collectionKind(url) { return collectionKindFromPath(new URL(url).pathname); }
   function selectionSpec(selection) {
     const values = {};
     for (const key of ['only','after','before']) {
@@ -843,8 +843,9 @@
     if (!urls.length) throw Error('En az bir Instagram içerik bağlantısı girin.');
     let hasCollection=false,hasStories=false;
     for(const url of urls) {
-      if(!hasCollection && collectionKind(url)) hasCollection=true;
-      if(!hasStories && url.startsWith('https://www.instagram.com/stories/')) hasStories=true;
+      const path=url.slice('https://www.instagram.com'.length);
+      if(!hasCollection && collectionKindFromPath(path)) hasCollection=true;
+      if(!hasStories && path.startsWith('/stories/')) hasStories=true;
       if(hasCollection && hasStories) break;
     }
     const items = hasCollection ? selectionSpec(input.selection) : null;
