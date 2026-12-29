@@ -5,7 +5,7 @@ window.NotesUI={attach(editor,options={}) {
   const layer=document.createElement('div'),overlay=document.createElement('div');
   layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.appendChild(overlay);editor.parentNode.insertBefore(layer,editor.nextSibling);
   function clearOverlay(){while(overlay.firstChild)overlay.removeChild(overlay.firstChild);}
-  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='',measureMirror=null,previewMirror=null;
+  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='',measureMirror=null,previewMirror=null,editingTagStart=null;
   function clearMeasureMirror(){if(measureMirror)while(measureMirror.firstChild)measureMirror.removeChild(measureMirror.firstChild);if(previewMirror)while(previewMirror.firstChild)previewMirror.removeChild(previewMirror.firstChild);}
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
   function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;overlay.style.transform=top?'translateY(-'+top+'px)':'';}
@@ -142,8 +142,8 @@ window.NotesUI={attach(editor,options={}) {
     // Read each marker's geometry once and build the detached overlay immediately;
     // avoid intermediate measured-result arrays and their per-marker wrapper objects.
     for(const item of tagMarkers){
-      const group=copyGroupByStart.get(item.start),editing=group&&document.activeElement===editor&&
-        editor.selectionStart===editor.selectionEnd&&editor.selectionStart>=item.start&&editor.selectionStart<=item.start+item.text.length;
+      const group=copyGroupByStart.get(item.start),editing=group&&editingTagStart===item.start&&document.activeElement===editor&&
+        editor.selectionStart<=item.start+item.text.length&&editor.selectionEnd>=item.start;
       const sourceRect=item.marker.getBoundingClientRect();
       if(group&&!editing) {
         const cover=document.createElement('span');cover.className='notes-inline-link-cover';
@@ -187,6 +187,7 @@ window.NotesUI={attach(editor,options={}) {
         Object.assign(caretHit.style,{left:(left+rect.width+2)+'px',top:top+'px',width:'12px',height:'14px'});
         caretHit.addEventListener('pointerdown',event=>{
           event.preventDefault();event.stopPropagation();
+          editingTagStart=item.start;
           editor.focus({preventScroll:true});
           const caret=item.start+item.text.length;editor.setSelectionRange(caret,caret);
           refreshNow();
@@ -233,8 +234,16 @@ window.NotesUI={attach(editor,options={}) {
     measure();
   }
   editor.addEventListener('scroll',scroll,{passive:true});
-  document.addEventListener('selectionchange',()=>{if(document.activeElement===editor)render();});
-  editor.addEventListener('blur',render);
+  const tagsForEditing=()=>Builder.noteVisualTags(editor.value);
+  document.addEventListener('selectionchange',()=>{
+    if(document.activeElement!==editor)return;
+    if(editingTagStart!==null) {
+      const activeTag=tagsForEditing().find(tag=>tag.start===editingTagStart);
+      if(!activeTag||editor.selectionStart>activeTag.end||editor.selectionEnd<activeTag.start)editingTagStart=null;
+    }
+    render();
+  });
+  editor.addEventListener('blur',()=>{editingTagStart=null;render();});
   if(typeof ResizeObserver==='function')new ResizeObserver(render).observe(editor);
   else window.addEventListener('resize',render,{passive:true});
   return {render,refreshNow};
