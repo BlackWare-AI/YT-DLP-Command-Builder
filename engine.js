@@ -28,7 +28,7 @@
     return s.startsWith('$HOME') ? '"$HOME' + quote(s.slice(5)).slice(1) : quote(s);
   }
   function engineExecutable(engine) {
-    return engine==='normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp');
+    return engine==='normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-0xvd/bin/yt-dlp');
   }
   const reservedProfiles = new Set(['accounts','settings','explore','direct','about','legal','developer','developers','web','challenge','oauth','api','emails','directory','reels','reel','stories','p','tv']);
   function collectionKindFromPath(path) {
