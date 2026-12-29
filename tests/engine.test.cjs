@@ -79,11 +79,18 @@ function frameFixture(t) {
  fs.writeFileSync(path.join(tools,'yt-dlp'),fs.readFileSync(path.join(bin,'yt-dlp'),'utf8').replace('0xvid-test','nightly-test'),{mode:0o755});
  const shaScript="#!/usr/bin/env bash\nif [[ -n \"${SHA_LOG:-}\" ]]; then printf \"hash\\n\" >> \"$SHA_LOG\"; fi\nif [[ \"${SHA_FAIL:-0}\" == 1 ]]; then exit 1; fi\nif [[ \"${SHA_FAIL_AFTER_SOURCE:-0}\" == 1 ]]; then n=0; [[ -f \"$SHA_COUNTER\" ]] && read -r n < \"$SHA_COUNTER\"; n=$((n+1)); printf \"%s\" \"$n\" > \"$SHA_COUNTER\"; [[ \"$n\" -ge 2 ]] && exit 1; fi\nexec REAL_SHA256SUM \"$@\"\n";const realSha=execFileSync('which',['sha256sum'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'sha256sum'),shaScript.replace('REAL_SHA256SUM',B.quote(realSha)),{mode:0o755});
+ const realFind=execFileSync('which',['find'],{encoding:'utf8'}).trim();
+ const findScript=[
+  '#!/usr/bin/env bash',
+  'for arg in "$@"; do [[ "$arg" == */SClip ]] && printf "scan\\n" >> "$SCLIP_FIND_LOG"; done',
+  'exec '+B.quote(realFind)+' "$@"'
+ ].join('\\n');
+ fs.writeFileSync(path.join(tools,'find'),findScript,{mode:0o755});
  const real=execFileSync('which',['ffmpeg'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'ffmpeg'),`#!/usr/bin/env bash\nif [[ " $* " == *" -q:v 1 "* ]]; then\n if [[ "\${FRAME_BEHAVIOR:-}" == signal ]]; then kill -TERM "$PPID"; exit 1; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == broken ]]; then printf broken > "\${@: -1}"; exit 0; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == fallback && " $* " == *" -vf "* ]]; then exit 0; fi\n printf '%s\\n' encode >> "$FRAME_ENCODINGS"\nfi\nexec ${B.quote(real)} "$@"\n`,{mode:0o755});
  const output=path.join(home,'storage/shared/Download/Apps/YT-DLPTemp/Frame');
  const clipOutput=path.join(home,'storage/shared/Download/Apps/YT-DLPTemp/SClip');
- const env={...process.env,HOME:home,PREFIX:prefix,TMPDIR:path.join(root,'missing','tmp'),PATH:tools+path.delimiter+process.env.PATH,FRAME_ROOT:root,FRAME_KIND:'fps30',FRAME_LOG:path.join(root,'urls.log'),FRAME_ENCODINGS:path.join(root,'encodings.log'),SHA_COUNTER:path.join(root,'sha-count'),SHA_LOG:path.join(root,'sha.log')};
+ const env={...process.env,HOME:home,PREFIX:prefix,TMPDIR:path.join(root,'missing','tmp'),PATH:tools+path.delimiter+process.env.PATH,FRAME_ROOT:root,FRAME_KIND:'fps30',FRAME_LOG:path.join(root,'urls.log'),FRAME_ENCODINGS:path.join(root,'encodings.log'),SHA_COUNTER:path.join(root,'sha-count'),SHA_LOG:path.join(root,'sha.log'),SCLIP_FIND_LOG:path.join(root,'sclip-find.log')};
  function build(links='https://instagram.com/stories/account/123',settings={}) {return B.build({links,settings:{mode:'frame_sclip',cookies:'$HOME/cookies with $ literal.txt',requests:'0',min:'0',max:'0',...settings}}).command;}
  function run(links,settings={},extra={}) {const command=build(links,settings);execFileSync('bash',['-n'],{input:command});const result=spawnSync('bash',['-c',command],{env:{...env,...extra},encoding:'utf8',timeout:20000});assert.doesNotMatch((result.stdout||'')+(result.stderr||''),/Overwrite|Press Enter|\[y\/N\]|\[Y\/n\]/i);return result;}
  function clean() {
@@ -204,15 +211,16 @@ test('Frame-only output index also reuses the first numbering gap',{skip:!ffmpeg
  assert.equal(fs.readdirSync(f.output).filter(name=>name.endsWith('.jpg')).length,4);
  f.clean();
 });
-test('Frame + SClip reuses known SHA-256 values for clips saved earlier in the same run',{skip:!ffmpegAvailable},t=>{
- const f=frameFixture(t);
- const links='https://instagram.com/stories/account.one/1 https://instagram.com/stories/account.two/2';
- const result=f.run(links);assert.equal(result.status,0,result.stderr);
- assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 1 \| Başarısız: 0/);
- assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'hash each downloaded source, but reuse the published clip hash');
- assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
- assert.deepEqual(fs.readdirSync(f.clipOutput),['account-20261029-1530-01.mkv']);
- f.clean();
+test('Frame + SClip indexes the existing folder once and adds newly saved clips to the size index',{skip:!ffmpegAvailable},t=>{
+  const f=frameFixture(t);
+  const links='https://instagram.com/stories/account.one/1 https://instagram.com/stories/account.two/2';
+  const result=f.run(links);assert.equal(result.status,0,result.stderr);
+  assert.match(result.stdout,/Başarılı çift: 1 \\| Tekrarlanan: 1 \\| Başarısız: 0/);
+  assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'hash each downloaded source, but reuse the published clip hash');
+  assert.equal(fs.readFileSync(f.env.SCLIP_FIND_LOG,'utf8').trim().split(String.fromCharCode(10)).length,1,'scan the SClip directory only once per command');
+  assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
+  assert.deepEqual(fs.readdirSync(f.clipOutput),['account-20261029-1530-01.mkv']);
+  f.clean();
 });
 test('Frame + SClip skips SHA-256 for existing clips with a different file size',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});

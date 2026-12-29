@@ -38,6 +38,7 @@ window.NotesUI={attach(editor,options={}) {
       fontKerning:style.fontKerning,fontFeatureSettings:style.fontFeatureSettings,
       fontVariant:style.fontVariant,fontStretch:style.fontStretch,textRendering:style.textRendering});
     clearMeasureMirror();
+    const mirrorNodes=document.createDocumentFragment();
     const operations=[];let tagCursor=0,groupCursor=0;
     // Both source lists are already ordered by offset; merge them in linear time.
     while(tagCursor<tags.length||groupCursor<groups.length) {
@@ -52,18 +53,20 @@ window.NotesUI={attach(editor,options={}) {
     }
     let previous=0;const markers=[],tagMarkers=[];
     for(const operation of operations){
-      mirror.appendChild(document.createTextNode(value.slice(previous,operation.offset)));
+      mirrorNodes.appendChild(document.createTextNode(value.slice(previous,operation.offset)));
       if(operation.kind==='tag'){
         const marker=document.createElement('span');marker.textContent=operation.text;
         Object.assign(marker.style,{font:style.font,letterSpacing:style.letterSpacing,wordSpacing:style.wordSpacing});
-        mirror.appendChild(marker);tagMarkers.push({marker,text:operation.text,start:operation.offset});previous=operation.end;
+        mirrorNodes.appendChild(marker);tagMarkers.push({marker,text:operation.text,start:operation.offset});previous=operation.end;
       }else{
-        if(operation.afterEnd&&!/[\r\n]$/.test(value))mirror.appendChild(document.createTextNode('\n'));
-        const marker=document.createElement('span');marker.textContent='\u200b';mirror.appendChild(marker);
+        if(operation.afterEnd&&!/[\r\n]$/.test(value))mirrorNodes.appendChild(document.createTextNode('\n'));
+        const marker=document.createElement('span');marker.textContent='\u200b';mirrorNodes.appendChild(marker);
         markers.push({marker,count:operation.count,wall:operation.wall,gap:operation.gap,blankRow:operation.blankRow});previous=operation.offset;
       }
     }
-    mirror.appendChild(document.createTextNode(value.slice(previous)));const mirrorRect=mirror.getBoundingClientRect();
+    mirrorNodes.appendChild(document.createTextNode(value.slice(previous)));
+    mirror.appendChild(mirrorNodes);
+    const mirrorRect=mirror.getBoundingClientRect();
     const measuredTags=tagMarkers.map(item=>({text:item.text,start:item.start,rect:item.marker.getBoundingClientRect()}));
     const measuredDividers=markers.map(item=>({count:item.count,wall:item.wall,gap:item.gap,blankRow:item.blankRow,top:item.marker.getBoundingClientRect().top-mirrorRect.top}));
     const borderLeft=parseFloat(style.borderLeftWidth)||0,borderTop=parseFloat(style.borderTopWidth)||0;

@@ -487,9 +487,11 @@
       "  mkdir -p -- \"$PRIVATE_BASE\" || exit 1",
       "fi",
       "RUN_TMP=$(mktemp -d \"$PRIVATE_BASE/ytdlp-frame.XXXXXX\") || exit 1",
+      "SCLIP_INDEX_DIR=\"$RUN_TMP/sclip-index\"",
       "declare -A FRAME_NUMBER_INDEX=() CLIP_NUMBER_INDEX=() SCLIP_HASH_CACHE=()",
       "index_output_numbers() {",
-      "  local FILE NAME",
+      "  local FILE NAME EXISTING_SIZE BUCKET",
+      "  mkdir -p -- \"$SCLIP_INDEX_DIR\" || return 1",
       "  find \"$OUT\" -maxdepth 1 -type f -print0 > \"$RUN_TMP/frame-index.nul\" || return 1",
       "  while IFS= read -r -d '' FILE; do",
       "    NAME=\${FILE##*/}",
@@ -499,6 +501,10 @@
       "  while IFS= read -r -d '' FILE; do",
       "    NAME=\${FILE##*/}",
       "    if [[ \"$NAME\" =~ ^(.*)-([0-9]+)\\.([^./]+)$ ]]; then CLIP_NUMBER_INDEX[\"\${BASH_REMATCH[1]}/\${BASH_REMATCH[2]}.\${BASH_REMATCH[3]}\"]=1; fi",
+      "    EXISTING_SIZE=$(stat -c %s -- \"$FILE\" 2>/dev/null) || continue",
+      "    [[ \"$EXISTING_SIZE\" =~ ^[0-9]+$ ]] || continue",
+      "    BUCKET=\"$SCLIP_INDEX_DIR/$EXISTING_SIZE.nul\"",
+      "    printf '%s\\0' \"$FILE\" >> \"$BUCKET\" || return 1",
       "  done < \"$RUN_TMP/clip-index.nul\"",
       "}",
       "index_output_numbers || { rm -rf -- \"$RUN_TMP\"; printf '%s\\n' 'Output number index could not be created' >&2; exit 1; }",
@@ -545,11 +551,13 @@
       "  printf '%s\\n' \"$VALUE\"",
       "}",
       "find_duplicate_clip() {",
-      "  local EXPECTED=\"$1\" SOURCE_SIZE=\"$2\" EXISTING EXISTING_SIZE EXISTING_HASH CACHE_KEY",
+      "  local EXPECTED=\"$1\" SOURCE_SIZE=\"$2\" EXISTING EXISTING_SIZE EXISTING_HASH CACHE_KEY BUCKET",
       "  [[ -d \"$SCLIP_DIR\" && -r \"$SCLIP_DIR\" && -x \"$SCLIP_DIR\" ]] || return 2",
-      "  find \"$SCLIP_DIR\" -maxdepth 1 -type f -print0 > \"$ITEM_TMP/sclip-files.nul\" 2>/dev/null || return 2",
+      "  BUCKET=\"$SCLIP_INDEX_DIR/$SOURCE_SIZE.nul\"",
+      "  [[ -f \"$BUCKET\" ]] || return 1",
       "  while IFS= read -r -d '' EXISTING; do",
-      "    EXISTING_SIZE=$(stat -c %s -- \"$EXISTING\" 2>/dev/null) || return 2",
+      "    [[ -f \"$EXISTING\" ]] || continue",
+      "    EXISTING_SIZE=$(stat -c %s -- \"$EXISTING\" 2>/dev/null) || continue",
       "    [[ \"$EXISTING_SIZE\" == \"$SOURCE_SIZE\" ]] || continue",
       "    CACHE_KEY=$EXISTING",
       "    if [[ \${SCLIP_HASH_CACHE[\"$CACHE_KEY\"]+cached} ]]; then",
@@ -559,7 +567,7 @@
       "      SCLIP_HASH_CACHE[\"$CACHE_KEY\"]=$EXISTING_HASH",
       "    fi",
       "    [[ \"$EXISTING_HASH\" == \"$EXPECTED\" ]] && return 0",
-      "  done < \"$ITEM_TMP/sclip-files.nul\"",
+      "  done < \"$BUCKET\"",
       "  return 1",
       "}",
       "SUCCESS=0",
@@ -617,7 +625,7 @@
       "          break",
       "        fi",
       "        mv -nT -- \"$STAGED\" \"$TARGET\" 2>/dev/null || true",
-      "        if [[ ! -e \"$STAGED\" ]]; then FRAME_NUMBER_INDEX[\"$KEY\"]=1; CLIP_NUMBER_INDEX[\"$CLIP_KEY\"]=1; SCLIP_HASH_CACHE[\"$CLIP_TARGET\"]=\"$SOURCE_HASH\"; SAVED=1; URL_SAVED=1; SUCCESS=$((SUCCESS+1)); break; fi",
+      "        if [[ ! -e \"$STAGED\" ]]; then FRAME_NUMBER_INDEX[\"$KEY\"]=1; CLIP_NUMBER_INDEX[\"$CLIP_KEY\"]=1; SCLIP_HASH_CACHE[\"$CLIP_TARGET\"]=\"$SOURCE_HASH\"; printf '%s\\0' \"$CLIP_TARGET\" >> \"$SCLIP_INDEX_DIR/$SOURCE_SIZE.nul\"; SAVED=1; URL_SAVED=1; SUCCESS=$((SUCCESS+1)); break; fi",
       "        rm -f -- \"$CLIP_TARGET\"",
       "        if [[ -e \"$TARGET\" || -L \"$TARGET\" ]]; then SEQUENCE=$((SEQUENCE+1)); continue; fi",
       "        break",
@@ -821,7 +829,12 @@
     if (!['normal','experimental'].includes(s.engine) || !['av','video','audio','still','frame','frame_sclip'].includes(s.mode)) throw Error('Geçersiz motor veya biçim.');
     const urls = parseUrls(input.links);
     if (!urls.length) throw Error('En az bir Instagram içerik bağlantısı girin.');
-    const items = urls.some(collectionKind) ? selectionSpec(input.selection) : null;
+    let hasCollection=false,hasStories=false;
+    for(const url of urls) {
+      if(collectionKind(url)) hasCollection=true;
+      if(url.startsWith('https://www.instagram.com/stories/')) hasStories=true;
+    }
+    const items = hasCollection ? selectionSpec(input.selection) : null;
     const min = numeric(s.min, 'Sleep min'), max = numeric(s.max, 'Sleep max'), req = numeric(s.requests, 'Sleep requests');
     if (max < min) throw Error('Sleep max, minimumdan küçük olamaz.');
     shellPath(s.folder);
@@ -842,7 +855,7 @@
     } else if (s.mode === 'still' || s.mode === 'video') args.push('-f ' + quote('bv'));
     else args.push('-f ' + quote('bv+ba/b'));
     for (const cut of cuts) args.push('--download-sections ' + quote('*' + cut.start + '-' + cut.end));
-    if (urls.some(url=>/^https:\/\/www\.instagram\.com\/stories\//.test(url))) args.push('--parse-metadata ' + quote(storyMetadata));
+    if (hasStories) args.push('--parse-metadata ' + quote(storyMetadata));
     args.push('-P ' + folder,
       '-o ' + quote(template(s,cuts.length>0)), '--', ...urls.map(quote));
     return {command:args.join(' \\\n  '), urls, settings:s,
