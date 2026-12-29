@@ -21,8 +21,13 @@ window.NotesUI={attach(editor,options={}) {
         const raw=match[0];
         if(!Builder.parseNoteUrls(raw,true).length) continue;
         const story=!!match[2],id=story?match[3]:(match[4]||match[5]);
-        const username=story?match[2]:null;
-        const path=story?username+'/...'+id.slice(-3):(match[4]?'reel/'+id:raw.replace(/^.*?(?:instagram\.com\/)?/i,''));
+        let path;
+        if(story)path=match[2]+'/...'+id.slice(-3);
+        else {
+          const source=/^https?:\/\//i.test(raw)?raw:'https://www.instagram.com/'+raw.replace(/^(?:www\.)?instagram\.com\//i,'');
+          const parts=new URL(source).pathname.split('/').filter(Boolean);
+          path=(parts[0]==='reels'?'reel':parts[0])+'/'+(parts[1]||id);
+        }
         result.push({start:offset+match.index,end:offset+match.index+raw.length,raw,text:path,category:story?'stories':'reels'});
       }
       offset+=line.length+1;
