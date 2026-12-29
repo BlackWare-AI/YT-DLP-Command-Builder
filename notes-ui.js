@@ -82,7 +82,7 @@ window.NotesUI={attach(editor,options={}) {
     const links=routeLinks(value),tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const groupByTag=new Map();
     for(const group of groups)if(group.anchors.length)groupByTag.set(group.anchors[0].start,group);
-    const sourceLines=value.split(/\\r?\\n/),lineStarts=[];let offset=0;
+    const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){lineStarts.push(offset);offset+=line.length+1;}
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
     const joinAfter=new Map();
@@ -90,7 +90,7 @@ window.NotesUI={attach(editor,options={}) {
       const current=links[i],next=links[i+1];
       if(current.category!==next.category)continue;
       const between=value.slice(current.end,next.start);
-      const match=between.match(/^[ \\t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\\+S|VS2s)[ \\t]*)?\\r?\\n[ \\t]*$/i);
+      const match=between.match(/^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i);
       if(match)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
     }
     const separators=new Map();
