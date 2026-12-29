@@ -97,10 +97,12 @@ window.NotesUI={attach(editor,options={}) {
     for(const link of links)previewEvents.push({start:link.start,end:link.end,type:'link',item:link});
     for(const separator of inlineSeparators)previewEvents.push({start:separator.offset,end:separator.end,type:'separator',item:separator});
     for(const item of tagMarkers)if(tagPlacementByStart.has(item.start)) {
-      previewEvents.push({start:item.start,end:item.start+item.text.length,type:'skip',item});
+      const sourceLink=links.find(link=>link.end<=item.start&&!/[\\r\\n]/.test(value.slice(link.end,item.start)));
+      const skipStart=sourceLink?sourceLink.end:item.start;
+      previewEvents.push({start:skipStart,end:item.start+item.text.length,type:'skip',item});
       previewEvents.push({start:tagPlacementByStart.get(item.start),end:tagPlacementByStart.get(item.start),type:'tag',item});
     }
-    const priority={link:0,separator:1,skip:2,tag:3};
+    const priority={link:0,separator:1,tag:2,skip:3};
     previewEvents.sort((a,b)=>a.start-b.start||priority[a.type]-priority[b.type]);
     const previewNodes=document.createDocumentFragment();let previewPrevious=0;
     for(const event of previewEvents) {
