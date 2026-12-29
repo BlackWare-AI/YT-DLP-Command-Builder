@@ -613,6 +613,26 @@ async function readStoredState(page) {
    assert.ok(previewState.links[3].top>previewState.links[2].top,'long Story previews should wrap naturally when they do not fit');
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
+   const previewTypography=await visual.evaluate(()=>{
+    const editor=getComputedStyle(document.getElementById('notes'));
+    const link=getComputedStyle(document.querySelector('.notes-inline-link'));
+    const separator=getComputedStyle(document.querySelector('.notes-inline-separator'));
+    return {editorSize:editor.fontSize,linkSize:link.fontSize,separatorSize:separator.fontSize,
+      editorLine:editor.lineHeight,linkLine:link.lineHeight,separatorLine:separator.lineHeight};
+   });
+   assert.equal(previewTypography.linkSize,previewTypography.editorSize,'Shortened links must keep the textarea font size');
+   assert.equal(previewTypography.separatorSize,previewTypography.editorSize,'Inline separators must keep the textarea font size');
+   assert.equal(previewTypography.linkLine,previewTypography.editorLine);
+   assert.equal(previewTypography.separatorLine,previewTypography.editorLine);
+   await visual.fill('#notes','reel/copyA V\\nreel/copyB V');
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
+   await visual.locator('.notes-tag-copy').click();
+   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),'reel/copyA\\nreel/copyB',
+    'Reel tag copy must use compact route paths without the Instagram host');
+   await visual.fill('#notes','reel/first V\\nAçıklama satırı\\nreel/second V');
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===2);
+   assert.equal(await visual.locator('.notes-inline-separator').count(),0,
+    'Do not insert separators across unrelated text rows');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD S\n\n';
