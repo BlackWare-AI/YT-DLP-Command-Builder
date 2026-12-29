@@ -406,7 +406,7 @@ await page.click('#checkUpdate');
   await page.click('#downloadVisibilityToggle');
   assert.equal(await page.locator('#modes').isVisible(),false);
   assert.equal(await page.getAttribute('#downloadVisibilityToggle','aria-pressed'),'true');
-  assert.equal(await page.locator('.setup h2').nth(1).textContent(),'Ne indireceksin?');
+  assert.equal((await page.locator('.setup h2').nth(1).textContent()).trim(),'Model Seçimi');
   const setupHeightWithoutModes=await page.locator('.setup').evaluate(el=>el.getBoundingClientRect().height);
   assert.ok(setupHeightWithoutModes<setupHeightWithModes,'hiding download modes must collapse their layout space');
   await page.reload();
