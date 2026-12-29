@@ -259,7 +259,7 @@ async function readStoredState(page) {
    assert.equal(longLayout.tags.length,3,JSON.stringify(longLayout));
    assert.deepEqual(longLayout.copyGroups,['2','1']);
    const firstTextRow=longLayout.editorTop+longLayout.paddingTop;
-   assert.ok(longLayout.tags.every(top=>top>firstTextRow+longLayout.lineHeight),JSON.stringify(longLayout));
+   assert.ok(longLayout.tags.every(top=>top>=firstTextRow-1&&top<firstTextRow+longLayout.lineHeight),JSON.stringify(longLayout));
    assert.equal(longLayout.dividers.length,2,JSON.stringify(longLayout));
    assert.ok(longLayout.dividers[0]>longLayout.tags[1],JSON.stringify(longLayout));
    assert.ok(longLayout.dividers[1]>longLayout.tags[2],JSON.stringify(longLayout));
