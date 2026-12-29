@@ -194,7 +194,7 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 .notes-group-count{position:absolute;top:0;right:0;padding-left:6px;background:#000;color:#bbb;font-size:13px;font-weight:600;text-align:right}
 .notes-group-divider.notes-section-wall{background-image:repeating-linear-gradient(to right,#c5c5c5 0 3px,transparent 3px 7px);background-size:auto 2px;background-position:center;background-repeat:repeat-x}
 .notes-preview-surface:focus-visible{outline:0}
-@media(prefers-reduced-motion:reduce){.notes-editor::after,.notes-editor textarea,.notes-editor .notes-separator-layer{transition:none}}
+@media(prefers-reduced-motion:reduce){.notes-editor::after,.notes-editor textarea{transition:none}}
 .setup.download-hidden .section-top.second{margin-bottom:0}
 .setup.download-hidden #modeHint{display:none}
 
