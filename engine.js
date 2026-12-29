@@ -278,7 +278,12 @@
     for(const line of String(text).split(/\r?\n/)) {
       pattern.lastIndex=0;let match;
       while((match=pattern.exec(line))) {
-        if(!parseNoteUrls(match[2],true).length) continue;
+        let validRoute=routeValidityCache.get(match[2]);
+        if(validRoute===undefined) {
+          validRoute=parseNoteUrls(match[2],true).length>0;
+          routeValidityCache.set(match[2],validRoute);
+        }
+        if(!validRoute) continue;
         const start=offset+match.index+match[0].lastIndexOf(match[4]);
         ranges.push({start,end:start+match[4].length,text:match[4]});
       }
@@ -334,6 +339,7 @@
     const visualPattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
     let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
     let active=null,copyCategory=null;
+    const routeValidityCache=new Map();
     const flush=()=>{
       if(active && active.urls.length && active.anchors.length)
         taggedLinkGroups.push({tag:active.tag,urls:active.urls,anchors:active.anchors});
@@ -831,8 +837,9 @@
     if (!urls.length) throw Error('En az bir Instagram içerik bağlantısı girin.');
     let hasCollection=false,hasStories=false;
     for(const url of urls) {
-      if(collectionKind(url)) hasCollection=true;
-      if(url.startsWith('https://www.instagram.com/stories/')) hasStories=true;
+      if(!hasCollection && collectionKind(url)) hasCollection=true;
+      if(!hasStories && url.startsWith('https://www.instagram.com/stories/')) hasStories=true;
+      if(hasCollection && hasStories) break;
     }
     const items = hasCollection ? selectionSpec(input.selection) : null;
     const min = numeric(s.min, 'Sleep min'), max = numeric(s.max, 'Sleep max'), req = numeric(s.requests, 'Sleep requests');
