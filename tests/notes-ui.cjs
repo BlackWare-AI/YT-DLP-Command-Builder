@@ -245,7 +245,7 @@ async function readStoredState(page) {
    assert.equal( (normalizedImmediately.match(/\sV(?:\s|$)/g)||[]).length,2);
    assert.match(normalizedImmediately,/\sS(?:\s|$)/);
    assert.equal(await longPage.locator('#notes').evaluate(el=>el===document.activeElement),true);
-   await longPage.clock.runFor(800);
+   await longPage.clock.runFor(800);await longPage.locator('#notes').blur();
    const longLayout=await longPage.evaluate(()=>{
     const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect(),style=getComputedStyle(editor);
     const tags=[...document.querySelectorAll('.notes-inline-tag.notes-tag-copy')].map(el=>el.getBoundingClientRect().top);
@@ -597,7 +597,7 @@ async function readStoredState(page) {
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
    // Grouped tags move to the visual end of their group while their source remains editable.
     const movedTagFixture='reel/firstTag V\nreel/secondTag V';
-    await visual.fill('#notes',movedTagFixture);
+    await visual.fill('#notes',movedTagFixture);await visual.locator('#notes').blur();
     await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===2 &&
       document.querySelectorAll('.notes-inline-link').length===2);
     const movedTagState=await visual.evaluate(()=>{
@@ -622,7 +622,7 @@ async function readStoredState(page) {
      const groupFixture=Array.from({length:count},(_,index)=>kind==='reel'
        ? 'reel/'+kind+count+'_'+index+' V'
        : 'stories/'+kind+count+'user/'+String(1000000000000000+count*100+index)+' V').join('\n');
-     await visual.fill('#notes',groupFixture);
+     await visual.fill('#notes',groupFixture);await visual.locator('#notes').blur();
      await visual.waitForFunction(expected=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===expected &&
        document.querySelectorAll('.notes-inline-link').length===expected, count);
      const geometry=await visual.evaluate(()=>({
@@ -642,7 +642,7 @@ async function readStoredState(page) {
     // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
-   await visual.fill('#notes',previewFixture);
+   await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
    const previewState=await visual.evaluate(()=>{
     const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left}));
@@ -669,7 +669,7 @@ async function readStoredState(page) {
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD S\n\n';
-   await visual.fill('#notes',measureMergeText);
+   await visual.fill('#notes',measureMergeText);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===4 &&
      document.querySelectorAll('.notes-group-divider').length===3);
    const measureMerge=await visual.evaluate(()=>{
@@ -695,7 +695,7 @@ async function readStoredState(page) {
     assert.ok(Math.abs(topSpacing.padding-8)<=1,JSON.stringify(topSpacing));
    // Restore the original tagged note after the Measure fixture so the
    // alignment screenshot and clipboard assertion still cover that fixture.
-   await visual.fill('#notes',normalizedTagged);
+   await visual.fill('#notes',normalizedTagged);await visual.locator('#notes').blur();
    await visual.waitForFunction(expected=>document.getElementById('notes').value===expected &&
      document.querySelectorAll('.notes-inline-tag').length===3,normalizedTagged);
    // Tags can be separated by intentional format-group spacing; each chip is
@@ -846,7 +846,7 @@ async function readStoredState(page) {
   fallback.on('pageerror',e=>fallbackErrors.push(e.message));
   await fallback.goto('http://127.0.0.1:'+server.address().port+'/');
   assert.equal(await fallback.evaluate(()=>typeof window.handleBack==='function'),true);
-  await fallback.click('#notesBtn');await fallback.fill('#notes','https://www.instagram.com/stories/old.webview/1 V\n\nhttps://www.instagram.com/reel/oldwebview S');
+  await fallback.click('#notesBtn');await fallback.fill('#notes','https://www.instagram.com/stories/old.webview/1 V\n\nhttps://www.instagram.com/reel/oldwebview S');await fallback.locator('#notes').blur();
   await fallback.locator('.notes-section-wall').waitFor({state:'visible'});
   assert.equal(await fallback.locator('.notes-group-divider').count(),2);
   assert.deepEqual(await fallback.locator('.notes-group-count').allTextContents(),['1']);
