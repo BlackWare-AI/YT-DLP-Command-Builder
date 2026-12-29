@@ -585,7 +585,7 @@ async function readStoredState(page) {
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
    // Grouped tags move to the visual end of their group while their source remains editable.
-    const movedTagFixture='reel/firstTag V\\nreel/secondTag V';
+    const movedTagFixture='reel/firstTag V\nreel/secondTag V';
     await visual.fill('#notes',movedTagFixture);
     await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===2 &&
       document.querySelectorAll('.notes-inline-link').length===2);
@@ -603,12 +603,14 @@ async function readStoredState(page) {
     assert.equal(await visual.locator('#notes').evaluate(el=>el.selectionStart),firstTagEnd,'tag right-edge hit area must place the caret after the source tag');
     await visual.keyboard.type('X');
     assert.match(await visual.inputValue('#notes'),/V X|VX/,'source tag remains editable from its relocated visual position');
+    await visual.keyboard.press('Backspace');
+    assert.equal(await visual.inputValue('#notes'),movedTagState.value,'the source tag can be deleted with the keyboard');
     // Probe different group sizes and both route types; separators must follow the preceding
     // shortened link, and every tag must sit after the group's final visible link.
     for(const kind of ['reel','stories']) for(const count of [1,2,3,5,7]) {
      const groupFixture=Array.from({length:count},(_,index)=>kind==='reel'
        ? 'reel/'+kind+count+'_'+index+' V'
-       : 'stories/'+kind+count+'user/'+String(1000000000000000+count*100+index)+' V').join('\\n');
+       : 'stories/'+kind+count+'user/'+String(1000000000000000+count*100+index)+' V').join('\n');
      await visual.fill('#notes',groupFixture);
      await visual.waitForFunction(expected=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===expected &&
        document.querySelectorAll('.notes-inline-link').length===expected, count);
