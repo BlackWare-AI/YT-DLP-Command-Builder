@@ -620,6 +620,11 @@ async function readStoredState(page) {
    assert.ok(measureMerge.dividers.every(item=>Number.isFinite(item.top)));
     const topSpacing=await visual.locator('#notes').evaluate(el=>{const style=getComputedStyle(el);return {padding:parseFloat(style.paddingTop),line:parseFloat(style.lineHeight)};});
     assert.ok(Math.abs(topSpacing.padding-8)<=1,JSON.stringify(topSpacing));
+   // Restore the original tagged note after the Measure fixture so the
+   // alignment screenshot and clipboard assertion still cover that fixture.
+   await visual.fill('#notes',normalizedTagged);
+   await visual.waitForFunction(expected=>document.getElementById('notes').value===expected &&
+     document.querySelectorAll('.notes-inline-tag').length===3,normalizedTagged);
    // Tags can be separated by intentional format-group spacing; each chip is
    // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});
