@@ -426,9 +426,9 @@ async function readStoredState(page) {
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
    const visual=await context.newPage();await visual.goto(url);
-   assert.equal(await visual.locator('#links').getAttribute('placeholder'),'kullanıcıadı/...123\\nreel/...');
+   assert.equal(await visual.locator('#links').getAttribute('placeholder'),'kullanıcıadı/...123\nreel/...');
    await visual.click('#notesBtn');
-   assert.equal(await visual.locator('#notes').getAttribute('placeholder'),'kullanıcıadı/...123\\nreel/...');
+   assert.equal(await visual.locator('#notes').getAttribute('placeholder'),'kullanıcıadı/...123\nreel/...');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
