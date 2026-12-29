@@ -470,7 +470,7 @@ await page.click('#checkUpdate');
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
   const placeholder=await page.getAttribute('#links','placeholder');
-  assert.equal(placeholder,'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\n\nstories/kullanıcıadı/123…/\nreel/ABC…/','Keep the explanatory Link placeholder and Story/Reel examples');
+  assert.equal(placeholder,'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\n\nkullanıcıadı/…123\nreel/…','Keep the explanatory Link placeholder and compact Story/Reel examples');
   assert.equal(await page.locator('.link-help').count(),0);
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'130px');
   await page.setViewportSize({width:320,height:844});
