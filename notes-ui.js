@@ -81,7 +81,7 @@ window.NotesUI={attach(editor,options={}) {
     const value=editor.value,analysis=Builder.analyzeNotes(value);
     const links=routeLinks(value),tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const groupByTag=new Map();
-    for(const group of groups)if(group.anchors.length)groupByTag.set(group.anchors[0].start,group);
+    for(const group of groups)for(const anchor of group.anchors)groupByTag.set(anchor.start,group);
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){lineStarts.push(offset);offset+=line.length+1;}
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
@@ -128,7 +128,7 @@ window.NotesUI={attach(editor,options={}) {
           anchor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enterEdit(event.item.start,event.item.end);}});
           row.appendChild(anchor);cursor=event.end;
         } else if(event.type==='separator') {
-          appendText(row,' · ');cursor=event.end;
+          const dot=document.createElement('span');dot.className='notes-inline-separator';dot.textContent=' · ';row.appendChild(dot);cursor=event.end;
         } else cursor=event.end;
       }
       appendText(row,value.slice(cursor,end));
