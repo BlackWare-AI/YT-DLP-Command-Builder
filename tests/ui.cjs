@@ -484,7 +484,7 @@ await page.click('#checkUpdate');
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await page.screenshot({path:path.join(root,'test-results/amoled-116.png'),fullPage:true});
   await page.click('#notesBtn');
-  await page.locator('#notes').click(); // Wait for the slide-in animation to settle.
+  await page.locator('.notes-preview-surface').click(); // Enter edit mode through the visible preview after the slide-in animation.
   assert.equal(await page.locator('.notes-field').evaluate(el=>getComputedStyle(el).borderTopStyle),'dashed');
   assert.deepEqual(await page.locator('.notes-field').evaluate(el=>{const s=getComputedStyle(el);return {width:s.borderTopWidth,color:s.borderTopColor,radius:s.borderTopLeftRadius};}),
     {width:'1px',color:'rgb(48, 48, 48)',radius:'12px'});
