@@ -1044,12 +1044,14 @@ $('notesClear').onclick=async()=>{
 };
 let notePointer=null,notePointerMirror=null,notePointerMirrorEnd=null;
 $('notes').addEventListener('pointerdown',e=>{
+  if(!$('notes').closest('.notes-field')?.classList.contains('is-editing'))return;
   notePointer={id:e.pointerId,x:e.clientX,y:e.clientY,scroll:$('notes').scrollTop};
 });
 $('notes').addEventListener('pointercancel',()=>{notePointer=null;});
 $('notes').addEventListener('pointerup',e=>{
   const down=notePointer;notePointer=null;
   const editor=$('notes');
+  if(!editor.closest('.notes-field')?.classList.contains('is-editing'))return;
   if(!down || down.id!==e.pointerId || Math.hypot(e.clientX-down.x,e.clientY-down.y)>8 ||
       Math.abs(editor.scrollTop-down.scroll)>2 || editor.selectionStart!==editor.selectionEnd) return;
   const style=getComputedStyle(editor), lineHeight=parseFloat(style.lineHeight);
