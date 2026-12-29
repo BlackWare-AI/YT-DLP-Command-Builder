@@ -427,7 +427,8 @@ function renderCommandChain() {
   $('chainEmpty').hidden=records.length>0;
   $('chainCopy').disabled=!records.length;
   $('chainClear').disabled=!records.length;
-  records.forEach((record,index)=>{
+  const additions=document.createDocumentFragment();
+  records.forEach(record=>{
     const wrap=document.createElement('div');wrap.className='chain-record-wrap';
     const item=document.createElement('div');item.className='chain-record';
     item.contentEditable='true';item.spellcheck=false;item.textContent=record.summary;
@@ -443,9 +444,9 @@ function renderCommandChain() {
       else if(event.key==='Enter') event.preventDefault();
     });
     item.addEventListener('cut',event=>{event.preventDefault();remove();});
-    wrap.appendChild(item);list.appendChild(wrap);
-
+    wrap.appendChild(item);additions.appendChild(wrap);
   });
+  list.append(additions);
 }
 function pruneCommandChain() {
   const previous=state.commandChain||[],now=Date.now();
@@ -511,11 +512,17 @@ function exportText(text,filename) {
   const a=document.createElement('a'); a.href=url; a.download=filename; a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+const historyCommandCache=new WeakMap();
 function historyCommand(record) {
+  const cached=historyCommandCache.get(record);
+  if(cached!==undefined) return cached;
   const snapshot=record.snapshot;
-  if(!snapshot) return typeof record.command==='string' ? record.command : '';
-  if(!snapshot.settings || typeof snapshot.links!=='string' || !Array.isArray(snapshot.cuts)) return typeof record.command==='string' ? record.command : '';
-  return buildCommand({...snapshot,settings:Builder.normalizeSettings(snapshot.settings,snapshot.schema)}).command;
+  let command;
+  if(!snapshot || !snapshot.settings || typeof snapshot.links!=='string' || !Array.isArray(snapshot.cuts))
+    command=typeof record.command==='string' ? record.command : '';
+  else command=buildCommand({...snapshot,settings:Builder.normalizeSettings(snapshot.settings,snapshot.schema)}).command;
+  historyCommandCache.set(record,command);
+  return command;
 }
 function historyText(records) {
   return records.map(h=>new Date(h.date).toLocaleString('tr-TR')+' | '+(Array.isArray(h.urls) ? h.urls.length : h.count)+' bağlantı | '+({video:'Yalnızca Video',frame:'Yalnızca Kare',frame_sclip:'Kesit ve Kare',still:'Yalnızca Kesit'}[h.mode] || h.mode)+' | '+h.engine+
@@ -527,8 +534,10 @@ function getNotesDailyHistoryRecords() {
   const source=state.notesDailyHistory;
   if(source===notesDailyHistoryCacheSource) return notesDailyHistoryCacheRecords;
   notesDailyHistoryCacheSource=source;
-  notesDailyHistoryCacheRecords=source.map(record=>({...record,notes:Builder.mergeDailyNotes('',record.notes)}))
-    .filter(record=>record.notes).sort((a,b)=>b.date.localeCompare(a.date));
+  notesDailyHistoryCacheRecords=source.map(record=>{
+    const notes=Builder.mergeDailyNotes('',record.notes);
+    return {...record,notes,linkCount:Builder.countNoteLinks(notes)};
+  }).filter(record=>record.notes).sort((a,b)=>b.date.localeCompare(a.date));
   return notesDailyHistoryCacheRecords;
 }
 function allHistoryText() {
@@ -536,7 +545,7 @@ function allHistoryText() {
   const notes=getNotesDailyHistoryRecords().map(record=>{
     const [year,month,day]=record.date.split('-').map(Number);
     return new Date(year,month-1,day).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+
-      ' | '+Builder.countNoteLinks(record.notes||'')+' bağlantı'+'\n'+(record.notes||'');
+      ' | '+record.linkCount+' bağlantı'+'\n'+(record.notes||'');
   }).join('\n\n');
   return ['İŞLEM GEÇMİŞİ',historyText(state.history),'NOT GÜNLÜĞÜ',notes,'LİNK NOTLARI',state.notes||''].join('\n\n');
 }
@@ -645,7 +654,7 @@ function showNotesDailyHistory() {
     const title=document.createElement('summary');
     const [year,month,day]=record.date.split('-').map(Number);
     title.textContent=new Date(year,month-1,day).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+
-      ' · '+Builder.countNoteLinks(record.notes||'')+' bağlantı';
+      ' · '+record.linkCount+' bağlantı';
     section.append(title);
     section.addEventListener('toggle',()=>{
       if(!section.open || section.querySelector('pre'))return;

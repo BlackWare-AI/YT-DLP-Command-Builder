@@ -13,6 +13,15 @@ test('five different Stories',()=>assert.equal(B.parseUrls([1,2,3,4,5].map(story
 test('glued URLs split before next scheme',()=>assert.equal(B.parseUrls(story(1)+story(2)+story(3)).length,3));
 test('deduplicate canonical URLs',()=>assert.equal(B.parseUrls(story(1)+' '+story(1).replace('?utm_source=abc','/')).length,1));
 test('Reels and posts',()=>assert.equal(B.parseUrls('https://instagram.com/reel/De5cfG-vaDc/?igsh=a https://www.instagram.com/p/abc/').length,2));
+test('command classification reuses canonical URL paths for collection and Story flags',()=>{
+ const profile=B.build({...input(),links:'https://www.instagram.com/example.user/',selection:{only:'3'}});
+ assert.match(profile.command,/--playlist-items "3"/);
+ const storyBuild=B.build({...input(),links:'https://www.instagram.com/stories/example.user/',selection:{after:'1'}});
+ assert.match(storyBuild.command,/--playlist-items "2:"/);
+ assert.match(storyBuild.command,/--parse-metadata/);
+ const reels=B.build({...input(),links:'https://www.instagram.com/reel/example123/'});
+ assert.doesNotMatch(reels.command,/--playlist-items/);
+});
 test('short Instagram routes become full command URLs',()=>{
  assert.deepEqual(B.parseUrls('stories/victoria.tsuranova/4017147113884118209\nreel/DfAEcuvKjin'),[
   'https://www.instagram.com/stories/victoria.tsuranova/4017147113884118209',
@@ -21,15 +30,15 @@ test('short Instagram routes become full command URLs',()=>{
  assert.ok(B.build({...input(),links:'stories/victoria.tsuranova/4017147113884118209'}).command.includes('"https://www.instagram.com/stories/victoria.tsuranova/4017147113884118209"'));
 });
 test('non Instagram URLs rejected',()=>assert.throws(()=>B.parseUrls('https://www.youtube.com/watch?v=abc')));
-test('Normal uses Termux PATH Nightly; Experimental uses the isolated 0xvid executable',()=>{
+test('Normal uses Termux PATH Nightly; Experimental uses the isolated 0xvd executable',()=>{
  const normal=B.build(input({engine:'normal'})).command;
  const experimental=B.build(input({engine:'experimental'})).command;
  assert.ok(normal.startsWith('yt-dlp'));
- assert.ok(experimental.includes('$HOME/yt-dlp-0xvid/bin/yt-dlp'));
+ assert.ok(experimental.includes('$HOME/yt-dlp-0xvd/bin/yt-dlp'));
  assert.doesNotMatch(normal+experimental,/yt-dlp-story-test/);
  for(const mode of ['av','video','audio','still','frame','frame_sclip']) for(const engine of ['normal','experimental']) {
   const command=B.build(input({mode,engine})).command;
-  const expected=engine==='normal' ? 'yt-dlp' : B.shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp');
+  const expected=engine==='normal' ? 'yt-dlp' : B.shellPath('$HOME/yt-dlp-0xvd/bin/yt-dlp');
   if(['frame','frame_sclip'].includes(mode)) assert.ok(command.includes('YTDLP=('+expected+')'));
   else assert.ok(command.includes(expected));
   assert.doesNotMatch(command,/yt-dlp-story-test/);
@@ -68,22 +77,29 @@ test('StillClip always uses the first second and ignores the segment editor',()=
 function frameFixture(t) {
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'frame-112-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const home=path.join(root,"home ' $ files"),prefix=path.join(root,'private termux');fs.mkdirSync(home);fs.mkdirSync(prefix);
- const bin=path.join(home,'yt-dlp-0xvid','bin');fs.mkdirSync(bin,{recursive:true});
+ const bin=path.join(home,'yt-dlp-0xvd','bin');fs.mkdirSync(bin,{recursive:true});
  const tools=path.join(root,'tools');fs.mkdirSync(tools);
  const sources={};
  for(const [name,rate,duration] of [['one',1,1],['fps24',24,1],['fps30',30,1],['fps60',60,1],['short',30,.2]]) {
   const file=path.join(root,name+'.mkv');execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i',`testsrc2=size=96x64:rate=${rate}:duration=${duration}`,'-c:v','ffv1',file]);sources[name]=file;
  }
  sources.vfr=path.join(root,'vfr.mkv');execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=96x64:rate=10:duration=1','-vf',"select='eq(n,0)+eq(n,2)+eq(n,4)+eq(n,9)'",'-fps_mode','vfr','-c:v','ffv1',sources.vfr]);
- fs.writeFileSync(path.join(bin,'yt-dlp'),`#!/usr/bin/env bash\nset -u\nif [[ "$1" == "--version" ]]; then printf '0xvid-test\\n'; exit 0; fi\nURL= OUT=\nwhile (($#)); do case "$1" in -P) OUT=$2; shift 2;; --download-sections) [[ "$2" == "*0-1" ]] || exit 9; shift 2;; -f) [[ "$2" == bv ]] || exit 8; shift 2;; --) shift; URL=$1; shift;; *) shift;; esac; done\nprintf '%s\\n' "$URL" >> "$FRAME_LOG"\n[[ "$URL" == *bad* ]] && exit 1\n[[ "$URL" == *empty* ]] && exit 0\nif [[ "$URL" == *mixed* ]]; then cp -- "$FRAME_ROOT/fps30.mkv" "$OUT/duplicate-item.mkv"; cp -- "$FRAME_ROOT/fps24.mkv" "$OUT/new-item.mkv"; exit 0; fi\nSOURCE="$FRAME_ROOT/$FRAME_KIND.mkv"\n[[ "$URL" != *short* ]] || SOURCE="$FRAME_ROOT/short.mkv"\ncp -- "$SOURCE" "$OUT/account-20261029-1530-01.mkv"\nif [[ "$URL" == *multi* ]]; then cp -- "$SOURCE" "$OUT/account-20261029-1530-02.mkv"; fi\n`,{mode:0o755});
- fs.writeFileSync(path.join(tools,'yt-dlp'),fs.readFileSync(path.join(bin,'yt-dlp'),'utf8').replace('0xvid-test','nightly-test'),{mode:0o755});
+ fs.writeFileSync(path.join(bin,'yt-dlp'),`#!/usr/bin/env bash\nset -u\nif [[ "$1" == "--version" ]]; then printf '0xvd-test\\n'; exit 0; fi\nURL= OUT=\nwhile (($#)); do case "$1" in -P) OUT=$2; shift 2;; --download-sections) [[ "$2" == "*0-1" ]] || exit 9; shift 2;; -f) [[ "$2" == bv ]] || exit 8; shift 2;; --) shift; URL=$1; shift;; *) shift;; esac; done\nprintf '%s\\n' "$URL" >> "$FRAME_LOG"\n[[ "$URL" == *bad* ]] && exit 1\n[[ "$URL" == *empty* ]] && exit 0\nif [[ "$URL" == *mixed* ]]; then cp -- "$FRAME_ROOT/fps30.mkv" "$OUT/duplicate-item.mkv"; cp -- "$FRAME_ROOT/fps24.mkv" "$OUT/new-item.mkv"; exit 0; fi\nSOURCE="$FRAME_ROOT/$FRAME_KIND.mkv"\n[[ "$URL" != *short* ]] || SOURCE="$FRAME_ROOT/short.mkv"\ncp -- "$SOURCE" "$OUT/account-20261029-1530-01.mkv"\nif [[ "$URL" == *multi* ]]; then cp -- "$SOURCE" "$OUT/account-20261029-1530-02.mkv"; fi\n`,{mode:0o755});
+ fs.writeFileSync(path.join(tools,'yt-dlp'),fs.readFileSync(path.join(bin,'yt-dlp'),'utf8').replace('0xvd-test','nightly-test'),{mode:0o755});
  const shaScript="#!/usr/bin/env bash\nif [[ -n \"${SHA_LOG:-}\" ]]; then printf \"hash\\n\" >> \"$SHA_LOG\"; fi\nif [[ \"${SHA_FAIL:-0}\" == 1 ]]; then exit 1; fi\nif [[ \"${SHA_FAIL_AFTER_SOURCE:-0}\" == 1 ]]; then n=0; [[ -f \"$SHA_COUNTER\" ]] && read -r n < \"$SHA_COUNTER\"; n=$((n+1)); printf \"%s\" \"$n\" > \"$SHA_COUNTER\"; [[ \"$n\" -ge 2 ]] && exit 1; fi\nexec REAL_SHA256SUM \"$@\"\n";const realSha=execFileSync('which',['sha256sum'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'sha256sum'),shaScript.replace('REAL_SHA256SUM',B.quote(realSha)),{mode:0o755});
+ const realFind=execFileSync('which',['find'],{encoding:'utf8'}).trim();
+ const findScript=[
+  '#!/usr/bin/env bash',
+  'for arg in "$@"; do [[ "$arg" == */SClip ]] && printf "scan\\n" >> "$SCLIP_FIND_LOG"; done',
+  'exec '+B.quote(realFind)+' "$@"'
+ ].join('\n');
+ fs.writeFileSync(path.join(tools,'find'),findScript,{mode:0o755});
  const real=execFileSync('which',['ffmpeg'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'ffmpeg'),`#!/usr/bin/env bash\nif [[ " $* " == *" -q:v 1 "* ]]; then\n if [[ "\${FRAME_BEHAVIOR:-}" == signal ]]; then kill -TERM "$PPID"; exit 1; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == broken ]]; then printf broken > "\${@: -1}"; exit 0; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == fallback && " $* " == *" -vf "* ]]; then exit 0; fi\n printf '%s\\n' encode >> "$FRAME_ENCODINGS"\nfi\nexec ${B.quote(real)} "$@"\n`,{mode:0o755});
  const output=path.join(home,'storage/shared/Download/Apps/YT-DLPTemp/Frame');
  const clipOutput=path.join(home,'storage/shared/Download/Apps/YT-DLPTemp/SClip');
- const env={...process.env,HOME:home,PREFIX:prefix,TMPDIR:path.join(root,'missing','tmp'),PATH:tools+path.delimiter+process.env.PATH,FRAME_ROOT:root,FRAME_KIND:'fps30',FRAME_LOG:path.join(root,'urls.log'),FRAME_ENCODINGS:path.join(root,'encodings.log'),SHA_COUNTER:path.join(root,'sha-count'),SHA_LOG:path.join(root,'sha.log')};
+ const env={...process.env,HOME:home,PREFIX:prefix,TMPDIR:path.join(root,'missing','tmp'),PATH:tools+path.delimiter+process.env.PATH,FRAME_ROOT:root,FRAME_KIND:'fps30',FRAME_LOG:path.join(root,'urls.log'),FRAME_ENCODINGS:path.join(root,'encodings.log'),SHA_COUNTER:path.join(root,'sha-count'),SHA_LOG:path.join(root,'sha.log'),SCLIP_FIND_LOG:path.join(root,'sclip-find.log')};
  function build(links='https://instagram.com/stories/account/123',settings={}) {return B.build({links,settings:{mode:'frame_sclip',cookies:'$HOME/cookies with $ literal.txt',requests:'0',min:'0',max:'0',...settings}}).command;}
  function run(links,settings={},extra={}) {const command=build(links,settings);execFileSync('bash',['-n'],{input:command});const result=spawnSync('bash',['-c',command],{env:{...env,...extra},encoding:'utf8',timeout:20000});assert.doesNotMatch((result.stdout||'')+(result.stderr||''),/Overwrite|Press Enter|\[y\/N\]|\[Y\/n\]/i);return result;}
  function clean() {
@@ -204,15 +220,16 @@ test('Frame-only output index also reuses the first numbering gap',{skip:!ffmpeg
  assert.equal(fs.readdirSync(f.output).filter(name=>name.endsWith('.jpg')).length,4);
  f.clean();
 });
-test('Frame + SClip reuses known SHA-256 values for clips saved earlier in the same run',{skip:!ffmpegAvailable},t=>{
- const f=frameFixture(t);
- const links='https://instagram.com/stories/account.one/1 https://instagram.com/stories/account.two/2';
- const result=f.run(links);assert.equal(result.status,0,result.stderr);
- assert.match(result.stdout,/Başarılı çift: 1 \| Tekrarlanan: 1 \| Başarısız: 0/);
- assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'hash each downloaded source, but reuse the published clip hash');
- assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
- assert.deepEqual(fs.readdirSync(f.clipOutput),['account-20261029-1530-01.mkv']);
- f.clean();
+test('Frame + SClip indexes the existing folder once and adds newly saved clips to the size index',{skip:!ffmpegAvailable},t=>{
+  const f=frameFixture(t);
+  const links='https://instagram.com/stories/account.one/1 https://instagram.com/stories/account.two/2';
+  const result=f.run(links);assert.equal(result.status,0,result.stderr);
+  assert.match(result.stdout,/Başarılı çift: 1 \\| Tekrarlanan: 1 \\| Başarısız: 0/);
+  assert.equal(fs.readFileSync(f.shaLog,'utf8').trim().split(String.fromCharCode(10)).length,2,'hash each downloaded source, but reuse the published clip hash');
+  assert.equal(fs.readFileSync(f.env.SCLIP_FIND_LOG,'utf8').trim().split(String.fromCharCode(10)).length,1,'scan the SClip directory only once per command');
+  assert.deepEqual(fs.readdirSync(f.output),['account-20261029-1530-01.jpg']);
+  assert.deepEqual(fs.readdirSync(f.clipOutput),['account-20261029-1530-01.mkv']);
+  f.clean();
 });
 test('Frame + SClip skips SHA-256 for existing clips with a different file size',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t);fs.mkdirSync(f.clipOutput,{recursive:true});
@@ -284,7 +301,7 @@ test('Frame presets default to 0.5 seconds and preserve older saved custom value
  assert.match(clip('1.0'),/--download-sections "\*0-1"/);
  assert.match(clip('custom','0.75'),/--download-sections "\*0-1"/);
  const collection=B.build({links:'https://instagram.com/stories/story.account',settings:{mode:'frame'},selection:{only:'2'}}).command;
- assert.ok(collection.includes('SELECT=(--playlist-items "2")'));assert.ok(collection.includes('YTDLP=("$HOME/yt-dlp-0xvid/bin/yt-dlp")'));
+ assert.ok(collection.includes('SELECT=(--playlist-items "2")'));assert.ok(collection.includes('YTDLP=("$HOME/yt-dlp-0xvd/bin/yt-dlp")'));
  execFileSync('bash',['-n'],{input:build('1.0')});
 });
 
@@ -446,6 +463,16 @@ test('standalone Instagram usernames become Story account URLs in main links and
  assert.equal(B.cleanNotes('hilaalats V4S\nV1s\n@elisha__h S'),
   'stories/hilaalats V4S\nV1s\nstories/elisha__h S');
  assert.deepEqual(B.parseUrls('V1s'),[]);
+});
+test('username/Story ID shorthand becomes a canonical Story URL for command input',()=>{
+ const shorthand='hilaalats/4015971660985413663';
+ const canonical='https://www.instagram.com/stories/hilaalats/4015971660985413663';
+ assert.deepEqual(B.parseUrls(shorthand),[canonical]);
+ assert.deepEqual(B.parseUrls(shorthand+' V'),[canonical]);
+ assert.ok(B.build({...input(),links:shorthand}).command.includes('"'+canonical+'"'));
+ // Link Notes intentionally remains explicit-route-only; the visual preview never
+ // promotes an arbitrary username/number string into a Story link.
+ assert.deepEqual(B.parseNoteUrls(shorthand,true),[]);
 });
 
 test('Reels always precede Stories while each link keeps its exact category tag',()=>{
@@ -625,6 +652,21 @@ test('shared Link Notes analysis preserves overlay, copy-group and counter resul
   assert.strictEqual(B.analyzeNotes(value),analysis,'unchanged editor text reuses its analysis result');
  }
 });
+test('Link Notes analysis cache invalidates on edits and restores exact results when revisiting prior text',()=>{
+ const first='reel/cacheA V\nreel/cacheB V\nstories/cacheC/3 S';
+ const second='reel/cacheA S\nstories/cacheD/4 V';
+ const firstResult=B.analyzeNotes(first);
+ const secondResult=B.analyzeNotes(second);
+ assert.notStrictEqual(secondResult,firstResult,'edited note text must not reuse the previous analysis object');
+ assert.deepEqual(secondResult.separatorGroups,B.noteSeparatorGroups(second));
+ assert.deepEqual(secondResult.visualTags,B.noteVisualTags(second));
+ assert.deepEqual(secondResult.taggedLinkGroups,B.noteTaggedLinkGroups(second,secondResult.visualTags));
+ assert.equal(secondResult.linkCount,2);
+ const revisited=B.analyzeNotes(first);
+ assert.notStrictEqual(revisited,firstResult,'the single-entry cache only retains the most recent source');
+ assert.deepEqual(revisited,firstResult,'re-analysis after an intervening edit must preserve all derived values');
+ assert.strictEqual(B.analyzeNotes(first),revisited,'the current source is reused on consecutive reads');
+});
 test('daily archive retains every accepted URL form after notes are removed or retagged',()=>{
  const variants=['www.instagram.com/stories/b/2?utm_source=x','instagram.com/stories/b/2?psln=x','stories/b/2?utm_source=x','https://instagram.com/stories/b/2/?igsh=x','(stories/b/2/)','(www.instagram.com/stories/b/2)'];
  for(const url of variants) {
@@ -647,21 +689,21 @@ test('Single Frame honors selected engine and quoted output folder without creat
  const folder='/tmp/Çığ "quoted" $literal';
  for(const engine of ['normal','experimental']) {
   const command=B.build({links:story(1),settings:{...B.defaults,engine,mode:'frame',folder,cookies:'/tmp/cookies file.txt'}}).command;
-  assert.ok(command.includes('YTDLP=('+(engine==='normal'?'yt-dlp':B.shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp'))+')'));
+  assert.ok(command.includes('YTDLP=('+(engine==='normal'?'yt-dlp':B.shellPath('$HOME/yt-dlp-0xvd/bin/yt-dlp'))+')'));
   assert.ok(command.includes('OUT='+B.shellPath(folder+'/Frame')));assert.ok(command.includes('COOKIES=(--cookies '+B.shellPath('/tmp/cookies file.txt')+')'));
   assert.match(command,/-f "bv" --download-sections "\*0-1"/);assert.doesNotMatch(command,/force-keyframes/);execFileSync('bash',['-n'],{input:command});
  }
 });
-test('Normal PATH and Experimental 0xvid keep independent executable versions',t=>{
+test('Normal PATH and Experimental 0xvd keep independent executable versions',t=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'yt-dlp-engine-versions-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
- const home=path.join(root,'home'),pathBin=path.join(root,'path-bin'),experimental=path.join(home,'yt-dlp-0xvid','bin');
+ const home=path.join(root,'home'),pathBin=path.join(root,'path-bin'),experimental=path.join(home,'yt-dlp-0xvd','bin');
  fs.mkdirSync(pathBin,{recursive:true});fs.mkdirSync(experimental,{recursive:true});
  const script=version=>`#!/usr/bin/env bash\nif [[ "$1" == "--version" ]]; then printf '${version}\\n'; exit 0; fi\nexit 9\n`;
  fs.writeFileSync(path.join(pathBin,'yt-dlp'),script('nightly-test'),{mode:0o755});
- fs.writeFileSync(path.join(experimental,'yt-dlp'),script('0xvid-test'),{mode:0o755});
+ fs.writeFileSync(path.join(experimental,'yt-dlp'),script('0xvd-test'),{mode:0o755});
  const env={...process.env,HOME:home,PATH:pathBin+path.delimiter+process.env.PATH};
  assert.equal(execFileSync('yt-dlp',['--version'],{env,encoding:'utf8'}).trim(),'nightly-test');
- assert.equal(execFileSync(path.join(experimental,'yt-dlp'),['--version'],{env,encoding:'utf8'}).trim(),'0xvid-test');
+ assert.equal(execFileSync(path.join(experimental,'yt-dlp'),['--version'],{env,encoding:'utf8'}).trim(),'0xvd-test');
 });
 test('Clip and Frame rotation metadata preserves JPG dimensions and clip output',{skip:!ffmpegAvailable},t=>{
  const f=frameFixture(t),base=path.join(f.root,'rotation-base.mp4');

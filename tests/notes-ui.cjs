@@ -55,7 +55,7 @@ async function readStoredState(page) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Paste the command into Termux\. Requires Termux, yt-dlp Nightly, 0xvid and FFmpeg\. Version 1\.5\.2/:/Termux, yt-dlp ve FFmpeg gerekir\. Sürüm 1\.5\.2/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Paste the command into Termux\. Requires Termux, yt-dlp Nightly, 0xvd and FFmpeg\. Version 1\.6\.0/:/Termux, yt-dlp ve FFmpeg gerekir\. Sürüm 1\.6\.0/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
@@ -425,7 +425,10 @@ async function readStoredState(page) {
    }
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
-   const visual=await context.newPage();await visual.goto(url);await visual.click('#notesBtn');
+   const visual=await context.newPage();await visual.goto(url);
+   assert.equal(await visual.locator('#links').getAttribute('placeholder'),edition==='en'?'Paste your links here…\nFull URL or stories/... / reel/... · Joined Instagram links are separated automatically.\n\nstories/username/123/\nreel/ABC/':'kullanıcıadı/...123\nreel/...');
+   await visual.click('#notesBtn');
+   assert.equal(await visual.locator('#notes').getAttribute('placeholder'),edition==='en'?'stories/username/123\nFormat: Full Video / Video Only / Audio Only / Clip Only / Single Frame / Clip and Frame\nSpecial request: …':'kullanıcıadı/...123\nreel/...');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
@@ -593,8 +596,55 @@ async function readStoredState(page) {
    });
    assert.equal(tagAlignment.length,3);
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
+   // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
+   // natural wrapping, and unchanged textarea/clipboard source.
+   const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
+   await visual.fill('#notes',previewFixture);
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
+   const previewState=await visual.evaluate(()=>{
+    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left}));
+    const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
+    return {value:document.getElementById('notes').value,links,separators};
+   });
+   assert.equal(previewState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),previewFixture));
+   assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/...789','anotherlongstoryusername/...874']);
+   assert.deepEqual(previewState.separators,[' · ',' · ']);
+   assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
+   assert.ok(previewState.links[3].top>previewState.links[2].top,'long Story previews should wrap naturally when they do not fit');
+   await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
+   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
+   // Exercise the direct Measure fragment merge with interleaved tag groups,
+   // a blank-row divider, a Story section wall and trailing empty lines.
+   const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD S\n\n';
+   await visual.fill('#notes',measureMergeText);
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===4 &&
+     document.querySelectorAll('.notes-group-divider').length===3);
+   const measureMerge=await visual.evaluate(()=>{
+    const editor=document.getElementById('notes'),analysis=Builder.analyzeNotes(editor.value);
+    return {value:editor.value,
+     tags:Array.from(document.querySelectorAll('.notes-inline-tag'),node=>node.textContent),
+     expectedTags:analysis.visualTags.map(tag=>tag.text),
+     dividers:Array.from(document.querySelectorAll('.notes-group-divider'),node=>({
+      wall:node.classList.contains('notes-section-wall'),
+      top:node.getBoundingClientRect().top
+     })),
+     expectedDividerCount:analysis.separatorGroups.length,
+     hasTextNodes:!!document.querySelector('.notes-separator-content')};
+   });
+   // The editor canonicalizes the Reel/Stories boundary to one blank row and
+   // collapses excess trailing blank rows to the single terminal newline.
+   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nstories/measureD S\n');
+   assert.deepEqual(measureMerge.tags,measureMerge.expectedTags);
+   assert.equal(measureMerge.dividers.length,measureMerge.expectedDividerCount);
+   assert.deepEqual(measureMerge.dividers.map(item=>item.wall),[false,true,false]);
+   assert.ok(measureMerge.dividers.every(item=>Number.isFinite(item.top)));
     const topSpacing=await visual.locator('#notes').evaluate(el=>{const style=getComputedStyle(el);return {padding:parseFloat(style.paddingTop),line:parseFloat(style.lineHeight)};});
     assert.ok(Math.abs(topSpacing.padding-8)<=1,JSON.stringify(topSpacing));
+   // Restore the original tagged note after the Measure fixture so the
+   // alignment screenshot and clipboard assertion still cover that fixture.
+   await visual.fill('#notes',normalizedTagged);
+   await visual.waitForFunction(expected=>document.getElementById('notes').value===expected &&
+     document.querySelectorAll('.notes-inline-tag').length===3,normalizedTagged);
    // Tags can be separated by intentional format-group spacing; each chip is
    // validated against its own source line above rather than equal row intervals.
    await visual.screenshot({path:path.join(root,'test-results/notes-inline-tags-aligned-'+edition+'.png')});

@@ -28,16 +28,16 @@
     return s.startsWith('$HOME') ? '"$HOME' + quote(s.slice(5)).slice(1) : quote(s);
   }
   function engineExecutable(engine) {
-    return engine==='normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-0xvid/bin/yt-dlp');
+    return engine==='normal' ? 'yt-dlp' : shellPath('$HOME/yt-dlp-0xvd/bin/yt-dlp');
   }
   const reservedProfiles = new Set(['accounts','settings','explore','direct','about','legal','developer','developers','web','challenge','oauth','api','emails','directory','reels','reel','stories','p','tv']);
-  function collectionKind(url) {
-    const path = new URL(url).pathname;
+  function collectionKindFromPath(path) {
     if (/^\/stories\/[\w.]+$/.test(path)) return 'stories';
     if (/^\/p\/[\w-]+$/.test(path)) return 'post';
     if (/^\/[\w.]+$/.test(path) && !reservedProfiles.has(path.slice(1).toLowerCase())) return 'profile';
     return null;
   }
+  function collectionKind(url) { return collectionKindFromPath(new URL(url).pathname); }
   function selectionSpec(selection) {
     const values = {};
     for (const key of ['only','after','before']) {
@@ -65,7 +65,9 @@
       const match = line.match(bareUsernameLine);
       if (!match || formatOnlyLine.test(match[2]) || match[2].startsWith('.') || match[2].endsWith('.') || match[2].includes('..')) return line;
       const suffix=match[3];
-      if (suffix && !/^\s+(?:v\+\s*s|[vs][a-z0-9]*)(?:\b|(?=\())/i.test(suffix)) return line;
+      const storyIdSuffix=/^\/\d+(?:\s+.*)?$/.test(suffix);
+      const formatSuffix=/^\s+(?:v\+\s*s|[vs][a-z0-9]*)(?:\b|(?=\())/i.test(suffix);
+      if (suffix && !storyIdSuffix && !formatSuffix) return line;
       return match[1] + 'https://www.instagram.com/stories/' + match[2] + suffix;
     });
   }
@@ -274,11 +276,17 @@
     const ranges=[];
     const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
     const pattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
+    const routeValidityCache=new Map();
     let offset=0;
     for(const line of String(text).split(/\r?\n/)) {
       pattern.lastIndex=0;let match;
       while((match=pattern.exec(line))) {
-        if(!parseNoteUrls(match[2],true).length) continue;
+        let validRoute=routeValidityCache.get(match[2]);
+        if(validRoute===undefined) {
+          validRoute=parseNoteUrls(match[2],true).length>0;
+          routeValidityCache.set(match[2],validRoute);
+        }
+        if(!validRoute) continue;
         const start=offset+match.index+match[0].lastIndexOf(match[4]);
         ranges.push({start,end:start+match[4].length,text:match[4]});
       }
@@ -334,6 +342,7 @@
     const visualPattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
     let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
     let active=null,copyCategory=null;
+    const routeValidityCache=new Map();
     const flush=()=>{
       if(active && active.urls.length && active.anchors.length)
         taggedLinkGroups.push({tag:active.tag,urls:active.urls,anchors:active.anchors});
@@ -371,7 +380,12 @@
       const lineTags=[];
       let match;
       while((match=visualPattern.exec(line))) {
-        if(!parseNoteUrls(match[2],true).length) continue;
+        let validRoute=routeValidityCache.get(match[2]);
+        if(validRoute===undefined) {
+          validRoute=parseNoteUrls(match[2],true).length>0;
+          routeValidityCache.set(match[2],validRoute);
+        }
+        if(!validRoute) continue;
         const start=position+match.index+match[0].lastIndexOf(match[4]);
         const range={start,end:start+match[4].length,text:match[4]};
         visualTags.push(range);lineTags.push(range);
@@ -487,9 +501,11 @@
       "  mkdir -p -- \"$PRIVATE_BASE\" || exit 1",
       "fi",
       "RUN_TMP=$(mktemp -d \"$PRIVATE_BASE/ytdlp-frame.XXXXXX\") || exit 1",
+      "SCLIP_INDEX_DIR=\"$RUN_TMP/sclip-index\"",
       "declare -A FRAME_NUMBER_INDEX=() CLIP_NUMBER_INDEX=() SCLIP_HASH_CACHE=()",
       "index_output_numbers() {",
-      "  local FILE NAME",
+      "  local FILE NAME EXISTING_SIZE BUCKET",
+      "  mkdir -p -- \"$SCLIP_INDEX_DIR\" || return 1",
       "  find \"$OUT\" -maxdepth 1 -type f -print0 > \"$RUN_TMP/frame-index.nul\" || return 1",
       "  while IFS= read -r -d '' FILE; do",
       "    NAME=\${FILE##*/}",
@@ -499,6 +515,10 @@
       "  while IFS= read -r -d '' FILE; do",
       "    NAME=\${FILE##*/}",
       "    if [[ \"$NAME\" =~ ^(.*)-([0-9]+)\\.([^./]+)$ ]]; then CLIP_NUMBER_INDEX[\"\${BASH_REMATCH[1]}/\${BASH_REMATCH[2]}.\${BASH_REMATCH[3]}\"]=1; fi",
+      "    EXISTING_SIZE=$(stat -c %s -- \"$FILE\" 2>/dev/null) || continue",
+      "    [[ \"$EXISTING_SIZE\" =~ ^[0-9]+$ ]] || continue",
+      "    BUCKET=\"$SCLIP_INDEX_DIR/$EXISTING_SIZE.nul\"",
+      "    printf '%s\\0' \"$FILE\" >> \"$BUCKET\" || return 1",
       "  done < \"$RUN_TMP/clip-index.nul\"",
       "}",
       "index_output_numbers || { rm -rf -- \"$RUN_TMP\"; printf '%s\\n' 'Output number index could not be created' >&2; exit 1; }",
@@ -545,11 +565,13 @@
       "  printf '%s\\n' \"$VALUE\"",
       "}",
       "find_duplicate_clip() {",
-      "  local EXPECTED=\"$1\" SOURCE_SIZE=\"$2\" EXISTING EXISTING_SIZE EXISTING_HASH CACHE_KEY",
+      "  local EXPECTED=\"$1\" SOURCE_SIZE=\"$2\" EXISTING EXISTING_SIZE EXISTING_HASH CACHE_KEY BUCKET",
       "  [[ -d \"$SCLIP_DIR\" && -r \"$SCLIP_DIR\" && -x \"$SCLIP_DIR\" ]] || return 2",
-      "  find \"$SCLIP_DIR\" -maxdepth 1 -type f -print0 > \"$ITEM_TMP/sclip-files.nul\" 2>/dev/null || return 2",
+      "  BUCKET=\"$SCLIP_INDEX_DIR/$SOURCE_SIZE.nul\"",
+      "  [[ -f \"$BUCKET\" ]] || return 1",
       "  while IFS= read -r -d '' EXISTING; do",
-      "    EXISTING_SIZE=$(stat -c %s -- \"$EXISTING\" 2>/dev/null) || return 2",
+      "    [[ -f \"$EXISTING\" ]] || continue",
+      "    EXISTING_SIZE=$(stat -c %s -- \"$EXISTING\" 2>/dev/null) || continue",
       "    [[ \"$EXISTING_SIZE\" == \"$SOURCE_SIZE\" ]] || continue",
       "    CACHE_KEY=$EXISTING",
       "    if [[ \${SCLIP_HASH_CACHE[\"$CACHE_KEY\"]+cached} ]]; then",
@@ -559,7 +581,7 @@
       "      SCLIP_HASH_CACHE[\"$CACHE_KEY\"]=$EXISTING_HASH",
       "    fi",
       "    [[ \"$EXISTING_HASH\" == \"$EXPECTED\" ]] && return 0",
-      "  done < \"$ITEM_TMP/sclip-files.nul\"",
+      "  done < \"$BUCKET\"",
       "  return 1",
       "}",
       "SUCCESS=0",
@@ -617,7 +639,7 @@
       "          break",
       "        fi",
       "        mv -nT -- \"$STAGED\" \"$TARGET\" 2>/dev/null || true",
-      "        if [[ ! -e \"$STAGED\" ]]; then FRAME_NUMBER_INDEX[\"$KEY\"]=1; CLIP_NUMBER_INDEX[\"$CLIP_KEY\"]=1; SCLIP_HASH_CACHE[\"$CLIP_TARGET\"]=\"$SOURCE_HASH\"; SAVED=1; URL_SAVED=1; SUCCESS=$((SUCCESS+1)); break; fi",
+      "        if [[ ! -e \"$STAGED\" ]]; then FRAME_NUMBER_INDEX[\"$KEY\"]=1; CLIP_NUMBER_INDEX[\"$CLIP_KEY\"]=1; SCLIP_HASH_CACHE[\"$CLIP_TARGET\"]=\"$SOURCE_HASH\"; printf '%s\\0' \"$CLIP_TARGET\" >> \"$SCLIP_INDEX_DIR/$SOURCE_SIZE.nul\"; SAVED=1; URL_SAVED=1; SUCCESS=$((SUCCESS+1)); break; fi",
       "        rm -f -- \"$CLIP_TARGET\"",
       "        if [[ -e \"$TARGET\" || -L \"$TARGET\" ]]; then SEQUENCE=$((SEQUENCE+1)); continue; fi",
       "        break",
@@ -821,7 +843,14 @@
     if (!['normal','experimental'].includes(s.engine) || !['av','video','audio','still','frame','frame_sclip'].includes(s.mode)) throw Error('Geçersiz motor veya biçim.');
     const urls = parseUrls(input.links);
     if (!urls.length) throw Error('En az bir Instagram içerik bağlantısı girin.');
-    const items = urls.some(collectionKind) ? selectionSpec(input.selection) : null;
+    let hasCollection=false,hasStories=false;
+    for(const url of urls) {
+      const path=url.slice('https://www.instagram.com'.length);
+      if(!hasCollection && collectionKindFromPath(path)) hasCollection=true;
+      if(!hasStories && path.startsWith('/stories/')) hasStories=true;
+      if(hasCollection && hasStories) break;
+    }
+    const items = hasCollection ? selectionSpec(input.selection) : null;
     const min = numeric(s.min, 'Sleep min'), max = numeric(s.max, 'Sleep max'), req = numeric(s.requests, 'Sleep requests');
     if (max < min) throw Error('Sleep max, minimumdan küçük olamaz.');
     shellPath(s.folder);
@@ -842,7 +871,7 @@
     } else if (s.mode === 'still' || s.mode === 'video') args.push('-f ' + quote('bv'));
     else args.push('-f ' + quote('bv+ba/b'));
     for (const cut of cuts) args.push('--download-sections ' + quote('*' + cut.start + '-' + cut.end));
-    if (urls.some(url=>/^https:\/\/www\.instagram\.com\/stories\//.test(url))) args.push('--parse-metadata ' + quote(storyMetadata));
+    if (hasStories) args.push('--parse-metadata ' + quote(storyMetadata));
     args.push('-P ' + folder,
       '-o ' + quote(template(s,cuts.length>0)), '--', ...urls.map(quote));
     return {command:args.join(' \\\n  '), urls, settings:s,

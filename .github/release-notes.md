@@ -6,7 +6,9 @@
 - Medya boyut/yön bilgisi tek FFprobe sorgusuyla alınır; indirilen APK'nin SHA-256 özeti indirme sırasında hesaplanır.
 - Yedek içe aktarmada kabuk komutları varsayılan olarak geri yüklenmez; kullanıcı ayrı bir onay verirse içe aktarılır.
 - Yedek sürüm bilgisi uygulama sürümünden üretilir; Android yedek içe aktarma istek kodu güncelleyiciden ayrıldı.
-- Android 10+ · 1.5.3 · versionCode 51.
+- Story kısayolu `kullanıcıadı/sayılar` biçimini de doğrudan Story bağlantısına dönüştürür; Link Notları önizlemesi yalnızca görsel kısaltma uygular.
+- Story ve Reel bağlantıları Link Notları'nda kısaltılmış olarak gösterilir; aynı kategoridekiler ` · ` ile birleştirilir ve alan genişliğine göre satır kaydırır.
+- Android 10+ · 1.6.0 · versionCode 52.
 
 ### English
 - Separated draft state from history/archive data, improving recovery and compatibility with existing records.
@@ -16,4 +18,6 @@
 - Media dimensions/orientation use one FFprobe query; downloaded APK bytes are hashed while streaming.
 - Shell commands in imported backups are excluded by default and require separate user approval.
 - Backup version metadata is generated from the app version; Android backup import uses a request code separate from updater permissions.
-- Android 10+ · 1.5.3 · versionCode 51.
+- The `username/numbers` shortcut is normalized to a canonical Story URL in command input; Link Notes previews remain visual-only.
+- Story and Reel routes use compact Link Notes previews; adjacent same-category links join with ` · ` and wrap to available width.
+- Android 10+ · 1.6.0 · versionCode 52.

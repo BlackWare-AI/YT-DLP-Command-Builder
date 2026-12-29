@@ -48,7 +48,7 @@ async function readStoredState(page) {
   const url='http://127.0.0.1:'+server.address().port;
   await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{const details=document.getElementById('commandDetails');if(details)details.open=true;}));
   await page.goto(url);
-  assert.deepEqual(await page.locator('#engines button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Nightly · Reels','0xvid · Story']);
+  assert.deepEqual(await page.locator('#engines button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Nightly · Reels','0xvd · Story']);
   await page.fill('#links','reel/persistence.fixture');
   await page.waitForTimeout(220);
   await page.fill('#links','');

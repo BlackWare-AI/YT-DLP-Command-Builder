@@ -66,7 +66,7 @@ async function seedPrimaryStateOnNextNavigation(page,state,key) {
   const url='http://127.0.0.1:'+server.address().port;
   await page.addInitScript(()=>{const key='__preview_first_document',alreadyOpened=sessionStorage.getItem(key)==='1';sessionStorage.setItem(key,'1');if(alreadyOpened)document.addEventListener('DOMContentLoaded',()=>{const d=document.getElementById('commandDetails');if(d)d.open=true;});});
   await page.goto(url);
-  assert.deepEqual(await page.locator('#engines button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Nightly · Reels','0xvid · Story']);
+  assert.deepEqual(await page.locator('#engines button[data-value] small').evaluateAll(nodes=>nodes.map(n=>n.textContent)),['Nightly · Reels','0xvd · Story']);
   assert.equal(await page.locator('#copyAction').inputValue(),'clipboard');assert.equal(await page.locator('#copyAction option').count(),2);assert.equal(await page.locator('#cuts .cut').count(),0);
   // Real input changes trigger the app's debounced persistence path.
   await fillLinkField(page,'reel/persistencefixture');
@@ -470,7 +470,7 @@ await page.click('#checkUpdate');
   assert.equal(await page.locator('#copy').innerText(),'Kopyala');
   assert.equal(await page.getAttribute('#copy','aria-pressed'),null);
   const placeholder=await page.getAttribute('#links','placeholder');
-  assert.match(placeholder,/Bağlantılarını buraya yapıştır/);assert.match(placeholder,/Yapışık bağlantılar otomatik ayrılır/);assert.ok(placeholder.includes('stories/kullanıcıadı/123…/'),'Placeholder must include the current example Stories account path');assert.ok(/reel\/ABC(?:…)?\//.test(placeholder),'Placeholder must include an example Reel path');assert.doesNotMatch(placeholder,/https?:/);
+  assert.equal(placeholder,'kullanıcıadı/...123\nreel/...','Link placeholder must use the compact Story/Reel examples');
   assert.equal(await page.locator('.link-help').count(),0);
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'130px');
   await page.setViewportSize({width:320,height:844});

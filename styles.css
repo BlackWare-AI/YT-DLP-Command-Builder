@@ -525,3 +525,8 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .copy-action-option-copy small{font-size:11px;color:#888;line-height:15px}
 .copy-action-option-check{width:7px;height:7px;flex:none;border-radius:50%;background:#eee;opacity:0}
 .copy-action-option.selected .copy-action-option-check{opacity:1}
+
+/* Link Notes visual-only route previews; native textarea text stays intact. */
+.notes-inline-link-cover{position:absolute;display:block;background:#000;pointer-events:none;user-select:none;-webkit-user-select:none}
+.notes-inline-link{position:absolute;display:flex;align-items:center;box-sizing:border-box;overflow:hidden;padding:0 2px;border-radius:4px;background:#000;color:#eee;font:inherit;font-size:12px;line-height:20px;white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none}
+.notes-inline-separator{position:absolute;display:block;color:#999;font:inherit;font-size:12px;line-height:20px;white-space:pre;pointer-events:none;user-select:none;-webkit-user-select:none}
