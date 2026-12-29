@@ -231,7 +231,8 @@ window.NotesUI={attach(editor,options={}) {
     measure();
   }
   editor.addEventListener('scroll',scroll,{passive:true});
-  document.addEventListener('selectionchange',()=>render());
+  document.addEventListener('selectionchange',()=>{if(document.activeElement===editor)render();});
+  editor.addEventListener('blur',render);
   if(typeof ResizeObserver==='function')new ResizeObserver(render).observe(editor);
   else window.addEventListener('resize',render,{passive:true});
   return {render,refreshNow};
