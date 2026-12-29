@@ -598,7 +598,7 @@ async function readStoredState(page) {
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
    // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
-   const previewFixture='reel/inlineA\\nreel/inlineB\\n\\nstories/averylongstoryusername/1234567890123456789\\nstories/anotherlongstoryusername/9988776655443322874';
+   const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
    const previewState=await visual.evaluate(()=>{
