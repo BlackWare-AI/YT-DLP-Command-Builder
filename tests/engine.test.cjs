@@ -84,7 +84,7 @@ function frameFixture(t) {
   '#!/usr/bin/env bash',
   'for arg in "$@"; do [[ "$arg" == */SClip ]] && printf "scan\\n" >> "$SCLIP_FIND_LOG"; done',
   'exec '+B.quote(realFind)+' "$@"'
- ].join('\\n');
+ ].join('\n');
  fs.writeFileSync(path.join(tools,'find'),findScript,{mode:0o755});
  const real=execFileSync('which',['ffmpeg'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'ffmpeg'),`#!/usr/bin/env bash\nif [[ " $* " == *" -q:v 1 "* ]]; then\n if [[ "\${FRAME_BEHAVIOR:-}" == signal ]]; then kill -TERM "$PPID"; exit 1; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == broken ]]; then printf broken > "\${@: -1}"; exit 0; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == fallback && " $* " == *" -vf "* ]]; then exit 0; fi\n printf '%s\\n' encode >> "$FRAME_ENCODINGS"\nfi\nexec ${B.quote(real)} "$@"\n`,{mode:0o755});
