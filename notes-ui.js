@@ -5,7 +5,7 @@ window.NotesUI={attach(editor,options={}) {
   const layer=document.createElement('div'),overlay=document.createElement('div');
   layer.className='notes-separator-layer';overlay.className='notes-separator-content';layer.appendChild(overlay);editor.parentNode.insertBefore(layer,editor.nextSibling);
   function clearOverlay(){while(overlay.firstChild)overlay.removeChild(overlay.firstChild);}
-  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='',measureMirror=null,previewMirror=null;
+  let frame=0,renderTimer=0,lastScrollTop=null,measuredValue=null,measuredGeometry='',measureMirror=null,previewMirror=null,editingTagStart=null;
   function clearMeasureMirror(){if(measureMirror)while(measureMirror.firstChild)measureMirror.removeChild(measureMirror.firstChild);if(previewMirror)while(previewMirror.firstChild)previewMirror.removeChild(previewMirror.firstChild);}
   const routeCandidate=/(?:^|\s|\()(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories|reels?|p|tv)\//i;
   function scroll(){const top=editor.scrollTop;if(top===lastScrollTop)return;lastScrollTop=top;overlay.style.transform=top?'translateY(-'+top+'px)':'';}
@@ -82,20 +82,43 @@ window.NotesUI={attach(editor,options={}) {
     }
     mirrorNodes.appendChild(document.createTextNode(value.slice(previous)));
     mirror.appendChild(mirrorNodes);
-    // A second, visual-only mirror shortens routes and joins adjacent same-category links.
-    // The source mirror above remains byte-for-byte aligned with the native textarea.
+    // The visual mirror moves grouped format tags to the end of their link group.
+    // Source tag text remains in the textarea and source mirror for editing/caret mapping.
     previewMirror.style.cssText=mirror.style.cssText;while(previewMirror.firstChild)previewMirror.removeChild(previewMirror.firstChild);
-    const previewNodes=document.createDocumentFragment();let previewPrevious=0,previewLinkCursor=0,separatorCursor=0;
-    while(previewLinkCursor<links.length||separatorCursor<inlineSeparators.length){
-      const link=links[previewLinkCursor],separator=inlineSeparators[separatorCursor];
-      if(link&&(!separator||link.start<separator.offset)){
-        previewNodes.appendChild(document.createTextNode(value.slice(previewPrevious,link.start)));
-        const marker=document.createElement('span');marker.textContent=link.text;marker.style.display='inline-block';marker.style.whiteSpace='nowrap';
-        previewNodes.appendChild(marker);link.previewMarker=marker;previewPrevious=link.end;previewLinkCursor++;
-      }else{
-        previewNodes.appendChild(document.createTextNode(value.slice(previewPrevious,separator.offset)));
-        const marker=document.createElement('span');marker.textContent=separator.text;marker.style.display='inline-block';marker.style.whiteSpace='pre';
-        previewNodes.appendChild(marker);separator.marker=marker;previewPrevious=separator.end;separatorCursor++;
+    const tagPlacementByStart=new Map(),linkByUrl=new Map();
+    for(const link of links) for(const url of Builder.parseNoteUrls(link.raw,true)) linkByUrl.set(url,link);
+    for(const group of copyGroups) {
+      let lastLink=null;
+      for(const url of group.urls) {const candidate=linkByUrl.get(url);if(candidate)lastLink=candidate;}
+      if(!lastLink)continue;
+      for(const anchor of group.anchors)tagPlacementByStart.set(anchor.start,lastLink.end);
+    }
+    const previewEvents=[];
+    for(const link of links)previewEvents.push({start:link.start,end:link.end,type:'link',item:link});
+    for(const separator of inlineSeparators)previewEvents.push({start:separator.offset,end:separator.end,type:'separator',item:separator});
+    for(const item of tagMarkers)if(tagPlacementByStart.has(item.start)) {
+      const sourceLink=links.find(link=>link.end<=item.start&&!/[\\r\\n]/.test(value.slice(link.end,item.start)));
+      const skipStart=sourceLink?sourceLink.end:item.start;
+      previewEvents.push({start:skipStart,end:item.start+item.text.length,type:'skip',item});
+      previewEvents.push({start:tagPlacementByStart.get(item.start),end:tagPlacementByStart.get(item.start),type:'tag',item});
+    }
+    const priority={link:0,separator:1,tag:2,skip:3};
+    previewEvents.sort((a,b)=>a.start-b.start||priority[a.type]-priority[b.type]);
+    const previewNodes=document.createDocumentFragment();let previewPrevious=0;
+    for(const event of previewEvents) {
+      if(event.start<previewPrevious)continue;
+      previewNodes.appendChild(document.createTextNode(value.slice(previewPrevious,event.start)));
+      if(event.type==='link') {
+        const marker=document.createElement('span');marker.textContent=event.item.text;marker.style.display='inline-block';marker.style.whiteSpace='nowrap';
+        previewNodes.appendChild(marker);event.item.previewMarker=marker;previewPrevious=event.end;
+      } else if(event.type==='separator') {
+        const marker=document.createElement('span');marker.textContent=event.item.text;marker.style.display='inline-block';marker.style.whiteSpace='pre';
+        previewNodes.appendChild(marker);event.item.marker=marker;previewPrevious=event.end;
+      } else if(event.type==='skip') {
+        previewPrevious=event.end;
+      } else {
+        const marker=document.createElement('span');marker.textContent=event.item.text;marker.style.display='inline-block';marker.style.whiteSpace='nowrap';
+        previewNodes.appendChild(document.createTextNode(' '));previewNodes.appendChild(marker);event.item.previewMarker=marker;previewPrevious=event.end;
       }
     }
     previewNodes.appendChild(document.createTextNode(value.slice(previewPrevious)));previewMirror.appendChild(previewNodes);
@@ -119,7 +142,16 @@ window.NotesUI={attach(editor,options={}) {
     // Read each marker's geometry once and build the detached overlay immediately;
     // avoid intermediate measured-result arrays and their per-marker wrapper objects.
     for(const item of tagMarkers){
-      const rect=item.marker.getBoundingClientRect(),group=copyGroupByStart.get(item.start);
+      const group=copyGroupByStart.get(item.start),editing=group&&editingTagStart===item.start&&document.activeElement===editor&&
+        editor.selectionStart<=item.start+item.text.length&&editor.selectionEnd>=item.start;
+      const sourceRect=item.marker.getBoundingClientRect();
+      if(group&&!editing) {
+        const cover=document.createElement('span');cover.className='notes-inline-link-cover';
+        Object.assign(cover.style,{left:(sourceRect.left-mirrorRect.left+borderLeft-1)+'px',top:(sourceRect.top-mirrorRect.top+borderTop-1)+'px',width:sourceRect.width+'px',height:sourceRect.height+'px'});
+        overlayNodes.appendChild(cover);
+      }
+      if(editing)continue;
+      const rect=group&&item.previewMarker?item.previewMarker.getBoundingClientRect():sourceRect;
       const chip=document.createElement(group?'button':'span');
       chip.className='notes-inline-tag'+(group?' notes-tag-copy':'');
       chip.textContent=item.text;
@@ -146,10 +178,22 @@ window.NotesUI={attach(editor,options={}) {
       } else {
         chip.setAttribute('aria-hidden','true');
       }
-      const top=rect.top-mirrorRect.top+borderTop-1+(rect.height-14)/2;
-      const left=rect.left-mirrorRect.left+borderLeft-3;
+      const top=rect.top-(group?previewRect.top:mirrorRect.top)+borderTop-1+(rect.height-14)/2;
+      const left=rect.left-(group?previewRect.left:mirrorRect.left)+borderLeft-3;
       Object.assign(chip.style,{left:left+'px',top:top+'px',width:(rect.width+4)+'px'});
       overlayNodes.appendChild(chip);
+      if(group) {
+        const caretHit=document.createElement('span');caretHit.className='notes-inline-tag-caret-hit';caretHit.setAttribute('aria-hidden','true');
+        Object.assign(caretHit.style,{left:(left+rect.width+2)+'px',top:top+'px',width:'12px',height:'14px'});
+        caretHit.addEventListener('pointerdown',event=>{
+          event.preventDefault();event.stopPropagation();
+          editingTagStart=item.start;
+          editor.focus({preventScroll:true});
+          const caret=item.start+item.text.length;editor.setSelectionRange(caret,caret);
+          refreshNow();
+        });
+        overlayNodes.appendChild(caretHit);
+      }
     }
     for(const item of markers){
       const top=item.marker.getBoundingClientRect().top-mirrorRect.top;
@@ -190,6 +234,16 @@ window.NotesUI={attach(editor,options={}) {
     measure();
   }
   editor.addEventListener('scroll',scroll,{passive:true});
+  const tagsForEditing=()=>Builder.noteVisualTags(editor.value);
+  document.addEventListener('selectionchange',()=>{
+    if(document.activeElement!==editor)return;
+    if(editingTagStart!==null) {
+      const activeTag=tagsForEditing().find(tag=>tag.start===editingTagStart);
+      if(!activeTag||editor.selectionStart>activeTag.end||editor.selectionEnd<activeTag.start)editingTagStart=null;
+    }
+    render();
+  });
+  editor.addEventListener('blur',()=>{editingTagStart=null;render();});
   if(typeof ResizeObserver==='function')new ResizeObserver(render).observe(editor);
   else window.addEventListener('resize',render,{passive:true});
   return {render,refreshNow};

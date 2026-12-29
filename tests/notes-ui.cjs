@@ -584,19 +584,56 @@ async function readStoredState(page) {
    assert.equal(await visual.inputValue('#notes'),normalizedTagged);
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
-   const tagAlignment=await visual.evaluate(()=>{
-    const editor=document.getElementById('notes'),style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
-    const lineHeight=parseFloat(style.lineHeight),borderTop=parseFloat(style.borderTopWidth)||0,paddingTop=parseFloat(style.paddingTop)||0;
-    const chips=Array.from(document.querySelectorAll('.notes-inline-tag')),ranges=Builder.noteVisualTags(editor.value);
-    return chips.map((chip,index)=>{
-     const r=chip.getBoundingClientRect(),line=(editor.value.slice(0,ranges[index].start).match(/\n/g)||[]).length;
-     const expected=rect.top+borderTop+paddingTop+line*lineHeight+(lineHeight-r.height)/2;
-     return {top:r.top,expected,diff:r.top-expected};
+   // Grouped tags move to the visual end of their group while their source remains editable.
+    const movedTagFixture='reel/firstTag V\nreel/secondTag V';
+    await visual.fill('#notes',movedTagFixture);
+    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===2 &&
+      document.querySelectorAll('.notes-inline-link').length===2);
+    const movedTagState=await visual.evaluate(()=>{
+     const chips=Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
+     const links=Array.from(document.querySelectorAll('.notes-inline-link'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
+     return {value:document.getElementById('notes').value,chips,links,hits:document.querySelectorAll('.notes-inline-tag-caret-hit').length};
     });
-   });
-   assert.equal(tagAlignment.length,3);
-   assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
-   // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
+    assert.equal(movedTagState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),movedTagFixture));
+    assert.equal(movedTagState.chips.length,2);
+    assert.equal(movedTagState.hits,2);
+    assert.ok(movedTagState.chips.every(chip=>chip.left>=movedTagState.links[1].right-1),JSON.stringify(movedTagState));
+    const firstTagEnd=await visual.evaluate(()=>Builder.noteVisualTags(document.getElementById('notes').value)[0].end);
+    await visual.locator('.notes-inline-tag-caret-hit').first().dispatchEvent('pointerdown',{pointerId:91});
+    assert.equal(await visual.locator('#notes').evaluate(el=>el.selectionStart),firstTagEnd,'tag right-edge hit area must place the caret after the source tag');
+    await visual.keyboard.type('X');
+    assert.match(await visual.inputValue('#notes'),/V X|VX/,'source tag remains editable from its relocated visual position');
+    await visual.keyboard.press('Backspace');
+    assert.equal(await visual.inputValue('#notes'),movedTagState.value,'the source tag can be deleted with the keyboard');
+    // Probe different group sizes and both route types; separators must follow the preceding
+    // shortened link, and every tag must sit after the group's final visible link.
+    for(const kind of ['reel','stories']) for(const count of [1,2,3,5,7]) {
+     const groupFixture=Array.from({length:count},(_,index)=>kind==='reel'
+       ? 'reel/'+kind+count+'_'+index+' V'
+       : 'stories/'+kind+count+'user/'+String(1000000000000000+count*100+index)+' V').join('\n');
+     await visual.fill('#notes',groupFixture);
+     await visual.waitForFunction(expected=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===expected &&
+       document.querySelectorAll('.notes-inline-link').length===expected, count);
+     const geometry=await visual.evaluate(()=>({
+      links:Array.from(document.querySelectorAll('.notes-inline-link'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};}),
+      tags:Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};}),
+      separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};})
+     }));
+     assert.equal(geometry.links.length,count,kind+' '+count+' links');
+     assert.equal(geometry.tags.length,count,kind+' '+count+' tags');
+     assert.equal(geometry.separators.length,Math.max(0,count-1),kind+' '+count+' separators');
+     const last=geometry.links[geometry.links.length-1];
+     assert.ok(geometry.tags.every(tag=>tag.top>last.top || (Math.abs(tag.top-last.top)<=1 && tag.left>=last.right-1)),
+       kind+' '+count+' tags must remain at the group end: '+JSON.stringify(geometry));
+     for(let i=0;i<geometry.separators.length;i++) {
+      const separator=geometry.separators[i],previous=geometry.links[i],next=geometry.links[i+1];
+      assert.ok(separator.left>=previous.right-1,kind+' separator must follow its preceding link: '+JSON.stringify(geometry));
+      assert.ok(Math.abs(separator.top-previous.top)<=1,kind+' separator must share the preceding link row: '+JSON.stringify(geometry));
+      if(Math.abs(separator.top-next.top)<=1)assert.ok(separator.right<=next.left+1,kind+' separator must precede the next link: '+JSON.stringify(geometry));
+      else assert.ok(separator.top<next.top,kind+' wrapped next link must follow the separator: '+JSON.stringify(geometry));
+     }
+    }
+    // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);
