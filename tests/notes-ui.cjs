@@ -425,7 +425,10 @@ async function readStoredState(page) {
    }
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
-   const visual=await context.newPage();await visual.goto(url);await visual.click('#notesBtn');
+   const visual=await context.newPage();await visual.goto(url);
+   assert.equal(await visual.locator('#links').getAttribute('placeholder'),'kullanıcıadı/...123\\nreel/...');
+   await visual.click('#notesBtn');
+   assert.equal(await visual.locator('#notes').getAttribute('placeholder'),'kullanıcıadı/...123\\nreel/...');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
@@ -593,6 +596,23 @@ async function readStoredState(page) {
    });
    assert.equal(tagAlignment.length,3);
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
+   // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
+   // natural wrapping, and unchanged textarea/clipboard source.
+   const previewFixture='reel/inlineA\\nreel/inlineB\\n\\nstories/averylongstoryusername/1234567890123456789\\nstories/anotherlongstoryusername/9988776655443322874';
+   await visual.fill('#notes',previewFixture);
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
+   const previewState=await visual.evaluate(()=>{
+    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left}));
+    const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
+    return {value:document.getElementById('notes').value,links,separators};
+   });
+   assert.equal(previewState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),previewFixture));
+   assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/...789','anotherlongstoryusername/...874']);
+   assert.deepEqual(previewState.separators,[' · ',' · ']);
+   assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
+   assert.ok(previewState.links[3].top>previewState.links[2].top,'long Story previews should wrap naturally when they do not fit');
+   await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
+   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD S\n\n';
