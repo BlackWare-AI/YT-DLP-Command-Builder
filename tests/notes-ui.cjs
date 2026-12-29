@@ -593,6 +593,29 @@ async function readStoredState(page) {
    });
    assert.equal(tagAlignment.length,3);
    assert.ok(tagAlignment.every(item=>Math.abs(item.diff)<=2.5),JSON.stringify(tagAlignment));
+   // Exercise the direct Measure fragment merge with interleaved tag groups,
+   // a blank-row divider, a Story section wall and trailing empty lines.
+   const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD S\n\n';
+   await visual.fill('#notes',measureMergeText);
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===4 &&
+     document.querySelectorAll('.notes-group-divider').length===3);
+   const measureMerge=await visual.evaluate(()=>{
+    const editor=document.getElementById('notes'),analysis=Builder.analyzeNotes(editor.value);
+    return {value:editor.value,
+     tags:Array.from(document.querySelectorAll('.notes-inline-tag'),node=>node.textContent),
+     expectedTags:analysis.visualTags.map(tag=>tag.text),
+     dividers:Array.from(document.querySelectorAll('.notes-group-divider'),node=>({
+      wall:node.classList.contains('notes-section-wall'),
+      top:node.getBoundingClientRect().top
+     })),
+     expectedDividerCount:analysis.separatorGroups.length,
+     hasTextNodes:!!document.querySelector('.notes-separator-content')};
+   });
+   assert.equal(measureMerge.value,measureMergeText);
+   assert.deepEqual(measureMerge.tags,measureMerge.expectedTags);
+   assert.equal(measureMerge.dividers.length,measureMerge.expectedDividerCount);
+   assert.deepEqual(measureMerge.dividers.map(item=>item.wall),[false,true,false]);
+   assert.ok(measureMerge.dividers.every(item=>Number.isFinite(item.top)));
     const topSpacing=await visual.locator('#notes').evaluate(el=>{const style=getComputedStyle(el);return {padding:parseFloat(style.paddingTop),line:parseFloat(style.lineHeight)};});
     assert.ok(Math.abs(topSpacing.padding-8)<=1,JSON.stringify(topSpacing));
    // Tags can be separated by intentional format-group spacing; each chip is

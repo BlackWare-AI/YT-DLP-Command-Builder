@@ -642,6 +642,21 @@ test('shared Link Notes analysis preserves overlay, copy-group and counter resul
   assert.strictEqual(B.analyzeNotes(value),analysis,'unchanged editor text reuses its analysis result');
  }
 });
+test('Link Notes analysis cache invalidates on edits and restores exact results when revisiting prior text',()=>{
+ const first='reel/cacheA V\nreel/cacheB V\nstories/cacheC/3 S';
+ const second='reel/cacheA S\nstories/cacheD/4 V';
+ const firstResult=B.analyzeNotes(first);
+ const secondResult=B.analyzeNotes(second);
+ assert.notStrictEqual(secondResult,firstResult,'edited note text must not reuse the previous analysis object');
+ assert.deepEqual(secondResult.separatorGroups,B.noteSeparatorGroups(second));
+ assert.deepEqual(secondResult.visualTags,B.noteVisualTags(second));
+ assert.deepEqual(secondResult.taggedLinkGroups,B.noteTaggedLinkGroups(second,secondResult.visualTags));
+ assert.equal(secondResult.linkCount,2);
+ const revisited=B.analyzeNotes(first);
+ assert.notStrictEqual(revisited,firstResult,'the single-entry cache only retains the most recent source');
+ assert.deepEqual(revisited,firstResult,'re-analysis after an intervening edit must preserve all derived values');
+ assert.strictEqual(B.analyzeNotes(first),revisited,'the current source is reused on consecutive reads');
+});
 test('daily archive retains every accepted URL form after notes are removed or retagged',()=>{
  const variants=['www.instagram.com/stories/b/2?utm_source=x','instagram.com/stories/b/2?psln=x','stories/b/2?utm_source=x','https://instagram.com/stories/b/2/?igsh=x','(stories/b/2/)','(www.instagram.com/stories/b/2)'];
  for(const url of variants) {
