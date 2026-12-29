@@ -169,7 +169,7 @@ window.NotesUI={attach(editor,options={}) {
               if(parts[0]==='reel' && parts[1]) return 'reel/'+parts[1];
               return value;
             } catch(e) { return value; }
-          }).join('\\n');
+          }).join('\n');
           if(onCopy) Promise.resolve(onCopy(copied,item.text,group.urls.length)).catch(()=>{});
           else if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copied).catch(()=>{});
         });
