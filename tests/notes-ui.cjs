@@ -138,7 +138,7 @@ async function readStoredState(page) {
    const targetedPreviewPatch=await renderPage.evaluate(async()=>{
     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     notesView.enterEdit(0,0);
-    editor.value='reel/target.one/111\nstories/keep.two/222\nreel/keep.three/333';
+    editor.value='reel/targetone/111\nstories/keeptwo/222\nreel/keepthree/333';
     notesView.refreshNow();
     const before=Array.from(preview.querySelectorAll('.notes-preview-line'));
     let changedNodes=0;
@@ -148,7 +148,7 @@ async function readStoredState(page) {
     observer.observe(preview,{childList:true});
     // A one-character edit in the first row shifts every later source offset,
     // but the later preview rows should keep their DOM identity.
-    editor.value='reel/target.one/1110\nstories/keep.two/222\nreel/keep.three/333';
+    editor.value='reel/targetone/1110\nstories/keeptwo/222\nreel/keepthree/333';
     notesView.refreshNow();
     await new Promise(resolve=>setTimeout(resolve,0));
     observer.disconnect();
@@ -167,7 +167,7 @@ async function readStoredState(page) {
    assert.equal(targetedPreviewPatch.changedRowReplaced,true,'editing one source row must patch that preview row');
    assert.equal(targetedPreviewPatch.unchangedRowsPreserved,true,'unmodified rows must retain their DOM identity when earlier source offsets shift');
    assert.equal(targetedPreviewPatch.changedNodes,2,'a single-row edit must replace only the changed preview node');
-   assert.equal(targetedPreviewPatch.selectedText,'stories/keep.two/222','reused rows must refresh link source offsets after an earlier row grows');
+   assert.equal(targetedPreviewPatch.selectedText,'stories/keeptwo/222','reused rows must refresh link source offsets after an earlier row grows');
    await renderContext.close();
    await page.click('#notesBtn');
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
