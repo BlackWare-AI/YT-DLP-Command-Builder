@@ -404,16 +404,14 @@ async function readStoredState(page) {
    assert.equal((await readStoredState(recovered)).history.length,1);
    await recovered.close();
    // Keep responsive layout checks off the fake-clock page used for midnight recovery.
-   // This avoids racing ResizeObserver's 420ms debounced overlay redraw in CI.
+   // The normal-flow preview reflows through CSS; resizing must not rebuild its DOM.
    const layoutContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',timezoneId:'Europe/Istanbul'});
    const layoutPage=await layoutContext.newPage();await layoutPage.goto(url);await layoutPage.click('#notesBtn');
    const rows=Array.from({length:90},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<30?'V':i<60?'V1s':'S')).join('\n');
    await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
    await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
    for(const width of [320,390,650]) {
-    await layoutPage.locator('.notes-group-divider').first().evaluate(el=>{el.dataset.layoutTestMarker='stale';});
     await layoutPage.setViewportSize({width,height:844});
-    await layoutPage.waitForFunction(()=>{const divider=document.querySelector('.notes-group-divider');return !!divider&&divider.dataset.layoutTestMarker!=='stale';},undefined,{timeout:5000});
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='visible' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
