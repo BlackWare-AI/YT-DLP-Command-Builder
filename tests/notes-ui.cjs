@@ -445,6 +445,16 @@ async function readStoredState(page) {
     return {before,after:preview.scrollTop};
    });
    assert.deepEqual(preservedScroll,{before:160,after:160},'editing and re-rendering Link Notes must retain the preview scroll position');
+   const editorScrollSync=await layoutPage.evaluate(async()=>{
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+    notesView.enterEdit(0,0);
+    editor.scrollTop=220;
+    editor.dispatchEvent(new Event('scroll'));
+    editor.blur();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {editor:220,preview:preview.scrollTop};
+   });
+   assert.deepEqual(editorScrollSync,{editor:220,preview:220},'textarea scrolling must carry through when returning to the visual preview');
    await layoutPage.evaluate(()=>{
     const preview=document.querySelector('.notes-preview-surface');
     window.__notesResizeMutations=0;
