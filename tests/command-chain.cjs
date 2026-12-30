@@ -204,13 +204,18 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('.chain-record').count(),3);
   assert.equal(await page.locator('.chain-connector').count(),0);
   assert.equal(await page.locator('#chainCount').textContent(),'3 komut');
+  const chainTextColors=await page.evaluate(()=>({
+   heading:getComputedStyle(document.querySelector('#chainTitle')).color,
+   record:getComputedStyle(document.querySelector('.chain-record')).color
+  }));
+  assert.equal(chainTextColors.record,chainTextColors.heading,'Command Chain preview text must match heading color.');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).fontSize),'15px');
   assert.equal(await page.locator('.chain-record').first().evaluate(el=>getComputedStyle(el).lineHeight),'20px');
   assert.equal(await page.locator('.chain-record-wrap + .chain-record-wrap').first().evaluate(el=>getComputedStyle(el).marginTop),'20px');
   assert.ok((await page.locator('.chain-record').first().textContent()).includes('ecekoksal/...123'));
   assert.ok((await page.locator('.chain-record').first().textContent()).includes('Tam Video · 1 link'));
   assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('Yalnızca Ses · 3 link'));
-  assert.doesNotMatch(await page.locator('.chain-record').nth(1).textContent(),/instagram\\.com\\//,'Reel previews must keep omitting instagram.com/.');
+  assert.doesNotMatch(await page.locator('.chain-record').nth(1).textContent(),/instagram\.com\//,'Reel previews must keep omitting instagram.com/.');
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/stories\/|instagram\.com|\/123/);
   assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('reel/CHAINTWO'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/instagram\.com/);
