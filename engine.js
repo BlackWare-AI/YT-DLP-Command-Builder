@@ -103,7 +103,7 @@
   function noteFormatTag(line) {
     // Known download-format annotations remain group boundaries. Only compact
     // A/S/V labels are rendered as visual copy pills by noteVisualTags().
-    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+(v\+\s*s|sclip|vs2s|vxx|v[0-9]{1,2}s|[ASV](?:x[0-9]?|r|[0-9]{1,2}s?)?)(?=$|\s|[(:])/i);
+    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|[a-z0-9._]+\/\d+|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+(v\+\s*s|sclip|vs2s|vxx|v[0-9]{1,2}s|[ASV](?:x[0-9]?|r|[0-9]{1,2}s?)?)(?=$|\s|[(:])/i);
     return match ? match[1].toLowerCase().replace(/\s+/g,'') : null;
   }
 
