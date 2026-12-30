@@ -121,18 +121,20 @@ async function readStoredState(page) {
     const editor=document.getElementById('notes'),original=Builder.analyzeNotes;
     let analyses=0;
     Builder.analyzeNotes=function(value){analyses++;return original.call(this,value);};
+    const preview=document.querySelector('.notes-preview-surface'),beforePreview=preview.innerHTML;
     editor.focus();editor.value='stories/typing.performance/123 V';
     editor.dispatchEvent(new Event('input',{bubbles:true}));
     await new Promise(resolve=>setTimeout(resolve,20));
-    const whileEditing=analyses;
+    const whileEditing=analyses,previewWhileEditing=preview.innerHTML;
     editor.blur();
     await new Promise(resolve=>setTimeout(resolve,20));
     Builder.analyzeNotes=original;
-    return {whileEditing,afterBlur:analyses,previewText:document.querySelector('.notes-preview-surface')?.textContent||''};
+    return {whileEditing,afterBlur:analyses,beforePreview,previewWhileEditing,previewText:preview.textContent||''};
    });
-   assert.equal(editRenderWork.whileEditing,0,'typing must not rebuild the hidden preview');
-   assert.equal(editRenderWork.afterBlur,1,'the latest editor value is analyzed once when preview mode returns');
-   assert.match(editRenderWork.previewText,/typing\.performance/);
+   assert.equal(editRenderWork.whileEditing,1,'the shared analysis remains available to the debounced link counter');
+   assert.equal(editRenderWork.afterBlur,2,'preview mode reuses the cached analysis when it becomes visible');
+   assert.equal(editRenderWork.previewWhileEditing,editRenderWork.beforePreview,'typing must not rebuild the hidden preview DOM');
+   assert.match(editRenderWork.previewText,/typing\\.performance/);
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
    assert.deepEqual(notesTypography,{font:'15px',line:'18px'});
    const actionStyles=await page.evaluate(()=>{
