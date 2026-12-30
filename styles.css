@@ -539,9 +539,13 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .notes-preview-surface::-webkit-scrollbar-thumb,.notes-field textarea::-webkit-scrollbar-thumb{background:#444;border-radius:6px}
 
 
-/* Keep the four-line link placeholder fully visible on narrow phones. */
-@media(max-width:380px){.links-input textarea{min-height:184px}}
-
 /* Keep the longer English placeholder fully visible on narrow phones. */
-@media(max-width:650px){#links:placeholder-shown{min-height:184px}}
-@media(max-width:380px){#links:placeholder-shown{min-height:220px}}
+@media(max-width:650px){html[lang="en"] #links:placeholder-shown{min-height:184px}}
+@media(max-width:380px){html[lang="en"] #links:placeholder-shown{min-height:220px}}
+
+/* Compact the Turkish link field and align Paste with the lower examples. */
+@media(max-width:650px){
+ html[lang="tr"] #links:placeholder-shown{min-height:130px}
+ html[lang="tr"] #links:placeholder-shown + .paste-button{top:72px;bottom:auto}
+}
+@media(max-width:380px){html[lang="tr"] #links:placeholder-shown{min-height:148px}}

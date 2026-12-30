@@ -9,7 +9,8 @@
 - Story kısayolu `kullanıcıadı/sayılar` biçimini de doğrudan Story bağlantısına dönüştürür; Link Notları önizlemesi yalnızca görsel kısaltma uygular.
 - Story ve Reel bağlantıları Link Notları'nda kısaltılmış olarak gösterilir; aynı kategoridekiler ` · ` ile birleştirilir ve alan genişliğine göre satır kaydırır.
 - Komut Oluşturucu kartı yeniden adlandırıldı; bağlantı giriş alanlarının yazı boyutu 15px olarak eşitlendi.
-- Android 10+ · 1.7.0 · versionCode 53.
+- Türkçe bağlantı alanı küçültüldü; Yapıştır düğmesi alt placeholder örneklerinin sağına taşındı.
+- Android 10+ · 1.7.1 · versionCode 54.
 
 ### English
 - Separated draft state from history/archive data, improving recovery and compatibility with existing records.
@@ -22,4 +23,5 @@
 - The `username/numbers` shortcut is normalized to a canonical Story URL in command input; Link Notes previews remain visual-only.
 - Story and Reel routes use compact Link Notes previews; adjacent same-category links join with ` · ` and wrap to available width.
 - The command-builder card was renamed; link input text is now consistently 15px.
-- Android 10+ · 1.7.0 · versionCode 53.
+- The Turkish link field was compacted; the Paste button moved beside the lower placeholder examples.
+- Android 10+ · 1.7.1 · versionCode 54.
