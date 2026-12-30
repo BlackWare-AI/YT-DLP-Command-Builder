@@ -556,6 +556,7 @@ async function readStoredState(page) {
    assert.deepEqual(invalidRanges,[]);
    const normalizedTagged=await visual.evaluate(value=>Builder.spaceNoteGroups(Builder.cleanManualNotes(value)),tagged);
    await visual.fill('#notes',tagged);
+   await visual.locator('#notes').blur(); // Switch to preview mode before asserting rendered tag visibility.
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===3);
    assert.deepEqual((await visual.locator('.notes-inline-tag').allTextContents()).sort(),['A12','SX1','V']);
    assert.equal(await visual.inputValue('#notes'),normalizedTagged);
