@@ -569,7 +569,7 @@ async function readStoredState(page) {
    // Grouped tags move to the visual end of their group while their source remains editable.
     const movedTagFixture='reel/firstTag V\nreel/secondTag V';
     await visual.fill('#notes',movedTagFixture);await visual.locator('#notes').blur();
-    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===2 &&
+    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===1 &&
       document.querySelectorAll('.notes-inline-link').length===2);
     const movedTagState=await visual.evaluate(()=>{
      const chips=Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
@@ -594,7 +594,7 @@ async function readStoredState(page) {
        ? 'reel/'+kind+count+'_'+index+' V'
        : 'stories/'+kind+count+'user/'+String(1000000000000000+count*100+index)+' V').join('\n');
      await visual.fill('#notes',groupFixture);await visual.locator('#notes').blur();
-     await visual.waitForFunction(expected=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===expected &&
+     await visual.waitForFunction(expected=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===1 &&
        document.querySelectorAll('.notes-inline-link').length===expected, count);
      const geometry=await visual.evaluate(()=>({
       surface:document.querySelector('.notes-preview-surface').getBoundingClientRect(),
@@ -671,7 +671,7 @@ async function readStoredState(page) {
     const editor=document.getElementById('notes'),analysis=Builder.analyzeNotes(editor.value);
     return {value:editor.value,
      tags:Array.from(document.querySelectorAll('.notes-inline-tag'),node=>node.textContent),
-     expectedTags:analysis.visualTags.map(tag=>tag.text),
+     expectedTags:analysis.taggedLinkGroups.map(group=>group.anchors[group.anchors.length-1].text),
      dividers:Array.from(document.querySelectorAll('.notes-group-divider'),node=>({
       wall:node.classList.contains('notes-section-wall'),
       top:node.getBoundingClientRect().top
