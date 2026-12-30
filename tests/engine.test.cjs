@@ -84,19 +84,19 @@ function frameFixture(t) {
   const file=path.join(root,name+'.mkv');execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i',`testsrc2=size=96x64:rate=${rate}:duration=${duration}`,'-c:v','ffv1',file]);sources[name]=file;
  }
  sources.vfr=path.join(root,'vfr.mkv');execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=96x64:rate=10:duration=1','-vf',"select='eq(n,0)+eq(n,2)+eq(n,4)+eq(n,9)'",'-fps_mode','vfr','-c:v','ffv1',sources.vfr]);
- fs.writeFileSync(path.join(bin,'yt-dlp'),`#!/usr/bin/env bash\nset -u\nif [[ "$1" == "--version" ]]; then printf '0xvd-test\\n'; exit 0; fi\nURL= OUT=\nwhile (($#)); do case "$1" in -P) OUT=$2; shift 2;; --download-sections) [[ "$2" == "*0-1" ]] || exit 9; shift 2;; -f) [[ "$2" == bv ]] || exit 8; shift 2;; --) shift; URL=$1; shift;; *) shift;; esac; done\nprintf '%s\\n' "$URL" >> "$FRAME_LOG"\n[[ "$URL" == *bad* ]] && exit 1\n[[ "$URL" == *empty* ]] && exit 0\nif [[ "$URL" == *mixed* ]]; then cp -- "$FRAME_ROOT/fps30.mkv" "$OUT/duplicate-item.mkv"; cp -- "$FRAME_ROOT/fps24.mkv" "$OUT/new-item.mkv"; exit 0; fi\nSOURCE="$FRAME_ROOT/$FRAME_KIND.mkv"\n[[ "$URL" != *short* ]] || SOURCE="$FRAME_ROOT/short.mkv"\ncp -- "$SOURCE" "$OUT/account-20261029-1530-01.mkv"\nif [[ "$URL" == *multi* ]]; then cp -- "$SOURCE" "$OUT/account-20261029-1530-02.mkv"; fi\n`,{mode:0o755});
+ fs.writeFileSync(path.join(bin,'yt-dlp'),`#!/usr/bin/env bash\nset -u\nif [[ "$1" == "--version" ]]; then printf '0xvd-test\n'; exit 0; fi\nURL= OUT=\nwhile (($#)); do case "$1" in -P) OUT=$2; shift 2;; --download-sections) [[ "$2" == "*0-1" ]] || exit 9; shift 2;; -f) [[ "$2" == bv ]] || exit 8; shift 2;; --) shift; URL=$1; shift;; *) shift;; esac; done\nprintf '%s\n' "$URL" >> "$FRAME_LOG"\n[[ "$URL" == *bad* ]] && exit 1\n[[ "$URL" == *empty* ]] && exit 0\nif [[ "$URL" == *mixed* ]]; then cp -- "$FRAME_ROOT/fps30.mkv" "$OUT/duplicate-item.mkv"; cp -- "$FRAME_ROOT/fps24.mkv" "$OUT/new-item.mkv"; exit 0; fi\nSOURCE="$FRAME_ROOT/$FRAME_KIND.mkv"\n[[ "$URL" != *short* ]] || SOURCE="$FRAME_ROOT/short.mkv"\ncp -- "$SOURCE" "$OUT/account-20261029-1530-01.mkv"\nif [[ "$URL" == *multi* ]]; then cp -- "$SOURCE" "$OUT/account-20261029-1530-02.mkv"; fi\n`,{mode:0o755});
  fs.writeFileSync(path.join(tools,'yt-dlp'),fs.readFileSync(path.join(bin,'yt-dlp'),'utf8').replace('0xvd-test','nightly-test'),{mode:0o755});
- const shaScript="#!/usr/bin/env bash\nif [[ -n \"${SHA_LOG:-}\" ]]; then printf \"hash\\n\" >> \"$SHA_LOG\"; fi\nif [[ \"${SHA_FAIL:-0}\" == 1 ]]; then exit 1; fi\nif [[ \"${SHA_FAIL_AFTER_SOURCE:-0}\" == 1 ]]; then n=0; [[ -f \"$SHA_COUNTER\" ]] && read -r n < \"$SHA_COUNTER\"; n=$((n+1)); printf \"%s\" \"$n\" > \"$SHA_COUNTER\"; [[ \"$n\" -ge 2 ]] && exit 1; fi\nexec REAL_SHA256SUM \"$@\"\n";const realSha=execFileSync('which',['sha256sum'],{encoding:'utf8'}).trim();
+ const shaScript="#!/usr/bin/env bash\nif [[ -n \"${SHA_LOG:-}\" ]]; then printf \"hash\n\" >> \"$SHA_LOG\"; fi\nif [[ \"${SHA_FAIL:-0}\" == 1 ]]; then exit 1; fi\nif [[ \"${SHA_FAIL_AFTER_SOURCE:-0}\" == 1 ]]; then n=0; [[ -f \"$SHA_COUNTER\" ]] && read -r n < \"$SHA_COUNTER\"; n=$((n+1)); printf \"%s\" \"$n\" > \"$SHA_COUNTER\"; [[ \"$n\" -ge 2 ]] && exit 1; fi\nexec REAL_SHA256SUM \"$@\"\n";const realSha=execFileSync('which',['sha256sum'],{encoding:'utf8'}).trim();
  fs.writeFileSync(path.join(tools,'sha256sum'),shaScript.replace('REAL_SHA256SUM',B.quote(realSha)),{mode:0o755});
  const realFind=execFileSync('which',['find'],{encoding:'utf8'}).trim();
  const findScript=[
   '#!/usr/bin/env bash',
-  'for arg in "$@"; do [[ "$arg" == */SClip ]] && printf "scan\\n" >> "$SCLIP_FIND_LOG"; done',
+  'for arg in "$@"; do [[ "$arg" == */SClip ]] && printf "scan\n" >> "$SCLIP_FIND_LOG"; done',
   'exec '+B.quote(realFind)+' "$@"'
  ].join('\n');
  fs.writeFileSync(path.join(tools,'find'),findScript,{mode:0o755});
  const real=execFileSync('which',['ffmpeg'],{encoding:'utf8'}).trim();
- fs.writeFileSync(path.join(tools,'ffmpeg'),`#!/usr/bin/env bash\nif [[ " $* " == *" -q:v 1 "* ]]; then\n if [[ "\${FRAME_BEHAVIOR:-}" == signal ]]; then kill -TERM "$PPID"; exit 1; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == broken ]]; then printf broken > "\${@: -1}"; exit 0; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == fallback && " $* " == *" -vf "* ]]; then exit 0; fi\n printf '%s\\n' encode >> "$FRAME_ENCODINGS"\nfi\nexec ${B.quote(real)} "$@"\n`,{mode:0o755});
+ fs.writeFileSync(path.join(tools,'ffmpeg'),`#!/usr/bin/env bash\nif [[ " $* " == *" -q:v 1 "* ]]; then\n if [[ "\${FRAME_BEHAVIOR:-}" == signal ]]; then kill -TERM "$PPID"; exit 1; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == broken ]]; then printf broken > "\${@: -1}"; exit 0; fi\n if [[ "\${FRAME_BEHAVIOR:-}" == fallback && " $* " == *" -vf "* ]]; then exit 0; fi\n printf '%s\n' encode >> "$FRAME_ENCODINGS"\nfi\nexec ${B.quote(real)} "$@"\n`,{mode:0o755});
  const output=path.join(home,'storage/shared/Download/Apps/YT-DLPTemp/Frame');
  const clipOutput=path.join(home,'storage/shared/Download/Apps/YT-DLPTemp/SClip');
  const env={...process.env,HOME:home,PREFIX:prefix,TMPDIR:path.join(root,'missing','tmp'),PATH:tools+path.delimiter+process.env.PATH,FRAME_ROOT:root,FRAME_KIND:'fps30',FRAME_LOG:path.join(root,'urls.log'),FRAME_ENCODINGS:path.join(root,'encodings.log'),SHA_COUNTER:path.join(root,'sha-count'),SHA_LOG:path.join(root,'sha.log'),SCLIP_FIND_LOG:path.join(root,'sclip-find.log')};
@@ -515,6 +515,17 @@ test('manual Link Notes do not invent Stories paths for usernames or profile URL
  assert.equal(B.mergeDailyNotes('',bare),'');
  assert.equal(B.mergeDailyNotes('','https://www.instagram.com/manual.profile V'),'instagram.com/manual.profile V');
 });
+test('Link Notes preserve one intentional blank row between same-category links',()=>{
+ const input='reel/first V\n\n\nreel/second V';
+ const spaced=B.spaceNoteGroups(input);
+ assert.equal(spaced,'reel/first V\n\nreel/second V\n');
+ assert.equal(B.spaceNoteGroups(spaced),spaced);
+ assert.deepEqual(B.parseNoteUrls(spaced,true),[
+  'https://www.instagram.com/reel/first','https://www.instagram.com/reel/second'
+ ]);
+ const stories=B.spaceNoteGroups('stories/first/1 S\n\nstories/second/2 S');
+ assert.equal(stories,'stories/first/1 S\n\nstories/second/2 S\n');
+});
 test('note link counter counts note entries and ignores non-Instagram text',()=>{
  assert.equal(B.countNoteLinks('hilaalats V4S\nhttps://instagram.com/reel/abc?utm_source=x V\nhttps://instagram.com/reel/abc V'),2);
  assert.equal(B.cleanNoteUrls('Yeni'),'Yeni');
@@ -701,7 +712,7 @@ test('Normal PATH and Experimental 0xvd keep independent executable versions',t=
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'yt-dlp-engine-versions-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const home=path.join(root,'home'),pathBin=path.join(root,'path-bin'),experimental=path.join(home,'yt-dlp-0xvd','bin');
  fs.mkdirSync(pathBin,{recursive:true});fs.mkdirSync(experimental,{recursive:true});
- const script=version=>`#!/usr/bin/env bash\nif [[ "$1" == "--version" ]]; then printf '${version}\\n'; exit 0; fi\nexit 9\n`;
+ const script=version=>`#!/usr/bin/env bash\nif [[ "$1" == "--version" ]]; then printf '${version}\n'; exit 0; fi\nexit 9\n`;
  fs.writeFileSync(path.join(pathBin,'yt-dlp'),script('nightly-test'),{mode:0o755});
  fs.writeFileSync(path.join(experimental,'yt-dlp'),script('0xvd-test'),{mode:0o755});
  const env={...process.env,HOME:home,PATH:pathBin+path.delimiter+process.env.PATH};

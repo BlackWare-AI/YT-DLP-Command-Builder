@@ -261,12 +261,12 @@ async function readStoredState(page) {
    });
    assert.equal(longLayout.wordBreak,'normal',JSON.stringify(longLayout));
    assert.equal(longLayout.overflowWrap,'anywhere',JSON.stringify(longLayout));
-   assert.equal(longLayout.tags.length,3,JSON.stringify(longLayout));
+    assert.equal(longLayout.tags.length,2,JSON.stringify(longLayout));
    assert.deepEqual(longLayout.copyGroups,['2','1']);
    assert.ok(longLayout.tagOffsets.every(offset=>offset>=0&&offset<=3),JSON.stringify(longLayout));
    assert.equal(longLayout.dividers.length,2,JSON.stringify(longLayout));
-   assert.ok(longLayout.dividers[0]>longLayout.tags[1],JSON.stringify(longLayout));
-   assert.ok(longLayout.dividers[1]>longLayout.tags[2],JSON.stringify(longLayout));
+    assert.ok(longLayout.dividers[0]>longLayout.tags[0],JSON.stringify(longLayout));
+    assert.ok(longLayout.dividers[1]>longLayout.tags[1],JSON.stringify(longLayout));
    await longContext.close();
    const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
    await page.evaluate(text=>{
@@ -332,7 +332,7 @@ async function readStoredState(page) {
    assert.ok(wallAlignment.top>=wallAlignment.previousBottom-1 && wallAlignment.bottom<=wallAlignment.nextTop+1,JSON.stringify(wallAlignment));
    await page.locator('#notes').blur();
    const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
-   assert.equal(await taggedCopies.count(),2);
+   assert.equal(await taggedCopies.count(),1,'one visible tag chip represents the complete V group');
    const taggedCopy=taggedCopies.first();
    await taggedCopy.waitFor({state:'visible'});
    assert.equal(await taggedCopy.evaluate(el=>el.tagName),'BUTTON');
@@ -569,24 +569,24 @@ async function readStoredState(page) {
    // Grouped tags move to the visual end of their group while their source remains editable.
     const movedTagFixture='reel/firstTag V\nreel/secondTag V';
     await visual.fill('#notes',movedTagFixture);await visual.locator('#notes').blur();
-    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===2 &&
+    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===1 &&
       document.querySelectorAll('.notes-inline-link').length===2);
     const movedTagState=await visual.evaluate(()=>{
      const chips=Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
      const links=Array.from(document.querySelectorAll('.notes-inline-link'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
-     return {value:document.getElementById('notes').value,chips,links,hits:document.querySelectorAll('.notes-inline-tag-caret-hit').length};
+      return {value:document.getElementById('notes').value,chips,links,hits:document.querySelectorAll('.notes-inline-tag-caret-hit').length,totalTags:document.querySelectorAll('.notes-inline-tag').length};
     });
     assert.equal(movedTagState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),movedTagFixture));
-    assert.equal(movedTagState.chips.length,2);
-    assert.equal(movedTagState.hits,2);
-    assert.ok(movedTagState.chips.every(chip=>chip.left>=movedTagState.links[1].right-1),JSON.stringify(movedTagState));
-    const firstTagEnd=await visual.evaluate(()=>Builder.noteVisualTags(document.getElementById('notes').value)[0].end);
-    await visual.locator('.notes-inline-tag-caret-hit').first().dispatchEvent('pointerdown',{pointerId:91});
-    assert.equal(await visual.locator('#notes').evaluate(el=>el.selectionStart),firstTagEnd,'tag right-edge hit area must place the caret after the source tag');
-    await visual.keyboard.type('X');
-    assert.match(await visual.inputValue('#notes'),/V X|VX/,'source tag remains editable from its relocated visual position');
-    await visual.keyboard.press('Backspace');
-    assert.equal(await visual.inputValue('#notes'),movedTagState.value,'the source tag can be deleted with the keyboard');
+     assert.equal(movedTagState.chips.length,1,'one same-format group must render one visible tag');
+      assert.equal(movedTagState.hits,1,'the group tag keeps one editable caret target');
+     assert.ok(movedTagState.chips.every(chip=>chip.left>=movedTagState.links[1].right-1),JSON.stringify(movedTagState));
+     const lastTagEnd=await visual.evaluate(()=>Builder.noteVisualTags(document.getElementById('notes').value).at(-1).end);
+     await visual.locator('.notes-inline-tag-caret-hit').first().dispatchEvent('pointerdown',{pointerId:91});
+     assert.equal(await visual.locator('#notes').evaluate(el=>el.selectionStart),lastTagEnd,'group tag right-edge hit area must place the caret after its representative source tag');
+     await visual.keyboard.type('X');
+     assert.match(await visual.inputValue('#notes'),/V X|VX/,'source tag remains editable from its relocated visual position');
+     await visual.keyboard.press('Backspace');
+     assert.equal(await visual.inputValue('#notes'),movedTagState.value,'the source tag can be deleted with the keyboard');
     // Probe different group sizes and both route types; separators must follow the preceding
     // shortened link, and every tag must sit after the group's final visible link.
     for(const kind of ['reel','stories']) for(const count of [1,2,3,5,7]) {
@@ -594,7 +594,7 @@ async function readStoredState(page) {
        ? 'reel/'+kind+count+'_'+index+' V'
        : 'stories/'+kind+count+'user/'+String(1000000000000000+count*100+index)+' V').join('\n');
      await visual.fill('#notes',groupFixture);await visual.locator('#notes').blur();
-     await visual.waitForFunction(expected=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===expected &&
+     await visual.waitForFunction(expected=>document.querySelectorAll('.notes-inline-tag.notes-tag-copy').length===1 &&
        document.querySelectorAll('.notes-inline-link').length===expected, count);
      const geometry=await visual.evaluate(()=>({
       surface:document.querySelector('.notes-preview-surface').getBoundingClientRect(),
@@ -603,7 +603,7 @@ async function readStoredState(page) {
       separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,width:r.width};})
      }));
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
-     assert.equal(geometry.tags.length,count,kind+' '+count+' tags');
+      assert.equal(geometry.tags.length,1,kind+' '+count+' links must render one tag for the shared group');
      assert.equal(geometry.separators.length,Math.floor(count/2),kind+' '+count+' separators');
       // Pair links when the available width permits it; allow natural wrapping
       // when the right-aligned tag group leaves insufficient room.
@@ -620,7 +620,21 @@ async function readStoredState(page) {
      assert.ok(geometry.separators.every(item=>item.width>0 && item.left>=geometry.surface.left && item.right<=geometry.surface.right+1),
        kind+' inline separators must remain in normal flow: '+JSON.stringify(geometry));
     }
-    // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
+    // Intentional blank rows between same-tag links survive blur/edit normalization.
+   for(const kind of ['reel','stories']) {
+    const blankRows=kind==='reel'?'reel/first V\n\nreel/second V':'stories/first/1 S\n\nstories/second/2 S';
+    await visual.fill('#notes',blankRows);await visual.locator('#notes').blur();
+    const expected=kind==='reel'?'reel/first V\n\nreel/second V\n':'first/1 S\n\nsecond/2 S\n';
+    assert.equal(await visual.inputValue('#notes'),expected,kind+' blank row must remain editable and persistent');
+   }
+   // The Reels/Stories wall consumes its reserved blank row without adding a second empty preview row.
+   await visual.fill('#notes','reel/before V\nstories/after/123 S');await visual.locator('#notes').blur();
+   const wallSpacing=await visual.evaluate(()=>{
+    const wall=document.querySelector('.notes-section-wall'),next=wall&&wall.nextElementSibling;
+    return wall&&next?{gap:next.getBoundingClientRect().top-wall.getBoundingClientRect().bottom}:null;
+   });
+   assert.ok(wallSpacing&&Math.abs(wallSpacing.gap)<=1,JSON.stringify(wallSpacing));
+   // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
@@ -651,13 +665,13 @@ async function readStoredState(page) {
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD/123 S\n\n';
    await visual.fill('#notes',measureMergeText);await visual.locator('#notes').blur();
-   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===4 &&
+    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===3 &&
      document.querySelectorAll('.notes-group-divider').length===3);
    const measureMerge=await visual.evaluate(()=>{
     const editor=document.getElementById('notes'),analysis=Builder.analyzeNotes(editor.value);
     return {value:editor.value,
      tags:Array.from(document.querySelectorAll('.notes-inline-tag'),node=>node.textContent),
-     expectedTags:analysis.visualTags.map(tag=>tag.text),
+     expectedTags:analysis.taggedLinkGroups.map(group=>group.anchors[group.anchors.length-1].text),
      dividers:Array.from(document.querySelectorAll('.notes-group-divider'),node=>({
       wall:node.classList.contains('notes-section-wall'),
       top:node.getBoundingClientRect().top
