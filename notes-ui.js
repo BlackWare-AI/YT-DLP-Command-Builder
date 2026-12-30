@@ -93,12 +93,16 @@ window.NotesUI={attach(editor,options={}) {
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
     const separatorOffsets=new Set((analysis.separatorGroups||[]).map(group=>group.offset));
     const joinAfter=new Map();
+    let inlinePairPosition=0;
     for(let i=0;i+1<links.length;i++) {
       const current=links[i],next=links[i+1];
-      if(current.category!==next.category||separatorOffsets.has(next.start))continue;
       const between=value.slice(current.end,next.start);
-      const match=between.match(/^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i);
-      if(match)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
+      const match=current.category===next.category&&!separatorOffsets.has(next.start)
+        ?between.match(/^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i)
+        :null;
+      if(!match){inlinePairPosition=0;continue;}
+      if(inlinePairPosition%2===0)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
+      inlinePairPosition++;
     }
     const separators=new Map();
     for(const group of analysis.separatorGroups||[]) {
