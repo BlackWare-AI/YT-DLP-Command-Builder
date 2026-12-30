@@ -505,14 +505,14 @@ await page.click('#checkUpdate');
   assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\n');
   await page.evaluate(()=>navigator.clipboard.writeText('https://www.instagram.com/hilaalats?psln=abc== V4S'));
   await page.click('#notesPaste');
-  await page.waitForFunction(()=>document.getElementById('notes').value.endsWith('/hilaalats V4S\n'));
-  assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\nstories/hilaalats V4S\n');
+  await page.waitForFunction(()=>document.getElementById('notes').value.endsWith('hilaalats V4S'));
+  assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\nhilaalats V4S');
   // Paste into an existing line, replacing only the selected text.
   await page.locator('#notes').evaluate(el=>{el.focus();el.setSelectionRange(0,6);});
   await page.evaluate(()=>navigator.clipboard.writeText('Yeni'));
   await page.click('#notesPaste');
   await page.waitForFunction(()=>document.getElementById('notes').value.startsWith('Yeni not'));
-  assert.equal(await page.inputValue('#notes'),'Yeni not V4S\n\n\n\nstories/hilaalats V4S\n');
+  assert.equal(await page.inputValue('#notes'),'Yeni not V4S\n\n\n\nhilaalats V4S');
   // Standard Android/browser paste follows the same path and preserves annotations.
   await page.locator('#notes').evaluate(el=>{
     el.setSelectionRange(el.value.length,el.value.length);
@@ -605,7 +605,8 @@ await page.click('#checkUpdate');
   await splitPage.click('#settingsBtn');
   assert.equal(await splitPage.locator('#extraCommands').isVisible(),true);
   assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.getAttribute('for')),'extraCommands');
-  assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.previousElementSibling.querySelector('#overwrite')!==null),true);
+  assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.previousElementSibling.classList.contains('settings-action-buttons')),true);
+  assert.equal(await splitPage.locator('.settings-check-grid #overwrite').count(),1);
   const lineContinuation='\\'+'\n';
   const extraCommands=[
     'pkg update && pkg upgrade -y &&',
@@ -633,7 +634,7 @@ await page.click('#checkUpdate');
   assert.equal(copiedState.settings.extraCommands,extraCommands);
   await splitPage.close();await splitContext.close();
   const note='https://instagram.com/stories/notes.user/\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
-  const compactNote='stories/notes.user\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
+  const compactNote='notes.user\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
   await page.click('#notesBtn');assert.equal(await page.locator('#notesDialog').isVisible(),true);
   assert.equal(await page.evaluate(()=>Math.abs(document.getElementById('notesDialog').getBoundingClientRect().width-innerWidth)<1),true);
   await fillField(page,'#notes',note);await page.click('#notesClose');await page.reload();await page.click('#notesBtn');assert.equal(await page.inputValue('#notes'),compactNote);
@@ -755,8 +756,8 @@ await page.click('#checkUpdate');
   await fillField(page,'#notes','https://instagram.com/stories/melisay/1 V\nhttps://instagram.com/stories/angie/2 V1s\nhttps://instagram.com/stories/berrocks/3 V\nhttps://instagram.com/stories/dalymarithe/4 V1s');
   await page.click('#notesClose');
   assert.equal(await page.inputValue('#notes'),'melisay/1 V\nberrocks/3 V\n\nangie/2 V1s\ndalymarithe/4 V1s\n');
-  await page.waitForFunction(()=>document.getElementById('notesCount').textContent==='4 bağlantı');
-  assert.equal(await page.textContent('#notesCount'),'4 bağlantı');
+  await page.waitForFunction(()=>document.getElementById('notesCount').textContent==='4 link');
+  assert.equal(await page.textContent('#notesCount'),'4 link');
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),true);
   assert.equal(await page.evaluate(()=>window.checkNotesDailyLog(new Date(2026,9,27,10))),false);
   await page.click('#notesBtn');await fillField(page,'#notes','hilaalats V4S\nhttps://instagram.com/stories/mashadiduk/4015971660985413663?utm_source=other V2S');await page.click('#notesClose');
@@ -784,7 +785,7 @@ await page.click('#checkUpdate');
   await page.click('#notesClear');assert.equal(await page.locator('#confirmDialog').isVisible(),true);
   assert.match(await page.textContent('#confirmMessage'),/Not Günlüğü ve işlem geçmişi korunur/);
   await page.click('#confirmAccept');
-  assert.equal(await page.inputValue('#notes'),'');assert.equal(await page.textContent('#notesCount'),'0 bağlantı');
+  assert.equal(await page.inputValue('#notes'),'');assert.equal(await page.textContent('#notesCount'),'0 link');
   const afterClearState=await readStoredState(page);assert.deepEqual({daily:afterClearState.notesDailyHistory,history:afterClearState.history},preservedLogs);
   await page.click('#notesClose');
   await fillLinkField(page,'kimfloresgz');await page.locator('#newLink').click();

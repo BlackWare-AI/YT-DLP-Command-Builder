@@ -620,12 +620,12 @@ async function readStoredState(page) {
      assert.ok(geometry.separators.every(item=>item.width>0 && item.left>=geometry.surface.left && item.right<=geometry.surface.right+1),
        kind+' inline separators must remain in normal flow: '+JSON.stringify(geometry));
     }
-    // Intentional blank rows between same-tag links survive blur/edit normalization.
+    // Empty rows between links in the same tag group are removed on blur/edit transitions.
    for(const kind of ['reel','stories']) {
     const blankRows=kind==='reel'?'reel/first V\n\nreel/second V':'stories/first/1 S\n\nstories/second/2 S';
     await visual.fill('#notes',blankRows);await visual.locator('#notes').blur();
-    const expected=kind==='reel'?'reel/first V\n\nreel/second V\n':'first/1 S\n\nsecond/2 S\n';
-    assert.equal(await visual.inputValue('#notes'),expected,kind+' blank row must remain editable and persistent');
+    const expected=kind==='reel'?'reel/first V\nreel/second V\n':'first/1 S\nsecond/2 S\n';
+    assert.equal(await visual.inputValue('#notes'),expected,kind+' same-tag blank rows must be removed');
    }
    // The Reels/Stories wall consumes its reserved blank row without adding a second empty preview row.
    await visual.fill('#notes','reel/before V\nstories/after/123 S');await visual.locator('#notes').blur();
@@ -639,6 +639,14 @@ async function readStoredState(page) {
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
+   await visual.waitForFunction(expected=>document.querySelector('#notesCount').textContent===expected,edition==='en'?'4 links':'4 link');
+   const notesTextColors=await visual.evaluate(()=>({
+    heading:getComputedStyle(document.querySelector('#notesTitle')).color,
+    editor:getComputedStyle(document.querySelector('#notes')).color,
+    preview:getComputedStyle(document.querySelector('.notes-preview-surface')).color
+   }));
+   assert.equal(notesTextColors.editor,notesTextColors.heading);
+   assert.equal(notesTextColors.preview,notesTextColors.heading);
    const previewState=await visual.evaluate(()=>{
     const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left,rectTops:Array.from(node.getClientRects(),rect=>rect.top)}));
     const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
@@ -804,14 +812,19 @@ async function readStoredState(page) {
   assert.equal(await manualPage.evaluate(()=>Builder.countNoteLinks(document.getElementById('notes').value)),0);
   await manualPage.locator('#notes').evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
   await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.aftertext'));
-  assert.equal(await manualPage.inputValue('#notes'),'manual.profile V\nstories/pasted.aftertext');
+  assert.equal(await manualPage.inputValue('#notes'),'manual.profile V\npasted.aftertext');
+  // Pasting a tagged profile before existing content must not concatenate its tag with the next link.
+  await manualPage.fill('#notes','stock.user/1 - SClip, sonra V+S');
+  await manualPage.locator('#notes').evaluate(el=>el.setSelectionRange(0,0));
+  await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/hilaalats?psln=abc== V4S'));
+  assert.equal(await manualPage.inputValue('#notes'),'hilaalats V4S\nstock.user/1 - SClip, sonra V+S');
   await manualPage.fill('#notes','https://www.instagram.com/manual.profile');
   await manualPage.locator('#notes').blur();
   assert.equal(await manualPage.inputValue('#notes'),'instagram.com/manual.profile');
   assert.doesNotMatch(await manualPage.inputValue('#notes'),/stories\//);
   await manualPage.locator('#notes').evaluate(el=>{el.setSelectionRange(el.value.length,el.value.length);});
   await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.profile'));
-  assert.match(await manualPage.inputValue('#notes'),/^instagram\.com\/manual\.profile\nstories\/pasted\.profile$/);
+  assert.match(await manualPage.inputValue('#notes'),/^instagram\.com\/manual\.profile\npasted\.profile$/);
   // Android WebView may deliver a native paste without ClipboardEvent.clipboardData
   // and report the resulting input as insertReplacementText instead of insertFromPaste.
   await manualPage.evaluate(()=>{

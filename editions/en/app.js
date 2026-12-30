@@ -478,7 +478,7 @@ function hydrate() {
   for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).value=state.selection[key];
   for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','copyAction'])
     $(key)[['thumb','overwrite'].includes(key)?'checked':'value']=state.settings[key];
-  syncCopyActionTrigger();
+  syncCopyActionButtons();
   renderButtons(); renderCuts(); renderNotesCount(true); preview(); renderCommandChain();
 }
 async function copyText(text) {
@@ -524,7 +524,9 @@ function commandChainSummary(result) {
       return parts.length>1 ? parts.slice(0,2).join('/')+'/...' : (parts[0]||'...')+'/...';
     } catch(e) { return String(value); }
   });
-  return motor+' · '+(modes[mode]||mode)+(range ? ' · '+range : '')+'\n'+urls.join(' · ');
+  const count=Array.isArray(result.urls) ? result.urls.length : 0;
+  const linkLabel=commandChainMessage(count+' link',count===1?'1 link':count+' links');
+  return motor+' · '+(modes[mode]||mode)+' · '+linkLabel+(range ? ' · '+range : '')+'\n'+urls.join(' · ');
 }
 function renderCommandChain() {
   const list=$('chainList'),records=state.commandChain||[];
@@ -536,7 +538,17 @@ function renderCommandChain() {
   records.forEach((record,index)=>{
     const wrap=document.createElement('div');wrap.className='chain-record-wrap';
     const item=document.createElement('div');item.className='chain-record';
-    item.contentEditable='true';item.spellcheck=false;item.textContent=record.summary;
+    item.contentEditable='true';item.spellcheck=false;
+    const summary=String(record.summary||''),lines=summary.split('\n');
+    if(!/ · \d+ links?/.test(lines[0])) {
+      const shownLinks=(lines[1]||'').trim();
+      const count=Number.isFinite(Number(record.linkCount)) ? Number(record.linkCount) : (shownLinks ? shownLinks.split(' · ').length : 0);
+      const label=commandChainMessage(count+' link',count===1?'1 link':count+' links');
+      const parts=lines[0].split(' · ');
+      parts.splice(Math.min(2,parts.length),0,label);
+      lines[0]=parts.join(' · ');
+    }
+    item.textContent=lines.join('\n');
     item.setAttribute('role','textbox');
     item.setAttribute('aria-label',commandChainMessage('Komut kaydı. Bir bölümünü silmek tüm komutu kaldırır.','Command entry. Deleting any part removes the entire command.'));
     const remove=()=>removeCommandChainEntry(record.id);
@@ -582,7 +594,7 @@ function addCommandToChain(result) {
   const now=Date.now();
   const current=(state.commandChain||[]).filter(record=>now-Number(record.createdAt)<COMMAND_CHAIN_TTL_MS);
   const record={id:now.toString(36)+'-'+Math.random().toString(36).slice(2,9),
-    createdAt:now,command:result.command,summary:commandChainSummary(result)};
+    createdAt:now,command:result.command,linkCount:Array.isArray(result.urls)?result.urls.length:0,summary:commandChainSummary(result)};
   state.commandChain=[...current,record];
 }
 async function copyCommandChain() {
@@ -760,30 +772,21 @@ function showHistoryPanel(panel) {
 for (const key of ['folder','cookies','requests','min','max','thumb','overwrite','copyAction']) {
   $(key).oninput=()=>{ state.settings[key]=['thumb','overwrite'].includes(key)?$(key).checked:$(key).value; scheduleSave(); preview(); };
 }
-function syncCopyActionTrigger(){
+function syncCopyActionButtons(){
   const value=$('copyAction').value;
-  $('copyActionCurrent').textContent=value==='chain'
-    ? 'New · Add to Command Chain'
-    : 'Classic · Copy to clipboard';
-  document.querySelectorAll('.copy-action-option').forEach(option=>{
-    const selected=option.dataset.copyAction===value;
-    option.classList.toggle('selected',selected);
-    option.setAttribute('aria-pressed',String(selected));
-  });
+  for(const button of document.querySelectorAll('.settings-action-button[data-copy-action]')){
+    const selected=button.dataset.copyAction===value;
+    button.classList.toggle('selected',selected);
+    button.setAttribute('aria-pressed',String(selected));
+  }
 }
-$('copyActionTrigger').onclick=()=>{syncCopyActionTrigger();$('copyActionDialog').showModal();};
-
-$('copyActionDialog').addEventListener('click',e=>{
-  if(e.target===$('copyActionDialog')) $('copyActionDialog').close();
-});
-$('copyActionDialog').querySelectorAll('[data-copy-action]').forEach(option=>{
-  option.onclick=()=>{
-    $('copyAction').value=option.dataset.copyAction;
-    $('copyAction').dispatchEvent(new Event('change',{bubbles:true}));
-    $('copyActionDialog').close();
-  };
-});
-$('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();syncCopyActionTrigger();};
+function selectCopyAction(value){
+  $('copyAction').value=value;
+  $('copyAction').dispatchEvent(new Event('change',{bubbles:true}));
+}
+$('settingsCopyToClipboard').onclick=()=>selectCopyAction('clipboard');
+$('settingsAddToChain').onclick=()=>selectCopyAction('chain');
+$('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();syncCopyActionButtons();};
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
   const b=e.target.closest('button[data-value]'); if (!b) return;
   state.settings[key]=b.dataset.value; save(); renderButtons(); preview();
@@ -1046,13 +1049,16 @@ $('notes').addEventListener('blur',()=>{cleanNoteUrls();flushScheduledSave();});
 function insertNoteText(text) {
   if(!flushNotesDailyLog()) return;
   const editor=$('notes'), start=editor.selectionStart, end=editor.selectionEnd;
-  const prefix=editor.value.slice(0,start);
+  const prefix=editor.value.slice(0,start),suffix=editor.value.slice(end);
   const lineStart=Math.max(prefix.lastIndexOf('\n'),prefix.lastIndexOf('\r'))+1;
   const previousLine=prefix.slice(lineStart).trim();
   const cleaned=Builder.cleanNoteUrls(text);
-  const firstLine=(cleaned.split(/\r?\n/).find(line=>line.trim()) || '').trim();
-  const addLineBreak=Boolean(previousLine && !/\s$/.test(prefix) && Builder.parseNoteUrls(firstLine,true).length);
-  editor.setRangeText((addLineBreak?'\n':'')+cleaned,start,end,'end');
+  const insertedLines=cleaned.split(/\r?\n/).filter(line=>line.trim());
+  const firstLine=(insertedLines[0] || '').trim(),lastLine=(insertedLines[insertedLines.length-1] || '').trim();
+  const pastedLink=Builder.parseNoteUrls(firstLine,true).length>0;
+  const addLineBreakBefore=Boolean(previousLine && !/\s$/.test(prefix) && pastedLink);
+  const addLineBreakAfter=Boolean(suffix && !/^\s/.test(suffix) && Builder.parseNoteUrls(lastLine,true).length);
+  editor.setRangeText((addLineBreakBefore?'\n':'')+cleaned+(addLineBreakAfter?'\n':''),start,end,'end');
   if(!cleanNoteUrls()) saveNotes();
 }
 $('notes').addEventListener('paste',e=>{
