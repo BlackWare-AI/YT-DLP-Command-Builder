@@ -620,12 +620,12 @@ async function readStoredState(page) {
      assert.ok(geometry.separators.every(item=>item.width>0 && item.left>=geometry.surface.left && item.right<=geometry.surface.right+1),
        kind+' inline separators must remain in normal flow: '+JSON.stringify(geometry));
     }
-    // Intentional blank rows between same-tag links survive blur/edit normalization.
+    // Empty rows between links in the same tag group are removed on blur/edit transitions.
    for(const kind of ['reel','stories']) {
     const blankRows=kind==='reel'?'reel/first V\n\nreel/second V':'stories/first/1 S\n\nstories/second/2 S';
     await visual.fill('#notes',blankRows);await visual.locator('#notes').blur();
-    const expected=kind==='reel'?'reel/first V\n\nreel/second V\n':'first/1 S\n\nsecond/2 S\n';
-    assert.equal(await visual.inputValue('#notes'),expected,kind+' blank row must remain editable and persistent');
+    const expected=kind==='reel'?'reel/first V\nreel/second V\n':'first/1 S\nsecond/2 S\n';
+    assert.equal(await visual.inputValue('#notes'),expected,kind+' same-tag blank rows must be removed');
    }
    // The Reels/Stories wall consumes its reserved blank row without adding a second empty preview row.
    await visual.fill('#notes','reel/before V\nstories/after/123 S');await visual.locator('#notes').blur();
