@@ -187,7 +187,13 @@ window.NotesUI={attach(editor,options={}) {
     enterEdit(sourceOffset,sourceOffset);
   });
   preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
-  editor.addEventListener('focus',()=>{field.classList.remove('is-preview');field.classList.add('is-editing');});
+  editor.addEventListener('focus',()=>{
+    if(field.classList.contains('is-preview')) {
+      rememberedPreviewScrollTop=preview.scrollTop;
+      rememberedPreviewScrollLeft=preview.scrollLeft;
+    }
+    field.classList.remove('is-preview');field.classList.add('is-editing');
+  });
   editor.addEventListener('blur',()=>{
     field.classList.remove('is-editing');field.classList.add('is-preview');
     preview.scrollTop=rememberedPreviewScrollTop;

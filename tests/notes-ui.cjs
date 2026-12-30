@@ -436,7 +436,7 @@ async function readStoredState(page) {
     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     preview.scrollTop=160;
     const before=preview.scrollTop;
-    editor.focus();
+    notesView.enterEdit(0,0);
     editor.value+='\nstories/scroll.restore/999999999 V';
     editor.dispatchEvent(new Event('input',{bubbles:true}));
     await new Promise(resolve=>setTimeout(resolve,20));
