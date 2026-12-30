@@ -638,7 +638,7 @@ async function readStoredState(page) {
     const editor=document.getElementById('notes'),value=editor.value;
     const target=Array.from(document.querySelectorAll('.notes-preview-line')).at(-1);
     target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
-    return {selectionStart:editor.selectionStart,expected:value.indexOf('stories/after/123')};
+    return {selectionStart:editor.selectionStart,expected:value.lastIndexOf('after/123')};
    });
    assert.equal(wallRowClick.selectionStart,wallRowClick.expected,
     'clicking a preview row after a hidden divider must use its exact source offset');
