@@ -12,27 +12,6 @@ window.NotesUI={attach(editor,options={}) {
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
   let renderTimer=0;
-  function routeLinks(value) {
-    const result=[];let offset=0;
-    for(const line of value.split(/\r?\n/)) {
-      routePattern.lastIndex=0;let match;
-      while((match=routePattern.exec(line))) {
-        const raw=match[0];
-        if(!Builder.parseNoteUrls(raw,true).length) continue;
-        const story=!!match[2]||!!match[4],id=story?(match[2]?match[3]:match[5]):(match[6]||match[7]);
-        let path;
-        if(story)path=(match[2]||match[4])+'/...'+id.slice(-3);
-        else {
-          const source=/^https?:\/\//i.test(raw)?raw:'https://www.instagram.com/'+raw.replace(/^(?:www\.)?instagram\.com\//i,'');
-          const parts=new URL(source).pathname.split('/').filter(Boolean);
-          path=(parts[0]==='reels'?'reel':parts[0])+'/'+(parts[1]||id);
-        }
-        result.push({start:offset+match.index,end:offset+match.index+raw.length,raw,text:path,category:story?'stories':'reels'});
-      }
-      offset+=line.length+1;
-    }
-    return result;
-  }
   function clear(node){while(node.firstChild)node.removeChild(node.firstChild);}
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
   function copyGroup(group,tag) {
