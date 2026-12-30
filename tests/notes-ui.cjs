@@ -249,11 +249,12 @@ async function readStoredState(page) {
    const longLayout=await longPage.evaluate(()=>{
     const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect(),style=getComputedStyle(editor);
     const preview=editor.parentElement.querySelector('.notes-preview-surface');
-    const tagOffsets=[...preview.querySelectorAll('.notes-inline-tag.notes-tag-copy')].map(el=>
-      el.getBoundingClientRect().top-el.closest('.notes-preview-line').getBoundingClientRect().top);
+    const tagElements=[...preview.querySelectorAll('.notes-inline-tag.notes-tag-copy')];
+    const tags=tagElements.map(el=>el.getBoundingClientRect().top);
+    const tagOffsets=tagElements.map(el=>el.getBoundingClientRect().top-el.closest('.notes-preview-line').getBoundingClientRect().top);
     const dividers=[...preview.querySelectorAll('.notes-group-divider')].map(el=>el.getBoundingClientRect().top);
     return {wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,lineHeight:parseFloat(style.lineHeight),
-      paddingTop:parseFloat(style.paddingTop),editorTop:rect.top,tagOffsets,dividers,
+      paddingTop:parseFloat(style.paddingTop),editorTop:rect.top,tags,tagOffsets,dividers,
       copyGroups:[...preview.querySelectorAll('.notes-group-count')].map(el=>el.textContent)};
    });
    assert.equal(longLayout.wordBreak,'normal',JSON.stringify(longLayout));
