@@ -241,7 +241,7 @@
   }
   function noteSeparatorGroups(text) {
     const source=String(text),groups=[];
-    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null,linkCount=0;
+    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
     for(const line of source.split('\n')) {
       const next=noteFormatTag(line),nextCategory=noteCategory(line);
       const sectionBoundary=category==='reels' && nextCategory==='stories';
