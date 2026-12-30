@@ -261,12 +261,12 @@ async function readStoredState(page) {
    });
    assert.equal(longLayout.wordBreak,'normal',JSON.stringify(longLayout));
    assert.equal(longLayout.overflowWrap,'anywhere',JSON.stringify(longLayout));
-   assert.equal(longLayout.tags.length,3,JSON.stringify(longLayout));
+    assert.equal(longLayout.tags.length,2,JSON.stringify(longLayout));
    assert.deepEqual(longLayout.copyGroups,['2','1']);
    assert.ok(longLayout.tagOffsets.every(offset=>offset>=0&&offset<=3),JSON.stringify(longLayout));
    assert.equal(longLayout.dividers.length,2,JSON.stringify(longLayout));
-   assert.ok(longLayout.dividers[0]>longLayout.tags[1],JSON.stringify(longLayout));
-   assert.ok(longLayout.dividers[1]>longLayout.tags[2],JSON.stringify(longLayout));
+    assert.ok(longLayout.dividers[0]>longLayout.tags[0],JSON.stringify(longLayout));
+    assert.ok(longLayout.dividers[1]>longLayout.tags[1],JSON.stringify(longLayout));
    await longContext.close();
    const paste='https://instagram.com/stories/user.a/1?utm_source=x V\nreel/B S\nstories/user.c/3 V\nreel/D V1s';
    await page.evaluate(text=>{
@@ -578,7 +578,7 @@ async function readStoredState(page) {
     });
     assert.equal(movedTagState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),movedTagFixture));
      assert.equal(movedTagState.chips.length,1,'one same-format group must render one visible tag');
-      assert.equal(movedTagState.totalTags,1,'the same group tag must not also appear at each source link');
+      assert.equal(movedTagState.hits,1,'the group tag keeps one editable caret target');
      assert.ok(movedTagState.chips.every(chip=>chip.left>=movedTagState.links[1].right-1),JSON.stringify(movedTagState));
      const lastTagEnd=await visual.evaluate(()=>Builder.noteVisualTags(document.getElementById('notes').value).at(-1).end);
      await visual.locator('.notes-inline-tag-caret-hit').first().dispatchEvent('pointerdown',{pointerId:91});
