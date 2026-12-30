@@ -300,7 +300,7 @@ function renderNotesTabs() {
 function renderNotesCount(immediate=false) {
   const editor=$('notes'),empty=!editor.value.trim();editor.classList.toggle('notes-empty',empty);editor.parentElement.classList.toggle('notes-empty',empty);notesView.render();
   if(notesCountTimer) clearTimeout(notesCountTimer);
-  const update=()=>{notesCountTimer=0;$('notesCount').textContent=Builder.countNoteLinks(editor.value)+' bağlantı';};
+  const update=()=>{notesCountTimer=0;$('notesCount').textContent=Builder.countNoteLinks(editor.value)+' link';};
   if(immediate) update(); else notesCountTimer=setTimeout(update,500);
 }
 let renderedLinksKey=null;
