@@ -622,13 +622,13 @@ async function readStoredState(page) {
     }
     // Intentional blank rows between same-tag links survive blur/edit normalization.
    for(const kind of ['reel','stories']) {
-    const blankRows=kind==='reel'?'reel/first V\\n\\nreel/second V':'stories/first/1 S\\n\\nstories/second/2 S';
+    const blankRows=kind==='reel'?'reel/first V\n\nreel/second V':'stories/first/1 S\n\nstories/second/2 S';
     await visual.fill('#notes',blankRows);await visual.locator('#notes').blur();
-    const expected=kind==='reel'?'reel/first V\\n\\nreel/second V\\n':'first/1 S\\n\\nsecond/2 S\\n';
+    const expected=kind==='reel'?'reel/first V\n\nreel/second V\n':'first/1 S\n\nsecond/2 S\n';
     assert.equal(await visual.inputValue('#notes'),expected,kind+' blank row must remain editable and persistent');
    }
    // The Reels/Stories wall consumes its reserved blank row without adding a second empty preview row.
-   await visual.fill('#notes','reel/before V\\nstories/after/123 S');await visual.locator('#notes').blur();
+   await visual.fill('#notes','reel/before V\nstories/after/123 S');await visual.locator('#notes').blur();
    const wallSpacing=await visual.evaluate(()=>{
     const wall=document.querySelector('.notes-section-wall'),next=wall&&wall.nextElementSibling;
     return wall&&next?{gap:next.getBoundingClientRect().top-wall.getBoundingClientRect().bottom}:null;
