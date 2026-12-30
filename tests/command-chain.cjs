@@ -114,7 +114,6 @@ const root=path.resolve(__dirname,'..');
   assert.equal(placeholderLayout.placeholder,[
    'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.',
    '',
-   '',
    'kullanıcıadı/…123',
    'reel/…'
   ].join(String.fromCharCode(10)));
