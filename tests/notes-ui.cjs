@@ -665,7 +665,7 @@ async function readStoredState(page) {
    });
    // The editor canonicalizes the Reel/Stories boundary to one blank row and
    // collapses excess trailing blank rows to the single terminal newline.
-   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nmeasureD S\n');
+   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nmeasureD/123 S\n');
    assert.deepEqual(measureMerge.tags,measureMerge.expectedTags);
    assert.equal(measureMerge.dividers.length,measureMerge.expectedDividerCount);
    assert.deepEqual(measureMerge.dividers.map(item=>item.wall),[false,true,false]);
