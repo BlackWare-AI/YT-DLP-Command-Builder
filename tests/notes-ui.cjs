@@ -118,7 +118,7 @@ async function readStoredState(page) {
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
    await page.click('#notesBtn');
    const editRenderWork=await page.evaluate(async()=>{
-    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface'),beforeValue=editor.value;
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface'),beforeValue=editor.value,beforeSelection=[editor.selectionStart,editor.selectionEnd];
     let mutations=0;
     const observer=new MutationObserver(records=>mutations+=records.length);
     observer.observe(preview,{childList:true,subtree:true,characterData:true});
@@ -131,7 +131,7 @@ async function readStoredState(page) {
     await new Promise(resolve=>setTimeout(resolve,20));
     observer.disconnect();
     const previewText=preview.textContent||'';
-    editor.value=beforeValue;notesEditorSnapshot=beforeValue;notesView.refreshNow();
+    editor.value=beforeValue;editor.setSelectionRange(...beforeSelection);notesEditorSnapshot=beforeValue;notesView.refreshNow();
     return {whileEditing,afterBlur:mutations,beforePreview,previewWhileEditing,previewText};
    });
    assert.equal(editRenderWork.whileEditing,0,'typing must not mutate the hidden preview DOM');
