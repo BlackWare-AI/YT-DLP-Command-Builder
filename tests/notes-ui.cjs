@@ -432,16 +432,33 @@ async function readStoredState(page) {
    const rows=Array.from({length:90},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<30?'V':i<60?'V1s':'S')).join('\n');
    await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
    await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
+   await layoutPage.evaluate(()=>{
+    const preview=document.querySelector('.notes-preview-surface');
+    window.__notesResizeMutations=0;
+    window.__notesResizeObserver=new MutationObserver(records=>window.__notesResizeMutations+=records.length);
+    window.__notesResizeObserver.observe(preview,{childList:true,subtree:true,characterData:true,attributes:true});
+    window.__notesResizeRows=Array.from(preview.querySelectorAll('.notes-preview-line'));
+   });
    for(const width of [320,390,650]) {
     await layoutPage.setViewportSize({width,height:844});
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='visible' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
+    const responsiveRows=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-preview-line'),row=>row.querySelectorAll('.notes-inline-link').length));
+    assert.ok(responsiveRows.every(count=>count<=2),'at most two links per preview row at '+width+'px: '+JSON.stringify(responsiveRows));
     const previewScroll=await layoutPage.locator('.notes-preview-surface').evaluate(surface=>{surface.scrollTop=160;return {scrollTop:surface.scrollTop,overflow:getComputedStyle(surface).overflowY};});
     assert.equal(previewScroll.scrollTop,160,JSON.stringify(previewScroll));
     assert.equal(previewScroll.overflow,'auto',JSON.stringify(previewScroll));
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await layoutPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    }
+   const resizeDomState=await layoutPage.evaluate(()=>{
+    window.__notesResizeObserver.disconnect();
+    const current=Array.from(document.querySelectorAll('.notes-preview-line'));
+    return {mutations:window.__notesResizeMutations,
+      sameRows:current.length===window.__notesResizeRows.length&&current.every((row,index)=>row===window.__notesResizeRows[index])};
+   });
+   assert.deepEqual(resizeDomState,{mutations:0,sameRows:true},'responsive resizing must reflow through CSS without rebuilding preview DOM');
    const previewBenchmark=await layoutPage.evaluate(()=>{
     const editor=document.getElementById('notes'),field=editor.closest('.notes-field'),dialog=editor.closest('dialog'),samples=[];
     if(!dialog.open)dialog.showModal();

@@ -1,4 +1,5 @@
 'use strict';
+const INLINE_PAIR_SEPARATOR = /^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i;
 // Link Notes uses a normal-flow preview and the native textarea as the sole editor.
 window.NotesUI={attach(editor,options={}) {
   const onCopy=options.onCopy,isEnglish=document.documentElement.lang==='en';
@@ -87,11 +88,10 @@ window.NotesUI={attach(editor,options={}) {
     let inlinePairPosition=0;
     for(let i=0;i+1<links.length;i++) {
       const current=links[i],next=links[i+1];
-      const between=value.slice(current.end,next.start);
-      const match=current.category===next.category&&!separatorOffsets.has(next.start)
-        ?between.match(/^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i)
-        :null;
-      if(!match){inlinePairPosition=0;continue;}
+      const canPair=current.category===next.category &&
+        !separatorOffsets.has(next.start) &&
+        INLINE_PAIR_SEPARATOR.test(value.slice(current.end,next.start));
+      if(!canPair){inlinePairPosition=0;continue;}
       if(inlinePairPosition%2===0)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
       inlinePairPosition++;
     }

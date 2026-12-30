@@ -235,7 +235,7 @@ main>section.setup:first-child{padding-top:8px}
   padding-top:6px;
   padding-bottom:6px;
 }
-main>section.setup:first-child{padding-top:8px}
+
 main>section>.section-top{margin-bottom:11px}
 .setup>.section-top.second,.setup.engine-hidden .section-top.second{margin-top:12px}
 #modeHint{margin:6px 0}
@@ -247,7 +247,7 @@ main>section>.section-top{margin-bottom:11px}
   padding-top:5px;
   padding-bottom:5px;
 }
-main>section.setup:first-child{padding-top:8px}
+
 .setup>.section-top,.links-section>.section-top,.item-section>.section-top,
 #cutSection>.section-top,#frameSection>.section-top,.command-section>.section-top{margin-bottom:10px}
 .setup>.section-top.second,.setup.engine-hidden .section-top.second{margin-top:10px}
