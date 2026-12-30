@@ -165,7 +165,7 @@ async function readStoredState(page) {
   assert.equal(await page.locator('#copyActionTrigger').count(),0);
   assert.equal(await page.locator('#copyActionDialog').count(),0);
   assert.deepEqual(await page.locator('.settings-action-button').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim())),['Add to Clipboard','Add to Command Chain']);
-  await page.click('#settingsAddToClipboard');
+  await page.click('#settingsCopyToClipboard');
   await page.waitForFunction(()=>document.getElementById('copyAction').value==='clipboard');
   await page.waitForTimeout(180);
   assert.equal((await readStoredState(page)).settings.copyAction,'clipboard');
