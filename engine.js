@@ -241,7 +241,7 @@
   }
   function noteSeparatorGroups(text) {
     const source=String(text),groups=[];
-    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
+    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null,linkCount=0;
     for(const line of source.split('\n')) {
       const next=noteFormatTag(line),nextCategory=noteCategory(line);
       const sectionBoundary=category==='reels' && nextCategory==='stories';
@@ -376,6 +376,7 @@
     };
     for(const line of lines) {
       const urls=parseNoteUrls(line,true);
+      linkCount+=urls.length;
       const lineUrlSet=new Set(urls);
       previewRoutePattern.lastIndex=0;
       let previewMatch;
@@ -453,8 +454,6 @@
     }
     flush();
     // Match the established counter semantics for pasted/legacy note forms.
-    const cleaned=cleanManualNotes(source);
-    const linkCount=cleaned.split(/\r?\n/).reduce((total,line)=>total+parseNoteUrls(line,true).length,0);
     notesAnalysisSource=source;
     notesAnalysisResult={separatorGroups,visualTags,taggedLinkGroups,previewLinks,linkCount};
     return notesAnalysisResult;
