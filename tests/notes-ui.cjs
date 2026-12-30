@@ -131,8 +131,8 @@ async function readStoredState(page) {
     Builder.analyzeNotes=original;
     return {whileEditing,afterBlur:analyses,beforePreview,previewWhileEditing,previewText:preview.textContent||''};
    });
-   assert.equal(editRenderWork.whileEditing,1,'the shared analysis remains available to the debounced link counter');
-   assert.equal(editRenderWork.afterBlur,2,'preview mode reuses the cached analysis when it becomes visible');
+   assert.equal(editRenderWork.whileEditing,0,'typing must not analyze or rebuild the hidden preview before the debounced counter runs');
+   assert.equal(editRenderWork.afterBlur,1,'the latest editor value is analyzed once when preview mode returns');
    assert.equal(editRenderWork.previewWhileEditing,editRenderWork.beforePreview,'typing must not rebuild the hidden preview DOM');
    assert.match(editRenderWork.previewText,/typing\\.performance/);
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
