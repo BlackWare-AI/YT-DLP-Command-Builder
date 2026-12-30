@@ -55,6 +55,8 @@ window.NotesUI={attach(editor,options={}) {
     line.appendChild(wrap);
   }
   function render() {
+    // The preview is hidden while the native textarea is active; defer all preview work until blur.
+    if(field.classList.contains('is-editing'))return;
     if(renderTimer)clearTimeout(renderTimer);
     renderTimer=setTimeout(renderNow,0);
   }
