@@ -819,7 +819,7 @@ async function readStoredState(page) {
   assert.doesNotMatch(await manualPage.inputValue('#notes'),/stories\//);
   await manualPage.locator('#notes').evaluate(el=>{el.setSelectionRange(el.value.length,el.value.length);});
   await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.profile'));
-  assert.match(await manualPage.inputValue('#notes'),/^instagram\.com\/manual\.profile\nstories\/pasted\.profile$/);
+  assert.match(await manualPage.inputValue('#notes'),/^instagram\.com\/manual\.profile\npasted\.profile$/);
   // Android WebView may deliver a native paste without ClipboardEvent.clipboardData
   // and report the resulting input as insertReplacementText instead of insertFromPaste.
   await manualPage.evaluate(()=>{
