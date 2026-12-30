@@ -647,7 +647,7 @@ async function readStoredState(page) {
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
-   const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD S\n\n';
+   const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD/123 S\n\n';
    await visual.fill('#notes',measureMergeText);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===4 &&
      document.querySelectorAll('.notes-group-divider').length===3);
