@@ -84,7 +84,7 @@
       let path=clean.replace(/^https?:\/\/(?:www\.)?instagram\.com\/?/i, '').replace(/^\/+/, '');
       // Pasted profile URLs keep the Story-account shortcut. Manual Link Notes
       // preserve the explicit profile path instead of inventing a Stories route.
-      if(/^stories\/[a-z0-9._]+\/\d+$/i.test(path)) path=path.replace(/^stories\//i,'');
+      if(!profileAsStory && /^stories\/[a-z0-9._]+\/\d+$/i.test(path)) path=path.replace(/^stories\//i,'');
       else if (path && !/^(?:stories|reel|p|tv)\//i.test(path))
         path=profileAsStory ? 'stories/'+path : 'instagram.com/'+path;
       return path+(/^https?:\/\//i.test(source.slice(offset+token.length))?'\n':'');
@@ -167,7 +167,7 @@
   function dailyNoteRows(text) {
     const rows=[];
     const tag=/^(?:v\+\s*s|v\d+(?:s|sec)?|sclip|vs[a-z0-9]{0,3}|[vs][a-z0-9]{0,3})(?=$|[\s(:])/i;
-    for(const line of cleanNoteText(text || '',false).split(/\r?\n/)) {
+    for(const line of cleanNoteText(text || '',true).split(/\r?\n/)) {
       const value=line.trim();
       const route=value.match(/^\(?((?:stories\/[a-z0-9._]+(?:\/\d+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+))\/?\)?(?=$|[\s,;])/i);
       if(route && noteLink(route[1])) {
