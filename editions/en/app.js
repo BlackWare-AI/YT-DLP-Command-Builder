@@ -1049,7 +1049,8 @@ function insertNoteText(text) {
   const prefix=editor.value.slice(0,start);
   const lineStart=Math.max(prefix.lastIndexOf('\n'),prefix.lastIndexOf('\r'))+1;
   const previousLine=prefix.slice(lineStart).trim();
-  const cleaned=Builder.cleanNoteUrls(text);
+  // Compact pasted profile-only Story shortcuts; Story-ID routes keep their stories/ path.
+  const cleaned=Builder.cleanNoteUrls(text).replace(/(^|[\\s(])stories\\/([a-z0-9._]+)(?=$|[\\s),;.!?])/gi,'$1$2');
   const firstLine=(cleaned.split(/\r?\n/).find(line=>line.trim()) || '').trim();
   const addLineBreak=Boolean(previousLine && !/\s$/.test(prefix) && Builder.parseNoteUrls(firstLine,true).length);
   editor.setRangeText((addLineBreak?'\n':'')+cleaned,start,end,'end');

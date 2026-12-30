@@ -427,6 +427,19 @@ async function readStoredState(page) {
    const visual=await context.newPage();await visual.goto(url);
    assert.equal(await visual.locator('#links').getAttribute('placeholder'),edition==='en'?'Paste your links here…\nFull URL or stories/... / reel/... · Joined Instagram links are separated automatically.\n\nstories/username/123/\nreel/ABC/':'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\n\nkullanıcıadı/…123\nreel/…');
    await visual.click('#notesBtn');
+   // Pasted profile-only URLs should lose the Story route prefix, while Story-ID routes retain it.
+   await visual.evaluate(()=>navigator.clipboard.writeText('https://www.instagram.com/pasted.profile?psln=abc== V4S'));
+   await visual.locator('#notes').fill('');
+   await visual.locator('#notes').evaluate(el=>el.setSelectionRange(0,0));
+   await visual.click('#notesPaste');
+   await visual.waitForFunction(()=>document.getElementById('notes').value==='pasted.profile V4S');
+   assert.equal(await visual.inputValue('#notes'),'pasted.profile V4S');
+   await visual.evaluate(()=>navigator.clipboard.writeText('https://www.instagram.com/stories/pasted.profile/123 V'));
+   await visual.locator('#notes').fill('');
+   await visual.locator('#notes').evaluate(el=>el.setSelectionRange(0,0));
+   await visual.click('#notesPaste');
+   await visual.waitForFunction(()=>document.getElementById('notes').value==='pasted.profile/123 V');
+   assert.equal(await visual.inputValue('#notes'),'pasted.profile/123 V');
    assert.equal(await visual.locator('#notes').getAttribute('placeholder'),edition==='en'?'username/...123\nFormat: Full Video / Video Only / Audio Only / Clip Only / Single Frame / Clip and Frame\nSpecial request: …':'kullanıcıadı/...123\nreel/...');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
