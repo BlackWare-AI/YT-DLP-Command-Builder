@@ -121,8 +121,8 @@ const root=path.resolve(__dirname,'..');
    'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.',
    '',
    '',
-   'stories/kullanıcıadı/123…/',
-   'reel/ABC…/'
+   'kullanıcıadı/…123',
+   'reel/…'
   ].join(String.fromCharCode(10)));
   assert.equal(placeholderLayout.minHeight,'130px');
   assert.equal(placeholderLayout.paddingBottom,'8px');
