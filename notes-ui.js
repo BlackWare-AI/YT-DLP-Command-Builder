@@ -168,7 +168,7 @@ window.NotesUI={attach(editor,options={}) {
   editor.addEventListener('input',render);
   if(typeof ResizeObserver==='function')new ResizeObserver(render).observe(field);
   else window.addEventListener('resize',render,{passive:true});
-  const dialog=editor.closest('dialog');
-  if(dialog&&typeof MutationObserver==='function')new MutationObserver(()=>{if(dialog.open)renderNow();}).observe(dialog,{attributes:true,attributeFilter:['open']});
+  // The dialog opener and every editor mutation already request a render.
+  // A second open-attribute observer duplicates the first analysis on Android WebView.
   return {render,refreshNow:renderNow,enterEdit};
 }};
