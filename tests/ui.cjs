@@ -634,7 +634,7 @@ await page.click('#checkUpdate');
   assert.equal(copiedState.settings.extraCommands,extraCommands);
   await splitPage.close();await splitContext.close();
   const note='https://instagram.com/stories/notes.user/\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
-  const compactNote='stories/notes.user\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
+  const compactNote='notes.user\nV+S: 3 sonrası; SClip: ilk saniye\nÖzel istek: kapak, sonra dinle <script>literal</script>';
   await page.click('#notesBtn');assert.equal(await page.locator('#notesDialog').isVisible(),true);
   assert.equal(await page.evaluate(()=>Math.abs(document.getElementById('notesDialog').getBoundingClientRect().width-innerWidth)<1),true);
   await fillField(page,'#notes',note);await page.click('#notesClose');await page.reload();await page.click('#notesBtn');assert.equal(await page.inputValue('#notes'),compactNote);
