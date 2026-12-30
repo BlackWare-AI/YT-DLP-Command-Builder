@@ -749,15 +749,15 @@ async function readStoredState(page) {
    await terminalPage.fill('#notes','stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210');
    await terminalPage.locator('#notes').blur();
    await terminalPage.waitForFunction(()=>{const divider=document.querySelector('.notes-group-divider');return !!divider&&divider.dataset.storyTerminalStale!=='1';});
-   const storyTerminal=await terminalPage.evaluate(oneTrailingRow=>{
+   const storyTerminal=await terminalPage.evaluate(()=>{
     const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider');
-    const lineHeight=parseFloat(getComputedStyle(editor).lineHeight);
+    const previous=divider.previousElementSibling;
     return {value:editor.value,actual:divider.getBoundingClientRect().top,
-     expected:oneTrailingRow+lineHeight,
+     previousBottom:previous.getBoundingClientRect().bottom,
      groups:Builder.noteSeparatorGroups(editor.value)};
-   },oneTrailingRow);
+   });
    assert.equal(storyTerminal.value,'stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210\n');
-   assert.ok(Math.abs(storyTerminal.actual-storyTerminal.expected)<=2,JSON.stringify(storyTerminal));
+   assert.ok(Math.abs(storyTerminal.actual-storyTerminal.previousBottom)<=1,JSON.stringify(storyTerminal));
    assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length,count:2,afterEnd:false,blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
    await terminalContext.close();
