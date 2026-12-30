@@ -332,7 +332,7 @@ async function readStoredState(page) {
    assert.ok(wallAlignment.top>=wallAlignment.previousBottom-1 && wallAlignment.bottom<=wallAlignment.nextTop+1,JSON.stringify(wallAlignment));
    await page.locator('#notes').blur();
    const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
-   assert.equal(await taggedCopies.count(),2);
+   assert.equal(await taggedCopies.count(),1,'one visible tag chip represents the complete V group');
    const taggedCopy=taggedCopies.first();
    await taggedCopy.waitFor({state:'visible'});
    assert.equal(await taggedCopy.evaluate(el=>el.tagName),'BUTTON');
