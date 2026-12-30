@@ -705,6 +705,8 @@ function selectCopyAction(value){
 $('settingsCopyToClipboard').onclick=()=>selectCopyAction('clipboard');
 $('settingsAddToChain').onclick=()=>selectCopyAction('chain');
 $('copyAction').onchange=()=>{state.settings.copyAction=$('copyAction').value;save();syncCopyActionButtons();};
+$('engineVisibilityToggle').onclick=()=>{ state.settings.engineCardHidden=!state.settings.engineCardHidden; if(!save()) state.settings.engineCardHidden=!state.settings.engineCardHidden; renderEngineCardVisibility(); };
+$('downloadVisibilityToggle').onclick=()=>{ state.settings.downloadCardHidden=!state.settings.downloadCardHidden; if(!save()) state.settings.downloadCardHidden=!state.settings.downloadCardHidden; renderDownloadCardVisibility(); };
 for (const [id,key] of [['engines','engine'],['modes','mode']]) $(id).onclick=e=>{
   const b=e.target.closest('button[data-value]'); if (!b) return;
   state.settings[key]=b.dataset.value; save(); renderButtons(); preview();
