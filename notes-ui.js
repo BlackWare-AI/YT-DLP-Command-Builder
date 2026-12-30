@@ -60,7 +60,6 @@ window.NotesUI={attach(editor,options={}) {
   }
   function renderNow() {
     renderTimer=0;
-    if(field.classList.contains('is-editing'))return;
     const activeDialog=editor.closest('dialog');
     if(!activeDialog||!activeDialog.open)return;
     const value=editor.value;
