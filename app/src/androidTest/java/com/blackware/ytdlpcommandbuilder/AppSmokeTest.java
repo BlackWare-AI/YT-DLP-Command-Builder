@@ -36,7 +36,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         long deadline=SystemClock.uptimeMillis()+15000;
         do { if ("true".equals(js(expression))) return; SystemClock.sleep(100); }
         while (SystemClock.uptimeMillis()<deadline);
-        fail("Condition not met: "+expression+"; UI state: "+js("JSON.stringify({ready:document.readyState,count:document.getElementById('count')&&document.getElementById('count').textContent,cuts:document.querySelectorAll('#cuts .cut').length,error:document.getElementById('error')&&document.getElementById('error').textContent})"));
+        fail("Condition not met: "+expression+"; UI state: "+js("JSON.stringify({ready:document.readyState,count:document.getElementById('count')&&document.getElementById('count').textContent,cuts:document.querySelectorAll('#cuts .cut').length,error:document.getElementById('error')&&document.getElementById('error').textContent,notes:document.getElementById('notes')&&document.getElementById('notes').value,notesStatus:document.getElementById('notesStatus')&&document.getElementById('notesStatus').textContent,notesTab:document.getElementById('notesTabs')&&document.getElementById('notesTabs').dataset.active,notesSelection:document.getElementById('notes')?[document.getElementById('notes').selectionStart,document.getElementById('notes').selectionEnd]:null})"));
     }
     private void awaitClipboardWindowFocus() throws Exception {
         // API 35 emulator sessions can leave the display/keyguard inactive after
