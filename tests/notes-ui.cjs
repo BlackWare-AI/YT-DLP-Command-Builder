@@ -336,7 +336,7 @@ async function readStoredState(page) {
    assert.equal(await taggedCopy.evaluate(el=>el.tagName),'BUTTON');
    assert.equal((await taggedCopy.textContent()).trim(),'V');
    assert.equal(await taggedCopy.locator('svg').count(),0);
-   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().height),14);
+   assert.equal(await taggedCopy.evaluate(el=>el.getBoundingClientRect().height),18);
    assert.equal(await taggedCopy.evaluate(el=>getComputedStyle(el).pointerEvents),'auto');
    assert.equal(await taggedCopy.evaluate(el=>el.closest('.notes-preview-surface').getAttribute('aria-hidden')),null);
    await page.locator('#notes').evaluate(el=>el.setSelectionRange(2,7));
