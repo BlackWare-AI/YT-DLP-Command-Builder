@@ -532,13 +532,12 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 
 /* Enlarge the Link Notes tag marker and its emphasis area by 20%. */
 #notesDialog .notes-inline-tag{
-  min-width:16.8px;
-  height:16.8px;
-  margin-top:1.6px;
-  margin-bottom:1.6px;
-  padding-right:4.8px;
-  padding-left:4.8px;
-  border-radius:7.2px;
-  font-size:12px;
-  line-height:16.8px;
+  width:18px;
+  min-width:18px;
+  height:18px;
+  margin:0;
+  padding:0;
+  border-radius:6px;
+  font-size:15px;
+  line-height:18px;
 }
