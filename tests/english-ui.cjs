@@ -159,16 +159,16 @@ async function readStoredState(page) {
   await page.locator('#copy').click();
   await page.waitForFunction(()=>document.getElementById('links').value==='');await page.waitForTimeout(180);
   const englishChainSummary=(await readStoredState(page)).commandChain[0].summary;
-  assert.match(englishChainSummary,/Clip Only · 00:00–00:01/);
+  assert.match(englishChainSummary,/Clip Only · 1 link · 00:00–00:01/);
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'KEEP-EN-CLIPBOARD');
   await page.click('#settingsBtn');
-  await page.click('#copyActionTrigger');
-  assert.equal(await page.locator('#copyActionDialog').isVisible(),true);
-  assert.deepEqual(await page.locator('#copyActionDialog [data-copy-action]').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim().replace(/\s+/g,' '))),['Classic Copy to clipboard','New Add to Command Chain']);
-  await page.click('#copyActionDialog [data-copy-action="clipboard"]');
-  assert.equal(await page.locator('#copyActionDialog').isVisible(),false);
-  // The modal selection above already restored the clipboard behavior.
-  await page.waitForFunction(()=>document.getElementById('copyAction').value==='clipboard');await page.waitForTimeout(180);assert.equal((await readStoredState(page)).settings.copyAction,'clipboard');
+  assert.equal(await page.locator('#copyActionTrigger').count(),0);
+  assert.equal(await page.locator('#copyActionDialog').count(),0);
+  assert.deepEqual(await page.locator('.settings-action-button').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim())),['Add to Clipboard','Add to Command Chain']);
+  await page.click('#settingsAddToClipboard');
+  await page.waitForFunction(()=>document.getElementById('copyAction').value==='clipboard');
+  await page.waitForTimeout(180);
+  assert.equal((await readStoredState(page)).settings.copyAction,'clipboard');
   await page.click('#settingsBtn');
   await page.fill('#links','https://www.instagram.com/reel/ENCLIPBOARD/');
   await page.locator('#copy').click();
