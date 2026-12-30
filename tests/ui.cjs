@@ -476,7 +476,7 @@ await page.click('#checkUpdate');
   assert.equal(placeholder,'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\nkullanıcıadı/…123\nreel/…','Keep the explanatory Link placeholder and compact Story/Reel examples');
   assert.equal(await page.locator('.link-help').count(),0);
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'130px','Turkish mobile placeholder uses the compact layout');
-  assert.deepEqual(await page.locator('#paste').evaluate(el=>({position:getComputedStyle(el).position,top:getComputedStyle(el).top,bottom:getComputedStyle(el).bottom})),{position:'absolute',top:'72px',bottom:'auto'},'Paste stays beside the lower placeholder examples');
+  assert.deepEqual(await page.locator('#paste').evaluate(el=>({position:getComputedStyle(el).position,top:getComputedStyle(el).top,bottom:getComputedStyle(el).bottom})),{position:'absolute',top:'72px',bottom:'14px'},'Paste stays beside the lower placeholder examples');
   await page.setViewportSize({width:320,height:844});
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'148px','Narrow Turkish phones keep the examples visible without the empty lower area');
   await page.setViewportSize({width:390,height:844});
