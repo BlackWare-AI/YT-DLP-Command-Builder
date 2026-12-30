@@ -89,6 +89,7 @@ window.NotesUI={attach(editor,options={}) {
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){lineStarts.push(offset);offset+=line.length+1;}
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
+    // Resolve preview items by source row once; each rendered row only visits its own entries.
     const lineIndexAtOrAfter=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<position)low=mid+1;else high=mid;}return low;};
     const linksByLine=new Map(),tagsByLine=new Map(),groupsByLine=new Map();
     const indexByLine=(map,index,item)=>{if(!map.has(index))map.set(index,[]);map.get(index).push(item);};
