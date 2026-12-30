@@ -65,7 +65,11 @@ window.NotesUI={attach(editor,options={}) {
     const value=editor.value,analysis=Builder.analyzeNotes(value);
     const links=analysis.previewLinks||[],tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
-    for(const line of sourceLines){lineStarts.push(offset);offset+=line.length+1;}
+    for(const line of sourceLines){
+      lineStarts.push(offset);
+      offset+=line.length;
+      if(offset<value.length) offset+=value.startsWith('\r\n',offset)?2:1;
+    }
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
     // Resolve preview items by source row once; each rendered row only visits its own entries.
     const lineIndexAtOrAfter=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<position)low=mid+1;else high=mid;}return low;};
