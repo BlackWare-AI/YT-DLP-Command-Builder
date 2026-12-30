@@ -449,7 +449,7 @@ async function readStoredState(page) {
     if(!dialog.open)dialog.showModal();
     editor.blur();field.classList.remove('is-editing');field.classList.add('is-preview');
     for(const count of [90,450,1200]) {
-     const value=Array.from({length:count},(_,index)=>'stories/perf_user_'+index+'/'+(100000+index)+' V').join('\\n');
+     const value=Array.from({length:count},(_,index)=>'stories/perf_user_'+index+'/'+(100000+index)+' V').join('\n');
      editor.value=value;
      const start=performance.now();notesView.refreshNow();
      samples.push({links:count,milliseconds:Number((performance.now()-start).toFixed(2)),
