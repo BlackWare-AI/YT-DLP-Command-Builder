@@ -470,9 +470,8 @@ test('username/Story ID shorthand becomes a canonical Story URL for command inpu
  assert.deepEqual(B.parseUrls(shorthand),[canonical]);
  assert.deepEqual(B.parseUrls(shorthand+' V'),[canonical]);
  assert.ok(B.build({...input(),links:shorthand}).command.includes('"'+canonical+'"'));
- // Link Notes intentionally remains explicit-route-only; the visual preview never
- // promotes an arbitrary username/number string into a Story link.
- assert.deepEqual(B.parseNoteUrls(shorthand,true),[]);
+ // The compact username/Story-ID form used by Link Notes resolves to the canonical route.
+ assert.deepEqual(B.parseNoteUrls(shorthand,true),[canonical]);
 });
 
 test('Reels always precede Stories while each link keeps its exact category tag',()=>{
@@ -506,6 +505,10 @@ test('manual Link Notes do not invent Stories paths for usernames or profile URL
  assert.deepEqual(B.parseNoteUrls(manualProfile,true),['https://www.instagram.com/manual.profile']);
  assert.deepEqual(B.parseNoteUrls('reel/Clip S',true),['https://www.instagram.com/reel/Clip']);
  assert.deepEqual(B.parseNoteUrls('stories/user/123 V',true),['https://www.instagram.com/stories/user/123']);
+ assert.equal(B.cleanManualNotes('stories/user/123 V'),'user/123 V');
+ assert.equal(B.cleanManualNotes('https://www.instagram.com/stories/user/123 V'),'user/123 V');
+ assert.equal(B.cleanNoteUrls('https://www.instagram.com/stories/user/123 V'),'stories/user/123 V');
+ assert.deepEqual(B.parseNoteUrls('user/123 V',true),['https://www.instagram.com/stories/user/123']);
  // The command-link parser and clipboard shortcut keep their established compatibility.
  assert.deepEqual(B.parseUrls('manual.profile'),['https://www.instagram.com/stories/manual.profile']);
  assert.equal(B.cleanNoteUrls('https://www.instagram.com/pasted.profile'),'stories/pasted.profile');

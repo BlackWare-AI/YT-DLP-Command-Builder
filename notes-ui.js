@@ -11,7 +11,7 @@ window.NotesUI={attach(editor,options={}) {
   preview.tabIndex=0;
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
-  const routePattern=/(?:https?:\/\/(?:www\.)?instagram\.com\/)?(stories\/([a-z0-9._]+)\/(\d+)|reel\/([a-z0-9_-]+)|(?:reels?|p|tv)\/([a-z0-9_-]+))\/?(?:[?#][^\s)]*)?/ig;
+  const routePattern=/(?:https?:\/\/(?:www\.)?instagram\.com\/)?(stories\/([a-z0-9._]+)\/(\d+)|([a-z0-9._]+)\/(\d+)|reel\/([a-z0-9_-]+)|(?:reels?|p|tv)\/([a-z0-9_-]+))\/?(?:[?#][^\s)]*)?/ig;
   let renderTimer=0;
   function routeLinks(value) {
     const result=[];let offset=0;
@@ -20,9 +20,9 @@ window.NotesUI={attach(editor,options={}) {
       while((match=routePattern.exec(line))) {
         const raw=match[0];
         if(!Builder.parseNoteUrls(raw,true).length) continue;
-        const story=!!match[2],id=story?match[3]:(match[4]||match[5]);
+        const story=!!match[2]||!!match[4],id=story?(match[2]?match[3]:match[5]):(match[6]||match[7]);
         let path;
-        if(story)path=match[2]+'/...'+id.slice(-3);
+        if(story)path=(match[2]||match[4])+'/...'+id.slice(-3);
         else {
           const source=/^https?:\/\//i.test(raw)?raw:'https://www.instagram.com/'+raw.replace(/^(?:www\.)?instagram\.com\//i,'');
           const parts=new URL(source).pathname.split('/').filter(Boolean);
@@ -93,12 +93,16 @@ window.NotesUI={attach(editor,options={}) {
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
     const separatorOffsets=new Set((analysis.separatorGroups||[]).map(group=>group.offset));
     const joinAfter=new Map();
+    let inlinePairPosition=0;
     for(let i=0;i+1<links.length;i++) {
       const current=links[i],next=links[i+1];
-      if(current.category!==next.category||separatorOffsets.has(next.start))continue;
       const between=value.slice(current.end,next.start);
-      const match=between.match(/^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i);
-      if(match)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
+      const match=current.category===next.category&&!separatorOffsets.has(next.start)
+        ?between.match(/^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i)
+        :null;
+      if(!match){inlinePairPosition=0;continue;}
+      if(inlinePairPosition%2===0)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
+      inlinePairPosition++;
     }
     const separators=new Map();
     for(const group of analysis.separatorGroups||[]) {
@@ -114,7 +118,11 @@ window.NotesUI={attach(editor,options={}) {
       for(const divider of separators.get(first)||[])addDivider(preview,divider);
       const start=lineStarts[first],end=lineStarts[last]+sourceLines[last].length;
       const row=document.createElement('div');row.className='notes-preview-line';
-      for(const groupTag of tags)if(groupTag.start>=start&&groupTag.start<end&&groupByTag.has(groupTag.start))addTag(row,groupTag,groupByTag.get(groupTag.start));
+      for(const group of groups) {
+        const firstAnchor=group.anchors[0];
+        if(firstAnchor&&firstAnchor.start>=start&&firstAnchor.start<end)
+          for(const anchor of group.anchors)addTag(row,anchor,group);
+      }
       const events=[];
       for(const link of links)if(link.start>=start&&link.end<=end)events.push({start:link.start,end:link.end,type:'link',item:link});
       for(const tag of tags)if(tag.start>=start&&tag.end<=end)events.push({start:tag.start,end:tag.end,type:'tag',item:tag});
@@ -138,7 +146,7 @@ window.NotesUI={attach(editor,options={}) {
         } else cursor=event.end;
       }
       appendText(row,value.slice(cursor,end));
-      if(!row.childNodes.length)row.appendChild(document.createTextNode('\\u00a0'));
+      if(!row.childNodes.length)row.appendChild(document.createTextNode('\u00a0'));
       preview.appendChild(row);
       line=last+1;
     }
