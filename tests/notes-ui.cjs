@@ -117,6 +117,22 @@ async function readStoredState(page) {
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
    await page.click('#notesBtn');
+   const editRenderWork=await page.evaluate(async()=>{
+    const editor=document.getElementById('notes'),original=Builder.analyzeNotes;
+    let analyses=0;
+    Builder.analyzeNotes=function(value){analyses++;return original.call(this,value);};
+    editor.focus();editor.value='stories/typing.performance/123 V';
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+    await new Promise(resolve=>setTimeout(resolve,20));
+    const whileEditing=analyses;
+    editor.blur();
+    await new Promise(resolve=>setTimeout(resolve,20));
+    Builder.analyzeNotes=original;
+    return {whileEditing,afterBlur:analyses,previewText:document.querySelector('.notes-preview-surface')?.textContent||''};
+   });
+   assert.equal(editRenderWork.whileEditing,0,'typing must not rebuild the hidden preview');
+   assert.equal(editRenderWork.afterBlur,1,'the latest editor value is analyzed once when preview mode returns');
+   assert.match(editRenderWork.previewText,/typing\.performance/);
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
    assert.deepEqual(notesTypography,{font:'15px',line:'18px'});
    const actionStyles=await page.evaluate(()=>{
