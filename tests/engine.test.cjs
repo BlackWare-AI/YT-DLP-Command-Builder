@@ -470,9 +470,8 @@ test('username/Story ID shorthand becomes a canonical Story URL for command inpu
  assert.deepEqual(B.parseUrls(shorthand),[canonical]);
  assert.deepEqual(B.parseUrls(shorthand+' V'),[canonical]);
  assert.ok(B.build({...input(),links:shorthand}).command.includes('"'+canonical+'"'));
- // Link Notes intentionally remains explicit-route-only; the visual preview never
- // promotes an arbitrary username/number string into a Story link.
- assert.deepEqual(B.parseNoteUrls(shorthand,true),[]);
+ // The compact username/Story-ID form used by Link Notes resolves to the canonical route.
+ assert.deepEqual(B.parseNoteUrls(shorthand,true),[canonical]);
 });
 
 test('Reels always precede Stories while each link keeps its exact category tag',()=>{
