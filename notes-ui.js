@@ -138,7 +138,7 @@ window.NotesUI={attach(editor,options={}) {
         } else cursor=event.end;
       }
       appendText(row,value.slice(cursor,end));
-      if(!row.childNodes.length)row.appendChild(document.createTextNode('\\u00a0'));
+      if(!row.childNodes.length)row.appendChild(document.createTextNode('\u00a0'));
       preview.appendChild(row);
       line=last+1;
     }
