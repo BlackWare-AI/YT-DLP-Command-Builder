@@ -126,9 +126,13 @@ async function readStoredState(page) {
   await page.click('#settingsBtn');
   assert.equal(await page.locator('#copyAction').inputValue(),'clipboard');
   assert.equal(await page.locator('#copyAction option').count(),2);
-  await page.click('#copyActionTrigger');
-  await page.click('#copyActionDialog [data-copy-action="chain"]');
-  await page.waitForFunction(()=>document.getElementById('copyAction').value==='chain');await page.waitForTimeout(180);assert.equal((await readStoredState(page)).settings.copyAction,'chain');
+  assert.equal(await page.locator('#copyActionTrigger').count(),0);
+  assert.equal(await page.locator('#copyActionDialog').count(),0);
+  assert.deepEqual(await page.locator('.settings-action-button').evaluateAll(nodes=>nodes.map(n=>n.innerText.trim())),['Add to Clipboard','Add to Command Chain']);
+  await page.click('#settingsAddToChain');
+  await page.waitForFunction(()=>document.getElementById('copyAction').value==='chain');
+  await page.waitForTimeout(180);
+  assert.equal((await readStoredState(page)).settings.copyAction,'chain');
   assert.equal(await page.getAttribute('#settingsBtn','aria-expanded'),'true');
   assert.equal(await page.locator('#folder').isVisible(),true);
   assert.equal(await page.evaluate(()=>document.querySelector('#settingsPanel').getBoundingClientRect().top>=document.querySelector('.app-footer-header').getBoundingClientRect().bottom),true);
