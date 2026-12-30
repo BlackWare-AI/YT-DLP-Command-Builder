@@ -36,7 +36,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         long deadline=SystemClock.uptimeMillis()+15000;
         do { if ("true".equals(js(expression))) return; SystemClock.sleep(100); }
         while (SystemClock.uptimeMillis()<deadline);
-        fail("Condition not met: "+expression+"; UI state: "+js("JSON.stringify({ready:document.readyState,count:document.getElementById('count')&&document.getElementById('count').textContent,cuts:document.querySelectorAll('#cuts .cut').length,error:document.getElementById('error')&&document.getElementById('error').textContent})"));
+        fail("Condition not met: "+expression+"; UI state: "+js("JSON.stringify({ready:document.readyState,count:document.getElementById('count')&&document.getElementById('count').textContent,cuts:document.querySelectorAll('#cuts .cut').length,error:document.getElementById('error')&&document.getElementById('error').textContent,activeNotesTab:state.activeNotesTab,notesStories:state.notesStories,notesReels:state.notesReels,notesValue:document.getElementById('notes')&&document.getElementById('notes').value,notesStatus:document.getElementById('notesStatus')&&document.getElementById('notesStatus').textContent,clipboard:Android.readClipboard()})"));
     }
     private void awaitClipboardWindowFocus() throws Exception {
         // API 35 emulator sessions can leave the display/keyguard inactive after
@@ -207,12 +207,13 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             js("document.getElementById('commandDetails').open=true;true");
             js("document.getElementById('itemOnly').value='2';document.getElementById('itemOnly').dispatchEvent(new Event('input'));true");
             await("document.getElementById('output').textContent.includes('--playlist-items \"2\"')");
-            js("document.getElementById('notesBtn').click();document.getElementById('notes').value='https://instagram.com/stories/stock.user/1 - SClip, sonra V+S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
+            js("document.getElementById('notesBtn').click();document.getElementById('notesTabStories').click();document.getElementById('notes').value='https://instagram.com/stories/stock.user/1 - SClip, sonra V+S';document.getElementById('notes').dispatchEvent(new Event('input'));document.getElementById('notesClose').click();true");
+            await("JSON.parse(Android.getState()).activeNotesTab==='stories'");
             getInstrumentation().runOnMainSync(() -> {
                 ClipboardManager cm=(ClipboardManager)activity.getSystemService(Activity.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("notes","https://www.instagram.com/hilaalats?psln=abc== V4S"));
             });
-            js("document.getElementById('notesBtn').click();document.getElementById('notes').setSelectionRange(0,0);document.getElementById('notesPaste').click();true");
+            js("document.getElementById('notesBtn').click();document.getElementById('notesTabStories').click();document.getElementById('notes').setSelectionRange(0,0);document.getElementById('notesPaste').click();true");
             await("JSON.parse(Android.getState()).notesStories.includes('hilaalats V4S') && JSON.parse(Android.getState()).notesStories.includes('stock.user') && !JSON.parse(Android.getState()).notesStories.includes('psln')");
             js("document.getElementById('notesClose').click();true");
             js("document.getElementById('copy').click();true");
