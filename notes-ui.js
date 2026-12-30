@@ -82,7 +82,8 @@ window.NotesUI={attach(editor,options={}) {
   }
   function renderNow() {
     renderTimer=0;
-    if(!editor.closest('dialog')?.open)return;
+    const activeDialog=editor.closest('dialog');
+    if(!activeDialog||!activeDialog.open)return;
     const value=editor.value,analysis=Builder.analyzeNotes(value);
     const links=routeLinks(value),tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const groupByTag=new Map();
@@ -157,16 +158,16 @@ window.NotesUI={attach(editor,options={}) {
     const index=row?rows.indexOf(row):rows.length-1;
     const starts=[];let pos=0;
     for(const line of editor.value.split(/\r?\n/)){starts.push(pos);pos+=line.length+1;}
-    const caret=starts[Math.max(0,index)]??editor.value.length;
+    const lineStart=starts[Math.max(0,index)];
+    const caret=lineStart!==undefined?lineStart:editor.value.length;
     enterEdit(caret,caret);
   });
   preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
   editor.addEventListener('focus',()=>{field.classList.remove('is-preview');field.classList.add('is-editing');});
   editor.addEventListener('blur',()=>{field.classList.remove('is-editing');field.classList.add('is-preview');renderNow();});
   editor.addEventListener('input',render);
-  if(typeof ResizeObserver==='function')new ResizeObserver(render).observe(field);
-  else window.addEventListener('resize',render,{passive:true});
-  const dialog=editor.closest('dialog');
-  if(dialog&&typeof MutationObserver==='function')new MutationObserver(()=>{if(dialog.open)renderNow();}).observe(dialog,{attributes:true,attributeFilter:['open']});
+  // Preview content is DOM flow; CSS handles wrapping on resize without rebuilding it.
+  // The dialog opener and every editor mutation already request a render.
+  // A second open-attribute observer duplicates the first analysis on Android WebView.
   return {render,refreshNow:renderNow,enterEdit};
 }};

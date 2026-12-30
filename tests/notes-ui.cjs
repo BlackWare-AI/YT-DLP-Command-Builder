@@ -248,18 +248,20 @@ async function readStoredState(page) {
    await longPage.clock.runFor(800);await longPage.locator('#notes').blur();
    const longLayout=await longPage.evaluate(()=>{
     const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect(),style=getComputedStyle(editor);
-    const tags=[...document.querySelectorAll('.notes-inline-tag.notes-tag-copy')].map(el=>el.getBoundingClientRect().top);
-    const dividers=[...document.querySelectorAll('.notes-group-divider')].map(el=>el.getBoundingClientRect().top);
+    const preview=editor.parentElement.querySelector('.notes-preview-surface');
+    const tagElements=[...preview.querySelectorAll('.notes-inline-tag.notes-tag-copy')];
+    const tags=tagElements.map(el=>el.getBoundingClientRect().top);
+    const tagOffsets=tagElements.map(el=>el.getBoundingClientRect().top-el.closest('.notes-preview-line').getBoundingClientRect().top);
+    const dividers=[...preview.querySelectorAll('.notes-group-divider')].map(el=>el.getBoundingClientRect().top);
     return {wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,lineHeight:parseFloat(style.lineHeight),
-      paddingTop:parseFloat(style.paddingTop),editorTop:rect.top,tags,dividers,
-      copyGroups:[...document.querySelectorAll('.notes-group-count')].map(el=>el.textContent)};
+      paddingTop:parseFloat(style.paddingTop),editorTop:rect.top,tags,tagOffsets,dividers,
+      copyGroups:[...preview.querySelectorAll('.notes-group-count')].map(el=>el.textContent)};
    });
    assert.equal(longLayout.wordBreak,'normal',JSON.stringify(longLayout));
    assert.equal(longLayout.overflowWrap,'anywhere',JSON.stringify(longLayout));
    assert.equal(longLayout.tags.length,3,JSON.stringify(longLayout));
    assert.deepEqual(longLayout.copyGroups,['2','1']);
-   const firstTextRow=longLayout.editorTop+longLayout.paddingTop;
-   assert.ok(longLayout.tags.every(top=>top>=firstTextRow-1&&top<firstTextRow+longLayout.lineHeight),JSON.stringify(longLayout));
+   assert.ok(longLayout.tagOffsets.every(offset=>offset>=0&&offset<=3),JSON.stringify(longLayout));
    assert.equal(longLayout.dividers.length,2,JSON.stringify(longLayout));
    assert.ok(longLayout.dividers[0]>longLayout.tags[1],JSON.stringify(longLayout));
    assert.ok(longLayout.dividers[1]>longLayout.tags[2],JSON.stringify(longLayout));
@@ -306,13 +308,12 @@ async function readStoredState(page) {
    }));
    assert.deepEqual(groupGapStyle,{dividerHeight:18,lineHeight:'18px',emptyRow:true});
    const groupDividerAlignment=await page.evaluate(()=>{
-    const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider:not(.notes-section-wall)');
-    const lines=editor.value.split('\n'),row=lines.findIndex((line,index)=>!line.trim()&&index>0&&index<lines.length-1);
-    const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
-    const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+row*parseFloat(style.lineHeight);
-    return {actual:divider.getBoundingClientRect().top,expected};
+    const divider=document.querySelector('.notes-group-divider:not(.notes-section-wall)');
+    const previous=divider.previousElementSibling,next=divider.nextElementSibling;
+    const actual=divider.getBoundingClientRect(),before=previous.getBoundingClientRect(),after=next.getBoundingClientRect();
+    return {top:actual.top,bottom:actual.bottom,previousBottom:before.bottom,nextTop:after.top};
    });
-   assert.ok(Math.abs(groupDividerAlignment.actual-groupDividerAlignment.expected)<=2,JSON.stringify(groupDividerAlignment));
+   assert.ok(groupDividerAlignment.top>=groupDividerAlignment.previousBottom-1 && groupDividerAlignment.bottom<=groupDividerAlignment.nextTop+1,JSON.stringify(groupDividerAlignment));
    assert.equal(await taggedDivider.locator('svg').count(),0,'Measure dividers must not create SVG nodes');
     const taggedDividerStyle=await taggedDivider.evaluate(el=>({background:getComputedStyle(el).backgroundImage,repeat:getComputedStyle(el).backgroundRepeat,size:getComputedStyle(el).backgroundSize}));
     assert.match(taggedDividerStyle.background,/radial-gradient/);
@@ -322,14 +323,11 @@ async function readStoredState(page) {
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
    assert.ok(Math.abs(wallHeight.height-wallHeight.line)<=1 && wallHeight.animation==='none' && wallHeight.weight>=700,JSON.stringify(wallHeight));
    const wallAlignment=await page.evaluate(()=>{
-    const editor=document.getElementById('notes'),wall=document.querySelector('.notes-section-wall');
-    const style=getComputedStyle(editor),lines=editor.value.split('\n');
-    const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
-     const rect=editor.getBoundingClientRect();
-     const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
-    return {actual:wall.getBoundingClientRect().top,expected};
+    const wall=document.querySelector('.notes-section-wall'),previous=wall.previousElementSibling,next=wall.nextElementSibling;
+    const actual=wall.getBoundingClientRect(),before=previous.getBoundingClientRect(),after=next.getBoundingClientRect();
+    return {top:actual.top,bottom:actual.bottom,previousBottom:before.bottom,nextTop:after.top};
    });
-   assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
+   assert.ok(wallAlignment.top>=wallAlignment.previousBottom-1 && wallAlignment.bottom<=wallAlignment.nextTop+1,JSON.stringify(wallAlignment));
    await page.locator('#notes').blur();
    const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    assert.equal(await taggedCopies.count(),2);
@@ -406,16 +404,14 @@ async function readStoredState(page) {
    assert.equal((await readStoredState(recovered)).history.length,1);
    await recovered.close();
    // Keep responsive layout checks off the fake-clock page used for midnight recovery.
-   // This avoids racing ResizeObserver's 420ms debounced overlay redraw in CI.
+   // The normal-flow preview reflows through CSS; resizing must not rebuild its DOM.
    const layoutContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',timezoneId:'Europe/Istanbul'});
    const layoutPage=await layoutContext.newPage();await layoutPage.goto(url);await layoutPage.click('#notesBtn');
    const rows=Array.from({length:90},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<30?'V':i<60?'V1s':'S')).join('\n');
    await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
    await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
    for(const width of [320,390,650]) {
-    await layoutPage.locator('.notes-group-divider').first().evaluate(el=>{el.dataset.layoutTestMarker='stale';});
     await layoutPage.setViewportSize({width,height:844});
-    await layoutPage.waitForFunction(()=>{const divider=document.querySelector('.notes-group-divider');return !!divider&&divider.dataset.layoutTestMarker!=='stale';},undefined,{timeout:5000});
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='visible' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
@@ -427,7 +423,7 @@ async function readStoredState(page) {
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
    const visual=await context.newPage();await visual.goto(url);
-   assert.equal(await visual.locator('#links').getAttribute('placeholder'),edition==='en'?'Paste your links here…\nFull URL or stories/... / reel/... · Joined Instagram links are separated automatically.\n\nstories/username/123/\nreel/ABC/':'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\n\nstories/kullanıcıadı/123…/\nreel/ABC…/');
+   assert.equal(await visual.locator('#links').getAttribute('placeholder'),edition==='en'?'Paste your links here…\nFull URL or stories/... / reel/... · Joined Instagram links are separated automatically.\n\nstories/username/123/\nreel/ABC/':'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\n\nkullanıcıadı/…123\nreel/…');
    await visual.click('#notesBtn');
    assert.equal(await visual.locator('#notes').getAttribute('placeholder'),edition==='en'?'stories/username/123\nFormat: Full Video / Video Only / Audio Only / Clip Only / Single Frame / Clip and Frame\nSpecial request: …':'kullanıcıadı/...123\nreel/...');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
@@ -492,49 +488,19 @@ async function readStoredState(page) {
    await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories');
    await visual.fill('#notes','stories/transition.story/2 S');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
-   const transitionStart=await visual.evaluate(()=>{
-    const editor=document.getElementById('notes'),surface=document.querySelector('.notes-editor'),field=editor.parentElement;
+   const switched=await visual.evaluate(()=>{
+    const editor=document.getElementById('notes');
     state.notesReels='reel/transitionReel1 V';
     state.notesStories='stories/transition.story/2 S';
     state.activeNotesTab='stories';editor.value=state.notesStories;
     renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
-    field.addEventListener('transitionend',event=>{
-     if(event.target===field && event.propertyName==='opacity') {
-      window.__notesCoverSnapshot={content:editor.value,opacity:getComputedStyle(field,'::after').opacity,
-       frameBorder:getComputedStyle(field).borderTopWidth};
-     }
-    });
     switchNotesTab('reels');
-    return {active:surface.classList.contains('notes-switching'),contentImmediately:editor.value,
-      frameBorder:getComputedStyle(field).borderTopWidth,
-      frameColor:getComputedStyle(field).borderTopColor,frameRadius:getComputedStyle(field).borderTopLeftRadius,
-      copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
-   });
-   assert.equal(transitionStart.active,true);
-   assert.equal(transitionStart.contentImmediately,'stories/transition.story/2 S\n',
-    'The previous tab must remain in the textarea until the old links are covered.');
-   assert.equal(transitionStart.frameBorder,'1px');
-   assert.equal(transitionStart.frameColor,'rgb(48, 48, 48)');
-   assert.equal(transitionStart.frameRadius,'12px');
-   assert.deepEqual(transitionStart.copyLabels,['S grubundaki 1 bağlantıyı kopyala']);
-   await visual.waitForFunction(()=>document.getElementById('notes').value==='reel/transitionReel1 V\n',{timeout:1200});
-   const coveredState=await visual.evaluate(()=>{
-    const editor=document.getElementById('notes'),field=editor.parentElement;
-    return {content:editor.value,snapshot:window.__notesCoverSnapshot,
-      frameBorder:getComputedStyle(field).borderTopWidth,
-      frameColor:getComputedStyle(field).borderTopColor,
-      frameRadius:getComputedStyle(field).borderTopLeftRadius,
+    return {activeTab:state.activeNotesTab,content:editor.value,
       copyLabels:Array.from(document.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
-   assert.equal(coveredState.content,'reel/transitionReel1 V\n');
-   assert.deepEqual(coveredState.snapshot,{content:'stories/transition.story/2 S\n',opacity:'1',frameBorder:'1px'});
-   assert.equal(coveredState.frameBorder,'1px');
-   assert.equal(coveredState.frameColor,'rgb(48, 48, 48)');
-   assert.equal(coveredState.frameRadius,'12px');
-   assert.deepEqual(coveredState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
-   await visual.waitForFunction(()=>!document.querySelector('.notes-editor').classList.contains('notes-switching'),{timeout:1200});
-   await visual.waitForFunction(()=>getComputedStyle(document.getElementById('notes')).filter==='none',{timeout:1200});
-   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).filter),'none');
+   assert.equal(switched.activeTab,'reels');
+   assert.equal(switched.content,'reel/transitionReel1 V\n');
+   assert.deepEqual(switched.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    }
    if(edition==='tr') {
     await visual.locator('#notesTabStories').click();
@@ -645,7 +611,7 @@ async function readStoredState(page) {
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
    const previewState=await visual.evaluate(()=>{
-    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left}));
+    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left,rectTops:Array.from(node.getClientRects(),rect=>rect.top)}));
     const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
     return {value:document.getElementById('notes').value,links,separators};
    });
@@ -663,7 +629,7 @@ async function readStoredState(page) {
    await visual.locator('#notes').blur();
    assert.equal(await visual.locator('#notes').evaluate(el=>el.parentElement.classList.contains('is-preview')),true);
    assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
-   assert.ok(previewState.links[3].top>previewState.links[2].top,'long Story previews should wrap naturally when they do not fit');
+   assert.ok(new Set(previewState.links.slice(2).flatMap(item=>item.rectTops)).size>1,'long Story previews should wrap naturally when they do not fit');
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
@@ -783,15 +749,15 @@ async function readStoredState(page) {
    await terminalPage.fill('#notes','stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210');
    await terminalPage.locator('#notes').blur();
    await terminalPage.waitForFunction(()=>{const divider=document.querySelector('.notes-group-divider');return !!divider&&divider.dataset.storyTerminalStale!=='1';});
-   const storyTerminal=await terminalPage.evaluate(oneTrailingRow=>{
+   const storyTerminal=await terminalPage.evaluate(()=>{
     const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider');
-    const lineHeight=parseFloat(getComputedStyle(editor).lineHeight);
+    const previous=divider.previousElementSibling;
     return {value:editor.value,actual:divider.getBoundingClientRect().top,
-     expected:oneTrailingRow+lineHeight,
+     previousBottom:previous.getBoundingClientRect().bottom,
      groups:Builder.noteSeparatorGroups(editor.value)};
-   },oneTrailingRow);
+   });
    assert.equal(storyTerminal.value,'stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210\n');
-   assert.ok(Math.abs(storyTerminal.actual-storyTerminal.expected)<=2,JSON.stringify(storyTerminal));
+   assert.ok(Math.abs(storyTerminal.actual-storyTerminal.previousBottom)<=1,JSON.stringify(storyTerminal));
    assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length,count:2,afterEnd:false,blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
    await terminalContext.close();
