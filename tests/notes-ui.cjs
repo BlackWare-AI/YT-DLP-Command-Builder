@@ -445,14 +445,15 @@ async function readStoredState(page) {
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
    const previewBenchmark=await layoutPage.evaluate(()=>{
-    const editor=document.getElementById('notes'),field=editor.closest('.notes-field'),samples=[];
+    const editor=document.getElementById('notes'),field=editor.closest('.notes-field'),dialog=editor.closest('dialog'),samples=[];
+    if(!dialog.open)dialog.showModal();
     editor.blur();field.classList.remove('is-editing');field.classList.add('is-preview');
     for(const count of [90,450,1200]) {
      const value=Array.from({length:count},(_,index)=>'stories/perf_user_'+index+'/'+(100000+index)+' V').join('\\n');
      editor.value=value;
      const start=performance.now();notesView.refreshNow();
      samples.push({links:count,milliseconds:Number((performance.now()-start).toFixed(2)),
-      rendered:document.querySelectorAll('.notes-inline-link').length});
+      rendered:document.querySelectorAll('.notes-inline-link').length,dialogOpen:dialog.open,fieldClass:field.className});
     }
     return samples;
    });
