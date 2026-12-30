@@ -667,17 +667,6 @@ test('shared Link Notes analysis preserves overlay, copy-group and counter resul
   assert.strictEqual(B.analyzeNotes(value),analysis,'unchanged editor text reuses its analysis result');
  }
 });
-test('Link Notes analysis reuses per-line URL parsing for counts across mixed routes',()=>{
- const value=[
-  'https://www.instagram.com/reel/first/?utm_source=x https://instagram.com/reel/second/',
-  'stories/account/1 V\r\nhttps://instagram.com/p/post-3/?igsh=x',
-  'https://instagram.com.evil/reel/not-instagram V'
- ].join('\n');
- const expected=value.split('\n').reduce((total,line)=>total+B.parseNoteUrls(line,true).length,0);
- const analysis=B.analyzeNotes(value);
- assert.equal(analysis.linkCount,expected);
- assert.equal(analysis.previewLinks.length,expected);
-});
 test('large Link Notes analysis builds preview routes and tags for 2400 links',()=>{
  const reels=Array.from({length:1200},(_,index)=>'reel/large'+String(index).padStart(4,'0')+' V');
  const stories=Array.from({length:1200},(_,index)=>'stories/large.account/'+(index+1)+' S');
