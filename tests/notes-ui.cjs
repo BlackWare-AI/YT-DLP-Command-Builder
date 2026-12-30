@@ -599,7 +599,9 @@ async function readStoredState(page) {
      }));
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
      assert.equal(geometry.tags.length,count,kind+' '+count+' tags');
-     assert.equal(geometry.separators.length,Math.max(0,count-1),kind+' '+count+' separators');
+     assert.equal(geometry.separators.length,Math.floor(count/2),kind+' '+count+' separators');
+     for(let index=0;index+1<count;index+=2)assert.equal(geometry.links[index].top,geometry.links[index+1].top,kind+' '+count+' pair '+index+' must share a row');
+     for(let index=2;index<count;index+=2)assert.ok(geometry.links[index].top>geometry.links[index-1].top,kind+' '+count+' link '+index+' must start a new row');
      assert.ok(geometry.tags.every(tag=>Math.abs(tag.top-geometry.links[0].top)<=2 && tag.right<=geometry.surface.right+1),
        kind+' tags must float at the first group row without leaving the preview: '+JSON.stringify(geometry));
      assert.ok(geometry.separators.every(item=>item.width>0 && item.left>=geometry.surface.left && item.right<=geometry.surface.right+1),
