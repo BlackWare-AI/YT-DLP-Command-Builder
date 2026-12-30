@@ -308,13 +308,12 @@ async function readStoredState(page) {
    }));
    assert.deepEqual(groupGapStyle,{dividerHeight:18,lineHeight:'18px',emptyRow:true});
    const groupDividerAlignment=await page.evaluate(()=>{
-    const editor=document.getElementById('notes'),divider=document.querySelector('.notes-group-divider:not(.notes-section-wall)');
-    const lines=editor.value.split('\n'),row=lines.findIndex((line,index)=>!line.trim()&&index>0&&index<lines.length-1);
-    const style=getComputedStyle(editor),rect=editor.getBoundingClientRect();
-    const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+row*parseFloat(style.lineHeight);
-    return {actual:divider.getBoundingClientRect().top,expected};
+    const divider=document.querySelector('.notes-group-divider:not(.notes-section-wall)');
+    const previous=divider.previousElementSibling,next=divider.nextElementSibling;
+    const actual=divider.getBoundingClientRect(),before=previous.getBoundingClientRect(),after=next.getBoundingClientRect();
+    return {top:actual.top,bottom:actual.bottom,previousBottom:before.bottom,nextTop:after.top};
    });
-   assert.ok(Math.abs(groupDividerAlignment.actual-groupDividerAlignment.expected)<=2,JSON.stringify(groupDividerAlignment));
+   assert.ok(groupDividerAlignment.top>=groupDividerAlignment.previousBottom-1 && groupDividerAlignment.bottom<=groupDividerAlignment.nextTop+1,JSON.stringify(groupDividerAlignment));
    assert.equal(await taggedDivider.locator('svg').count(),0,'Measure dividers must not create SVG nodes');
     const taggedDividerStyle=await taggedDivider.evaluate(el=>({background:getComputedStyle(el).backgroundImage,repeat:getComputedStyle(el).backgroundRepeat,size:getComputedStyle(el).backgroundSize}));
     assert.match(taggedDividerStyle.background,/radial-gradient/);
@@ -324,14 +323,13 @@ async function readStoredState(page) {
    const wallHeight=await page.locator('.notes-section-wall').evaluate(el=>({height:el.clientHeight,line:parseFloat(getComputedStyle(document.getElementById('notes')).lineHeight),animation:getComputedStyle(el).animationName,weight:parseInt(getComputedStyle(el).fontWeight,10)}));
    assert.ok(Math.abs(wallHeight.height-wallHeight.line)<=1 && wallHeight.animation==='none' && wallHeight.weight>=700,JSON.stringify(wallHeight));
    const wallAlignment=await page.evaluate(()=>{
-    const editor=document.getElementById('notes'),wall=document.querySelector('.notes-section-wall');
-    const style=getComputedStyle(editor),lines=editor.value.split('\n');
-    const firstStory=lines.findIndex(line=>line.startsWith('stories/'));
-     const rect=editor.getBoundingClientRect();
-     const expected=rect.top+(parseFloat(style.borderTopWidth)||0)+parseFloat(style.paddingTop)+(firstStory-1)*parseFloat(style.lineHeight);
-    return {actual:wall.getBoundingClientRect().top,expected};
+    const wall=document.querySelector('.notes-section-wall'),previous=wall.previousElementSibling,next=wall.nextElementSibling;
+    const actual=wall.getBoundingClientRect(),before=previous.getBoundingClientRect(),after=next.getBoundingClientRect();
+    return {top:actual.top,bottom:actual.bottom,previousBottom:before.bottom,nextTop:after.top,
+      previousText:previous.textContent,nextText:next.textContent};
    });
-   assert.ok(Math.abs(wallAlignment.actual-wallAlignment.expected)<=4,JSON.stringify(wallAlignment));
+   assert.ok(wallAlignment.top>=wallAlignment.previousBottom-1 && wallAlignment.bottom<=wallAlignment.nextTop+1 &&
+     /reel\//i.test(wallAlignment.previousText) && /stories\//i.test(wallAlignment.nextText),JSON.stringify(wallAlignment));
    await page.locator('#notes').blur();
    const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    assert.equal(await taggedCopies.count(),2);
