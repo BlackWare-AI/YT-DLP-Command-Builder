@@ -55,8 +55,6 @@ window.NotesUI={attach(editor,options={}) {
     line.appendChild(wrap);
   }
   function render() {
-    // The textarea is authoritative while editing; defer preview work until blur.
-    if(field.classList.contains('is-editing'))return;
     if(renderTimer)clearTimeout(renderTimer);
     renderTimer=setTimeout(renderNow,0);
   }
@@ -70,6 +68,9 @@ window.NotesUI={attach(editor,options={}) {
     // Keep the existing DOM when its source is unchanged; CSS handles viewport reflow.
     if(value===renderedValue&&preview.childNodes.length)return;
     const analysis=Builder.analyzeNotes(value);
+    // Keep the shared analysis/cache and counter debounce, but defer hidden DOM work
+    // until the textarea blurs and the visual preview becomes active again.
+    if(field.classList.contains('is-editing'))return;
     const links=analysis.previewLinks||[],tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){
