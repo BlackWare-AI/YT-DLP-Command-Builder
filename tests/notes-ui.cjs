@@ -812,7 +812,7 @@ async function readStoredState(page) {
   assert.equal(await manualPage.evaluate(()=>Builder.countNoteLinks(document.getElementById('notes').value)),0);
   await manualPage.locator('#notes').evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
   await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.aftertext'));
-  assert.equal(await manualPage.inputValue('#notes'),'manual.profile V\nstories/pasted.aftertext');
+  assert.equal(await manualPage.inputValue('#notes'),'manual.profile V\npasted.aftertext');
   await manualPage.fill('#notes','https://www.instagram.com/manual.profile');
   await manualPage.locator('#notes').blur();
   assert.equal(await manualPage.inputValue('#notes'),'instagram.com/manual.profile');
