@@ -524,7 +524,7 @@ test('Link Notes remove blank rows between same-category links',()=>{
   'https://www.instagram.com/reel/first','https://www.instagram.com/reel/second'
  ]);
  const stories=B.spaceNoteGroups('stories/first/1 S\n\nstories/second/2 S');
- assert.equal(stories,'stories/first/1 S\nsecond/2 S\n');
+ assert.equal(stories,'stories/first/1 S\nstories/second/2 S\n');
 });
 test('note link counter counts note entries and ignores non-Instagram text',()=>{
  assert.equal(B.countNoteLinks('hilaalats V4S\nhttps://instagram.com/reel/abc?utm_source=x V\nhttps://instagram.com/reel/abc V'),2);
