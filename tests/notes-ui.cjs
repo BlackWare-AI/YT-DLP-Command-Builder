@@ -561,7 +561,7 @@ async function readStoredState(page) {
    assert.equal(await visual.inputValue('#notes'),normalizedTagged);
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
-   const badgeMetrics=await visual.locator('.notes-inline-tag').first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
+   const badgeMetrics=await visual.locator('.notes-inline-tag:visible').first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
    assert.deepEqual(badgeMetrics,{width:18,height:18,fontSize:'15px'});
    // Grouped tags move to the visual end of their group while their source remains editable.
     const movedTagFixture='reel/firstTag V\nreel/secondTag V';
