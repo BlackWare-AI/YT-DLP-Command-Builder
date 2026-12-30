@@ -197,6 +197,8 @@ const root=path.resolve(__dirname,'..');
   await page.waitForFunction(()=>window.readPersistedState().commandChain?.length===3);
   const savedCommands=await page.evaluate(()=>window.readPersistedState().commandChain.map(x=>x.command));
   assert.equal(savedCommands[1],savedCommands[2]);
+  const savedLinkCounts=await page.evaluate(()=>window.readPersistedState().commandChain.map(x=>x.linkCount));
+  assert.deepEqual(savedLinkCounts,[1,3,3]);
   await page.locator('#chainBtn').click();
   await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
   assert.equal(await page.locator('.chain-record').count(),3);
