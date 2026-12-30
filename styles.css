@@ -545,3 +545,6 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
   font-size:15px;
   line-height:18px;
 }
+
+/* The Story/post order inputs should not show the browser's white focus outline. */
+#itemSection .item-inputs input:focus-visible{outline:0;outline-offset:0}
