@@ -639,7 +639,7 @@ async function readStoredState(page) {
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
-   await visual.waitForFunction(()=>document.querySelector('#notesCount').textContent==='4 link');
+   await visual.waitForFunction(expected=>document.querySelector('#notesCount').textContent===expected,edition==='en'?'4 links':'4 link');
    const notesTextColors=await visual.evaluate(()=>({
     heading:getComputedStyle(document.querySelector('#notesTitle')).color,
     editor:getComputedStyle(document.querySelector('#notes')).color,
