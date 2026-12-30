@@ -116,9 +116,10 @@ async function readStoredState(page) {
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
-   await page.click('#notesBtn');
-   const editRenderWork=await page.evaluate(async()=>{
-    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface'),beforeValue=editor.value,beforeSelection=[editor.selectionStart,editor.selectionEnd];
+   const renderContext=await browser.newContext({viewport:{width:390,height:844}});
+   const renderPage=await renderContext.newPage();await renderPage.goto(url);await renderPage.click('#notesBtn');
+   const editRenderWork=await renderPage.evaluate(async()=>{
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     let mutations=0;
     const observer=new MutationObserver(records=>mutations+=records.length);
     observer.observe(preview,{childList:true,subtree:true,characterData:true});
@@ -130,14 +131,14 @@ async function readStoredState(page) {
     editor.blur();
     await new Promise(resolve=>setTimeout(resolve,20));
     observer.disconnect();
-    const previewText=preview.textContent||'';
-    editor.value=beforeValue;editor.setSelectionRange(...beforeSelection);notesEditorSnapshot=beforeValue;notesView.refreshNow();
-    return {whileEditing,afterBlur:mutations,beforePreview,previewWhileEditing,previewText};
+    return {whileEditing,afterBlur:mutations,beforePreview,previewWhileEditing,previewText:preview.textContent||''};
    });
    assert.equal(editRenderWork.whileEditing,0,'typing must not mutate the hidden preview DOM');
    assert.ok(editRenderWork.afterBlur>0,'the latest editor value must render when preview mode returns');
    assert.equal(editRenderWork.previewWhileEditing,editRenderWork.beforePreview,'hidden preview content remains untouched while typing');
-   assert.match(editRenderWork.previewText,/typing\.performance/);
+   assert.match(editRenderWork.previewText,/typing\\.performance/);
+   await renderContext.close();
+   await page.click('#notesBtn');
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
    assert.deepEqual(notesTypography,{font:'15px',line:'18px'});
    const actionStyles=await page.evaluate(()=>{
