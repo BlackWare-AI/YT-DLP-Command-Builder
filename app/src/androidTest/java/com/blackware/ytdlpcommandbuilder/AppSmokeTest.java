@@ -38,26 +38,54 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         while (SystemClock.uptimeMillis()<deadline);
         fail("Condition not met: "+expression+"; UI state: "+js("JSON.stringify({ready:document.readyState,count:document.getElementById('count')&&document.getElementById('count').textContent,cuts:document.querySelectorAll('#cuts .cut').length,error:document.getElementById('error')&&document.getElementById('error').textContent,activeNotesTab:state.activeNotesTab,notesStories:state.notesStories,notesReels:state.notesReels,notesValue:document.getElementById('notes')&&document.getElementById('notes').value,notesStatus:document.getElementById('notesStatus')&&document.getElementById('notesStatus').textContent,clipboard:Android.readClipboard()})"));
     }
+    private void runShellCommand(String command) throws Exception {
+        android.os.ParcelFileDescriptor descriptor=getInstrumentation().getUiAutomation().executeShellCommand(command);
+        if(descriptor==null) return;
+        try (InputStream output=new android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
+            byte[] buffer=new byte[1024];
+            while(output.read(buffer)!=-1) { /* Drain output and wait for command completion. */ }
+        }
+    }
     private void awaitClipboardWindowFocus() throws Exception {
         // API 35 emulator sessions can leave the display/keyguard inactive after
-        // finishing and relaunching the test activity. Wake and dismiss it before
-        // checking foreground focus; clipboard reads are restricted without focus.
-        android.os.ParcelFileDescriptor wake=getInstrumentation().getUiAutomation().executeShellCommand("input keyevent KEYCODE_WAKEUP");
-        if(wake!=null) wake.close();
-        android.os.ParcelFileDescriptor unlock=getInstrumentation().getUiAutomation().executeShellCommand("wm dismiss-keyguard");
-        if(unlock!=null) unlock.close();
+        // finishing and relaunching the test activity. Wake, unlock, and explicitly
+        // bring the app back to the foreground before checking clipboard eligibility.
+        getInstrumentation().runOnMainSync(() -> {
+            if(activity!=null) {
+                activity.setShowWhenLocked(true);
+                activity.setTurnScreenOn(true);
+                if(activity.getWindow()!=null) {
+                    activity.getWindow().addFlags(
+                        android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
+                        android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+                        android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+                    activity.getWindow().getDecorView().setFocusableInTouchMode(true);
+                    activity.getWindow().getDecorView().requestFocus();
+                }
+            }
+        });
+        runShellCommand("input keyevent KEYCODE_WAKEUP");
+        runShellCommand("wm dismiss-keyguard");
+        runShellCommand("am start -W -n com.blackware.ytdlpcommandbuilder/.MainActivity");
         getInstrumentation().waitForIdleSync();
         long deadline=SystemClock.uptimeMillis()+20000;
-        AtomicReference<Boolean> focused=new AtomicReference<>(false);
+        AtomicReference<String> windowState=new AtomicReference<>("");
         do {
+            AtomicReference<Boolean> focused=new AtomicReference<>(false);
             getInstrumentation().runOnMainSync(() -> {
-                if(activity!=null && activity.getWindow()!=null) activity.getWindow().getDecorView().requestFocus();
+                if(activity!=null && activity.getWindow()!=null) {
+                    android.view.View decor=activity.getWindow().getDecorView();
+                    decor.setFocusableInTouchMode(true);
+                    decor.requestFocus();
+                    windowState.set("shown="+decor.isShown()+",windowVisibility="+decor.getWindowVisibility()+
+                        ",decorFocus="+decor.hasWindowFocus()+",activityFocus="+activity.hasWindowFocus());
+                }
                 focused.set(activity!=null && activity.hasWindowFocus());
             });
             if(focused.get()) return;
             SystemClock.sleep(100);
         } while(SystemClock.uptimeMillis()<deadline);
-        fail("Clipboard test requires the relaunched activity to own window focus after waking the emulator");
+        fail("Clipboard test requires the relaunched activity to own window focus after wake/unlock/foreground; "+windowState.get());
     }
     private void finishAndWaitForDestroy() throws Exception {
         Activity previous=activity;

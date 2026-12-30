@@ -116,6 +116,59 @@ async function readStoredState(page) {
    const zoomPolicy=await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]')?.content||'',root:getComputedStyle(document.documentElement).touchAction,body:getComputedStyle(document.body).touchAction}));
    assert.match(zoomPolicy.viewport,/maximum-scale=1/);assert.match(zoomPolicy.viewport,/user-scalable=no/);
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
+   const renderContext=await browser.newContext({viewport:{width:390,height:844}});
+   const renderPage=await renderContext.newPage();await renderPage.goto(url);await renderPage.click('#notesBtn');
+   const previewRenderWork=await renderPage.evaluate(async()=>{
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+    let mutations=0;
+    const observer=new MutationObserver(records=>mutations+=records.length);
+    observer.observe(preview,{childList:true,subtree:true,characterData:true});
+    notesView.enterEdit(0,0);editor.value='stories/typing.performance/123 V';
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+    await new Promise(resolve=>setTimeout(resolve,20));
+    const whileEditing=mutations,previewText=preview.textContent||'',beforeRepeat=mutations;
+    notesView.refreshNow();
+    await new Promise(resolve=>setTimeout(resolve,20));
+    observer.disconnect();
+    return {whileEditing,afterRepeat:mutations-beforeRepeat,previewText};
+   });
+   assert.ok(previewRenderWork.whileEditing>0,'the visual preview stays synchronized while editing');
+   assert.equal(previewRenderWork.afterRepeat,0,'repeated renders of unchanged text must not rebuild the preview DOM');
+   assert.match(previewRenderWork.previewText,/typing[.]performance/);
+   const targetedPreviewPatch=await renderPage.evaluate(async()=>{
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+    notesView.enterEdit(0,0);
+    editor.value='reel/targetone111\nstories/keeptwo/222\nreel/keepthree333';
+    notesView.refreshNow();
+    const before=Array.from(preview.querySelectorAll('.notes-preview-line'));
+    let changedNodes=0;
+    const observer=new MutationObserver(records=>{
+     changedNodes+=records.reduce((total,record)=>total+record.addedNodes.length+record.removedNodes.length,0);
+    });
+    observer.observe(preview,{childList:true});
+    // A one-character edit in the first row shifts every later source offset,
+    // but the later preview rows should keep their DOM identity.
+    editor.value='reel/targetone1110\nstories/keeptwo/222\nreel/keepthree333';
+    notesView.refreshNow();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    observer.disconnect();
+    const after=Array.from(preview.querySelectorAll('.notes-preview-line'));
+    const secondLink=after[1].querySelector('.notes-inline-link');
+    secondLink.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    return {
+     changedRowReplaced:after[0]!==before[0],
+     unchangedRowsPreserved:after.length===before.length&&after[1]===before[1]&&after[2]===before[2],
+     changedNodes,
+     selectedText:editor.value.slice(editor.selectionStart,editor.selectionEnd),
+     rowCount:after.length
+    };
+   });
+   assert.equal(targetedPreviewPatch.rowCount,3,JSON.stringify(targetedPreviewPatch));
+   assert.equal(targetedPreviewPatch.changedRowReplaced,true,'editing one source row must patch that preview row');
+   assert.equal(targetedPreviewPatch.unchangedRowsPreserved,true,'unmodified rows must retain their DOM identity when earlier source offsets shift');
+   assert.equal(targetedPreviewPatch.changedNodes,2,'a single-row edit must replace only the changed preview node');
+   assert.equal(targetedPreviewPatch.selectedText,'stories/keeptwo/222','reused rows must refresh link source offsets after an earlier row grows');
+   await renderContext.close();
    await page.click('#notesBtn');
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
    assert.deepEqual(notesTypography,{font:'15px',line:'18px'});
@@ -412,15 +465,126 @@ async function readStoredState(page) {
    const rows=Array.from({length:90},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<30?'V':i<60?'V1s':'S')).join('\n');
    await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
    await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
+   const preservedScroll=await layoutPage.evaluate(async()=>{
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+    preview.scrollTop=160;
+    const before=preview.scrollTop;
+    notesView.enterEdit(0,0);
+    editor.value+='\nstories/scroll.restore/999999999 V';
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+    await new Promise(resolve=>setTimeout(resolve,20));
+    editor.blur();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {before,after:preview.scrollTop};
+   });
+   assert.deepEqual(preservedScroll,{before:160,after:160},'editing and re-rendering Link Notes must retain the preview scroll position');
+   const editorScrollSync=await layoutPage.evaluate(async()=>{
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+    notesView.enterEdit(0,0);
+    editor.scrollTop=220;
+    editor.dispatchEvent(new Event('scroll'));
+    editor.blur();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {editor:220,preview:preview.scrollTop};
+   });
+   assert.deepEqual(editorScrollSync,{editor:220,preview:220},'textarea scrolling must carry through when returning to the visual preview');
+   await layoutPage.evaluate(()=>{
+    const preview=document.querySelector('.notes-preview-surface');
+    window.__notesResizeMutations=0;
+    window.__notesResizeObserver=new MutationObserver(records=>window.__notesResizeMutations+=records.length);
+    window.__notesResizeObserver.observe(preview,{childList:true,subtree:true,characterData:true,attributes:true});
+    window.__notesResizeRows=Array.from(preview.querySelectorAll('.notes-preview-line'));
+   });
    for(const width of [320,390,650]) {
     await layoutPage.setViewportSize({width,height:844});
     assert.equal(await layoutPage.locator('.notes-group-divider').count(),3);
     const dimensions=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-group-divider'),node=>({height:node.clientHeight,line:parseFloat(getComputedStyle(node).lineHeight),overflow:getComputedStyle(node).overflow,select:getComputedStyle(node).userSelect})));
     assert.ok(dimensions.every(r=>Math.abs(r.height-r.line)<=1 && r.overflow==='visible' && r.select==='none'),JSON.stringify({edition,width,dimensions}));
+    const responsiveRows=await layoutPage.evaluate(()=>Array.from(document.querySelectorAll('.notes-preview-line'),row=>row.querySelectorAll('.notes-inline-link').length));
+    assert.ok(responsiveRows.every(count=>count<=2),'at most two links per preview row at '+width+'px: '+JSON.stringify(responsiveRows));
     const previewScroll=await layoutPage.locator('.notes-preview-surface').evaluate(surface=>{surface.scrollTop=160;return {scrollTop:surface.scrollTop,overflow:getComputedStyle(surface).overflowY};});
     assert.equal(previewScroll.scrollTop,160,JSON.stringify(previewScroll));
     assert.equal(previewScroll.overflow,'auto',JSON.stringify(previewScroll));
+    const scrollbars=await layoutPage.evaluate(()=>{
+     const preview=document.querySelector('.notes-preview-surface'),editor=document.getElementById('notes');
+     return [preview,editor].map(element=>({
+      standard:getComputedStyle(element).scrollbarWidth,
+      webkitDisplay:getComputedStyle(element,'::-webkit-scrollbar').display,
+      webkitWidth:getComputedStyle(element,'::-webkit-scrollbar').width
+     }));
+    });
+    assert.deepEqual(scrollbars,[
+     {standard:'thin',webkitDisplay:'block',webkitWidth:'6px'},
+     {standard:'thin',webkitDisplay:'block',webkitWidth:'6px'}
+    ],'Link Notes preview and editor scrollbars must override the app-wide hidden-scrollbar rule');
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await layoutPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   }
+   const resizeDomState=await layoutPage.evaluate(()=>{
+    window.__notesResizeObserver.disconnect();
+    const current=Array.from(document.querySelectorAll('.notes-preview-line'));
+    return {mutations:window.__notesResizeMutations,
+      sameRows:current.length===window.__notesResizeRows.length&&current.every((row,index)=>row===window.__notesResizeRows[index])};
+   });
+   assert.deepEqual(resizeDomState,{mutations:0,sameRows:true},'responsive resizing must reflow through CSS without rebuilding preview DOM');
+   const previewBenchmark=await layoutPage.evaluate(()=>{
+    const editor=document.getElementById('notes'),field=editor.closest('.notes-field'),dialog=editor.closest('dialog'),samples=[];
+    if(!dialog.open)dialog.showModal();
+    editor.blur();field.classList.remove('is-preview');field.classList.add('is-editing');
+    for(const count of [90,450,1200]) {
+     const timings=[];let rendered=0;
+     for(let attempt=0;attempt<4;attempt++) {
+      const value=Array.from({length:count},(_,index)=>'stories/perf_user_'+index+'_run'+attempt+'/'+(100000+index)+' V').join('\n');
+      editor.value=value;
+      const start=performance.now();notesView.refreshNow();
+      const elapsed=Number((performance.now()-start).toFixed(2));
+      rendered=document.querySelectorAll('.notes-inline-link').length;
+      if(attempt>0)timings.push(elapsed);
+     }
+     const sorted=timings.slice().sort((a,b)=>a-b);
+     samples.push({links:count,milliseconds:sorted[1],samples:timings,rendered,dialogOpen:dialog.open,fieldClass:field.className});
+    }
+    return samples;
+   });
+   assert.ok(previewBenchmark.every(sample=>sample.rendered===sample.links),JSON.stringify(previewBenchmark));
+   console.log('Link Notes edit-mode preview benchmark '+edition+': '+previewBenchmark.map(sample=>sample.links+' links='+sample.milliseconds+'ms [ '+sample.samples.join('/')+' ]').join(', '));
+   if(edition==='tr') {
+    const baselineRenderer=fs.readFileSync(path.join(root,'tests/fixtures/notes-ui-full-rebuild-baseline.js'),'utf8');
+    const referencePage=await layoutContext.newPage();
+    await referencePage.route('**/notes-ui.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:baselineRenderer}));
+    await referencePage.goto(url);await referencePage.click('#notesBtn');
+    const benchmarkSingleRowEdit=page=>page.evaluate(()=>{
+     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+     const field=editor.closest('.notes-field'),dialog=editor.closest('dialog'),lines=[];
+     if(!dialog.open)dialog.showModal();
+     editor.blur();field.classList.remove('is-preview');field.classList.add('is-editing');
+     for(let index=0;index<1200;index++)
+      lines.push(index%2===0?'reel/reelbench'+index+'123456':'stories/storybench'+index+'/123456');
+     editor.value=lines.join('\n');notesView.refreshNow();
+     const samples=[],preserved=[];
+     for(let attempt=0;attempt<4;attempt++) {
+      const suffix=attempt%2===0?'123457':'123456';
+      lines[600]='reel/reelbench600'+suffix;
+      editor.value=lines.join('\n');
+      const before=Array.from(preview.querySelectorAll('.notes-preview-line'));
+      const start=performance.now();notesView.refreshNow();
+      const elapsed=Number((performance.now()-start).toFixed(2));
+      const after=Array.from(preview.querySelectorAll('.notes-preview-line'));
+      const retained=before.reduce((count,node,index)=>count+(node===after[index]?1:0),0);
+      if(attempt>0){samples.push(elapsed);preserved.push(retained);}
+     }
+     const sorted=samples.slice().sort((a,b)=>a-b);
+     return {links:preview.querySelectorAll('.notes-inline-link').length,rows:preview.querySelectorAll('.notes-preview-line').length,
+      median:sorted[1],samples,preservedRows:preserved};
+    });
+    const incremental=await benchmarkSingleRowEdit(layoutPage);
+    const fullRebuild=await benchmarkSingleRowEdit(referencePage);
+    assert.equal(incremental.links,1200,JSON.stringify(incremental));
+    assert.equal(incremental.rows,1200,JSON.stringify(incremental));
+    assert.deepEqual(incremental.preservedRows,[1199,1199,1199],JSON.stringify(incremental));
+    assert.deepEqual(fullRebuild.preservedRows,[0,0,0],JSON.stringify(fullRebuild));
+    console.log('Link Notes single-row edit comparison (1200 rows, median of 3 after warm-up): incremental '+incremental.median+'ms ['+incremental.samples.join('/')+'] with '+incremental.preservedRows[0]+' rows retained; full rebuild '+fullRebuild.median+'ms ['+fullRebuild.samples.join('/')+'] with 0 rows retained.');
+    await referencePage.close();
    }
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
@@ -634,6 +798,15 @@ async function readStoredState(page) {
     return wall&&next?{gap:next.getBoundingClientRect().top-wall.getBoundingClientRect().bottom}:null;
    });
    assert.ok(wallSpacing&&Math.abs(wallSpacing.gap)<=1,JSON.stringify(wallSpacing));
+   const wallRowClick=await visual.evaluate(()=>{
+    const editor=document.getElementById('notes'),value=editor.value;
+    const target=Array.from(document.querySelectorAll('.notes-preview-line')).at(-1);
+    target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    return {selectionStart:editor.selectionStart,expected:value.lastIndexOf('after/123')};
+   });
+   assert.equal(wallRowClick.selectionStart,wallRowClick.expected,
+    'clicking a preview row after a hidden divider must use its exact source offset');
+   await visual.locator('#notes').blur();
    // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';

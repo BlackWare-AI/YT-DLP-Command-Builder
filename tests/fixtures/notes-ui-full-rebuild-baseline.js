@@ -1,0 +1,215 @@
+// Frozen full-rebuild renderer from 5dc04b6; benchmark reference only.
+'use strict';
+const INLINE_PAIR_SEPARATOR = /^[ \t]*(?:(?:[ASV](?:X[0-9]?|[0-9]{0,2})|SClip|V\+S|VS2s)[ \t]*)?\r?\n[ \t]*$/i;
+// Link Notes uses a normal-flow preview and the native textarea as the sole editor.
+window.NotesUI={attach(editor,options={}) {
+  const onCopy=options.onCopy,isEnglish=document.documentElement.lang==='en';
+  const field=editor.closest('.notes-field');
+  const preview=document.createElement('div');
+  preview.className='notes-preview-surface';
+  preview.setAttribute('role','textbox');
+  preview.setAttribute('aria-label',isEnglish?'Link Notes preview':'Link Notları önizlemesi');
+  preview.setAttribute('aria-multiline','true');
+  preview.tabIndex=0;
+  field.insertBefore(preview,editor);
+  field.classList.add('is-preview');
+  let renderTimer=0,renderedValue=null;
+  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0;
+  function clear(node){while(node.firstChild)node.removeChild(node.firstChild);}
+  function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
+  function copyGroup(group,tag) {
+    const copied=group.urls.map(value=>{
+      try {
+        const url=new URL(value),parts=url.pathname.split('/').filter(Boolean);
+        if(parts[0]==='stories'&&parts.length>=3)return parts[1]+'/'+parts[2];
+        if(parts[0]==='reel'&&parts[1])return 'reel/'+parts[1];
+        return value;
+      } catch(e){return value;}
+    }).join('\n');
+    if(onCopy)Promise.resolve(onCopy(copied,tag,group.urls.length)).catch(()=>{});
+    else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(copied).catch(()=>{});
+  }
+  function enterEdit(start,end) {
+    rememberedPreviewScrollTop=preview.scrollTop;
+    rememberedPreviewScrollLeft=preview.scrollLeft;
+    field.classList.remove('is-preview');field.classList.add('is-editing');
+    editor.focus({preventScroll:true});
+    const a=Math.max(0,Math.min(Number.isInteger(start)?start:editor.value.length,editor.value.length));
+    const b=Math.max(a,Math.min(Number.isInteger(end)?end:a,editor.value.length));
+    editor.setSelectionRange(a,b);
+  }
+  function addTag(line,tag,group) {
+    const wrap=document.createElement('span');wrap.className='notes-tag-control';
+    const chip=document.createElement('button');
+    chip.type='button';chip.className='notes-inline-tag'+(group?' notes-tag-copy':'');
+    chip.textContent=tag.text;
+    if(group) {
+      const label=isEnglish?'Copy '+tag.text+' group ('+group.urls.length+' links)':tag.text+' grubundaki '+group.urls.length+' bağlantıyı kopyala';
+      chip.setAttribute('aria-label',label);chip.title=label;
+      chip.addEventListener('pointerdown',event=>event.preventDefault());
+      chip.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();copyGroup(group,tag.text);});
+      const caret=document.createElement('span');caret.className='notes-inline-tag-caret-hit';
+      caret.setAttribute('aria-label',isEnglish?'Edit '+tag.text+' tag':tag.text+' etiketini düzenle');
+      caret.title=isEnglish?'Edit tag':'Etiketi düzenle';
+      caret.addEventListener('pointerdown',event=>{event.preventDefault();event.stopPropagation();enterEdit(tag.end,tag.end);});
+      wrap.append(chip,caret);
+    } else {
+      chip.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();enterEdit(tag.start,tag.end);});
+      wrap.appendChild(chip);
+    }
+    line.appendChild(wrap);
+  }
+  function render() {
+    if(renderTimer)clearTimeout(renderTimer);
+    renderTimer=setTimeout(renderNow,0);
+  }
+  function renderNow() {
+    renderTimer=0;
+    const activeDialog=editor.closest('dialog');
+    if(!activeDialog||!activeDialog.open)return;
+    const value=editor.value;
+    const preserveScrollTop=rememberedPreviewScrollTop;
+    const preserveScrollLeft=rememberedPreviewScrollLeft;
+    // Multiple callers may request the same preview during one save/cleanup cycle.
+    // Keep the existing DOM when its source is unchanged; CSS handles viewport reflow.
+    if(value===renderedValue&&preview.childNodes.length)return;
+    const analysis=Builder.analyzeNotes(value);
+    const links=analysis.previewLinks||[],tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
+    const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
+    for(const line of sourceLines){
+      lineStarts.push(offset);
+      offset+=line.length;
+      if(offset<value.length) offset+=value.startsWith('\r\n',offset)?2:1;
+    }
+    const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
+    // Resolve preview items by source row once; each rendered row only visits its own entries.
+    const lineIndexAtOrAfter=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<position)low=mid+1;else high=mid;}return low;};
+    const linksByLine=new Map(),tagsByLine=new Map(),groupsByLine=new Map();
+    const indexByLine=(map,index,item)=>{if(!map.has(index))map.set(index,[]);map.get(index).push(item);};
+    for(const link of links)indexByLine(linksByLine,lineIndexFor(link.start),link);
+    for(const tag of tags)indexByLine(tagsByLine,lineIndexFor(tag.start),tag);
+    for(const group of groups)if(group.anchors.length)indexByLine(groupsByLine,lineIndexFor(group.anchors[0].start),group);
+    const separatorOffsets=new Set((analysis.separatorGroups||[]).map(group=>group.offset));
+    const joinAfter=new Map();
+    let inlinePairPosition=0;
+    for(let i=0;i+1<links.length;i++) {
+      const current=links[i],next=links[i+1];
+      const canPair=current.category===next.category &&
+        !separatorOffsets.has(next.start) &&
+        INLINE_PAIR_SEPARATOR.test(value.slice(current.end,next.start));
+      if(!canPair){inlinePairPosition=0;continue;}
+      if(inlinePairPosition%2===0)joinAfter.set(lineIndexFor(current.start),{start:current.end,end:next.start});
+      inlinePairPosition++;
+    }
+    const separators=new Map();
+    for(const group of analysis.separatorGroups||[]) {
+      const key=lineIndexAtOrAfter(group.offset);
+      if(!separators.has(key))separators.set(key,[]);
+      separators.get(key).push(group);
+    }
+    clear(preview);
+    let line=0;
+    while(line<sourceLines.length) {
+      const first=line;let last=line;
+      while(joinAfter.has(last)&&last+1<sourceLines.length)last++;
+      const rowDividers=separators.get(first)||[];
+      for(const divider of rowDividers)addDivider(preview,divider);
+      // A divider already occupies its reserved blank row. Rendering that
+      // empty source line as well doubled the gap after format/section walls.
+      if(!sourceLines[first].trim() && rowDividers.some(divider=>divider.blankRow)) {
+        line=last+1;
+        continue;
+      }
+      const start=lineStarts[first],end=lineStarts[last]+sourceLines[last].length;
+      const row=document.createElement('div');row.className='notes-preview-line';row.dataset.sourceStart=String(start);
+      for(let sourceLine=first;sourceLine<=last;sourceLine++) {
+        for(const group of groupsByLine.get(sourceLine)||[]) {
+          const representative=group.anchors[group.anchors.length-1];
+          if(representative)addTag(row,representative,group);
+        }
+      }
+      const events=[];
+      for(let sourceLine=first;sourceLine<=last;sourceLine++) {
+        for(const link of linksByLine.get(sourceLine)||[])
+          if(link.start>=start&&link.end<=end)events.push({start:link.start,end:link.end,type:'link',item:link});
+        for(const tag of tagsByLine.get(sourceLine)||[])
+          if(tag.start>=start&&tag.end<=end)events.push({start:tag.start,end:tag.end,type:'tag',item:tag});
+      }
+      for(let current=first;current<last;current++) {
+        const join=joinAfter.get(current);
+        if(join)events.push({start:join.start,end:join.end,type:'separator'});
+      }
+      const rank={link:0,separator:1,tag:2};events.sort((x,y)=>x.start-y.start||rank[x.type]-rank[y.type]);
+      let cursor=start;
+      for(const event of events) {
+        if(event.start<cursor)continue;
+        appendText(row,value.slice(cursor,event.start));
+        if(event.type==='link') {
+          const anchor=document.createElement('span');anchor.className='notes-inline-link';
+          anchor.textContent=event.item.text;anchor.tabIndex=0;anchor.setAttribute('role','link');
+          anchor.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();enterEdit(event.item.start,event.item.end);});
+          anchor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enterEdit(event.item.start,event.item.end);}});
+          row.appendChild(anchor);cursor=event.end;
+        } else if(event.type==='separator') {
+          const dot=document.createElement('span');dot.className='notes-inline-separator';dot.textContent=' · ';row.appendChild(dot);cursor=event.end;
+        } else cursor=event.end;
+      }
+      appendText(row,value.slice(cursor,end));
+      if(!row.childNodes.length)row.appendChild(document.createTextNode('\u00a0'));
+      preview.appendChild(row);
+      line=last+1;
+    }
+    for(const divider of separators.get(sourceLines.length)||[])addDivider(preview,divider);
+    renderedValue=value;
+    if(field.classList.contains('is-preview')) {
+      preview.scrollTop=preserveScrollTop;
+      preview.scrollLeft=preserveScrollLeft;
+      // Keep the requested offsets without synchronously reading layout-dependent scroll values.
+      rememberedPreviewScrollTop=preserveScrollTop;
+      rememberedPreviewScrollLeft=preserveScrollLeft;
+    }
+  }
+  function addDivider(parent,item) {
+    const divider=document.createElement('div');
+    divider.className='notes-group-divider'+(item.wall?' notes-section-wall':'')+(item.gap?' notes-tag-group-gap':'');
+    divider.setAttribute('aria-hidden','true');
+    if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.appendChild(count);}
+    parent.appendChild(divider);
+  }
+  preview.addEventListener('scroll',()=>{
+    if(field.classList.contains('is-editing'))return;
+    rememberedPreviewScrollTop=preview.scrollTop;
+    rememberedPreviewScrollLeft=preview.scrollLeft;
+  },{passive:true});
+  preview.addEventListener('click',event=>{
+    if(event.target.closest('.notes-inline-tag,.notes-inline-tag-caret-hit,.notes-inline-link'))return;
+    const row=event.target.closest('.notes-preview-line')||Array.from(preview.querySelectorAll('.notes-preview-line')).at(-1);
+    const caret=row?Number(row.dataset.sourceStart):editor.value.length;
+    const sourceOffset=Number.isFinite(caret)?caret:editor.value.length;
+    enterEdit(sourceOffset,sourceOffset);
+  });
+  preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
+  editor.addEventListener('scroll',()=>{
+    if(!field.classList.contains('is-editing'))return;
+    rememberedPreviewScrollTop=editor.scrollTop;
+    rememberedPreviewScrollLeft=editor.scrollLeft;
+  },{passive:true});
+  editor.addEventListener('focus',()=>{
+    if(field.classList.contains('is-preview')) {
+      rememberedPreviewScrollTop=preview.scrollTop;
+      rememberedPreviewScrollLeft=preview.scrollLeft;
+    }
+    field.classList.remove('is-preview');field.classList.add('is-editing');
+  });
+  editor.addEventListener('blur',()=>{
+    field.classList.remove('is-editing');field.classList.add('is-preview');
+    preview.scrollTop=rememberedPreviewScrollTop;
+    preview.scrollLeft=rememberedPreviewScrollLeft;
+    renderNow();
+  });
+  editor.addEventListener('input',render);
+  // Preview content is DOM flow; CSS handles wrapping on resize without rebuilding it.
+  // The dialog opener and every editor mutation already request a render.
+  // A second open-attribute observer duplicates the first analysis on Android WebView.
+  return {render,refreshNow:renderNow,enterEdit};
+}};

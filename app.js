@@ -906,13 +906,15 @@ function saveNotes() {
 function cleanNoteUrls() {
   const editor=$('notes'), raw=editor.value, cleaned=Builder.spaceNoteGroups(Builder.cleanManualNotes(raw));
   if(raw===cleaned) {notesEditorSnapshot=raw;notesView.render();return false;}
+  const cleanedCandidates=cleaned.split(/\r?\n/).map(candidate=>({candidate,urls:Builder.parseNoteUrls(candidate,true)}));
   const mapPosition=position=>{
     const lineStart=Math.max(raw.lastIndexOf('\n',position-1),raw.lastIndexOf('\r',position-1))+1;
     const lineEndRaw=raw.indexOf('\n',position),lineEnd=lineEndRaw<0?raw.length:lineEndRaw;
     const line=raw.slice(lineStart,lineEnd),urls=Builder.parseNoteUrls(line,true);
     let offset=0;
-    for(const candidate of cleaned.split(/\r?\n/)) {
-      if((urls.length===1 && Builder.parseNoteUrls(candidate,true).includes(urls[0])) ||
+    for(const entry of cleanedCandidates) {
+      const candidate=entry.candidate;
+      if((urls.length===1 && entry.urls.includes(urls[0])) ||
           (!urls.length && line.trim() && candidate===line))
         return offset+Math.min(position-lineStart,candidate.length);
       offset+=candidate.length+1;
