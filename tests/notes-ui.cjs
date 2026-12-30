@@ -814,10 +814,10 @@ async function readStoredState(page) {
   await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.aftertext'));
   assert.equal(await manualPage.inputValue('#notes'),'manual.profile V\npasted.aftertext');
   // Pasting a tagged profile before existing content must not concatenate its tag with the next link.
-  await manualPage.fill('#notes','existing.user/1 SClip');
+  await manualPage.fill('#notes','stock.user/1 - SClip, sonra V+S');
   await manualPage.locator('#notes').evaluate(el=>el.setSelectionRange(0,0));
-  await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.before V4S'));
-  assert.equal(await manualPage.inputValue('#notes'),'pasted.before V4S\nexisting.user/1 SClip\n');
+  await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/hilaalats?psln=abc== V4S'));
+  assert.equal(await manualPage.inputValue('#notes'),'hilaalats V4S\nstock.user/1 - SClip, sonra V+S');
   await manualPage.fill('#notes','https://www.instagram.com/manual.profile');
   await manualPage.locator('#notes').blur();
   assert.equal(await manualPage.inputValue('#notes'),'instagram.com/manual.profile');
