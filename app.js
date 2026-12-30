@@ -752,17 +752,12 @@ $('newLink').oninput=()=>{state.newLink=$('newLink').value;scheduleSave();};
 $('newLink').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('addLink').click();}};
 for(const [key,id] of [['only','itemOnly'],['after','itemAfter'],['before','itemBefore']]) $(id).oninput=()=>{state.selection[key]=$(id).value;scheduleSave();schedulePreview();};
 $('fullVideo').onclick=()=>{state.cuts=[];renderCuts();save();preview();};
-$('links').oninput=e=>{
-  let value=$('links').value;
-  if(e.inputType==='insertFromPaste') {
-    const normalized=Builder.normalizeBareUsernames(value);
-    if(normalized!==value) {$('links').value=normalized;value=normalized;}
-  }
-  state.links=value; scheduleSave(); schedulePreview();
+$('links').oninput=()=>{
+  // Keep compact Story shortcuts exactly as entered in the editable field.
+  // Builder.parseUrls expands them only when preparing the command.
+  state.links=$('links').value;scheduleSave();schedulePreview();
 };
 $('links').addEventListener('blur',()=>{
-  const normalized=Builder.normalizeBareUsernames($('links').value);
-  if(normalized!==$('links').value) {$('links').value=normalized;state.links=normalized;scheduleSave();schedulePreview();}
   flushScheduledSave();flushPreview();
 });
 document.addEventListener('focusout',e=>{
