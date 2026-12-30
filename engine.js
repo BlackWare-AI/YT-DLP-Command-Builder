@@ -341,7 +341,7 @@
     const source=String(text);
     if(source===notesAnalysisSource && notesAnalysisResult) return notesAnalysisResult;
     const lines=source.split('\n'),separatorGroups=[],visualTags=[],taggedLinkGroups=[];
-    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
+    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
     const visualPattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
     let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
     let active=null,copyCategory=null;
