@@ -118,25 +118,23 @@ async function readStoredState(page) {
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
    const renderContext=await browser.newContext({viewport:{width:390,height:844}});
    const renderPage=await renderContext.newPage();await renderPage.goto(url);await renderPage.click('#notesBtn');
-   const editRenderWork=await renderPage.evaluate(async()=>{
+   const previewRenderWork=await renderPage.evaluate(async()=>{
     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     let mutations=0;
     const observer=new MutationObserver(records=>mutations+=records.length);
     observer.observe(preview,{childList:true,subtree:true,characterData:true});
-    const beforePreview=preview.innerHTML;
     editor.focus();editor.value='stories/typing.performance/123 V';
     editor.dispatchEvent(new Event('input',{bubbles:true}));
     await new Promise(resolve=>setTimeout(resolve,20));
-    const whileEditing=mutations,previewWhileEditing=preview.innerHTML;
-    editor.blur();
+    const whileEditing=mutations,previewText=preview.textContent||'',beforeRepeat=mutations;
+    notesView.refreshNow();
     await new Promise(resolve=>setTimeout(resolve,20));
     observer.disconnect();
-    return {whileEditing,afterBlur:mutations,beforePreview,previewWhileEditing,previewText:preview.textContent||''};
+    return {whileEditing,afterRepeat:mutations-beforeRepeat,previewText};
    });
-   assert.equal(editRenderWork.whileEditing,0,'typing must not mutate the hidden preview DOM');
-   assert.ok(editRenderWork.afterBlur>0,'the latest editor value must render when preview mode returns');
-   assert.equal(editRenderWork.previewWhileEditing,editRenderWork.beforePreview,'hidden preview content remains untouched while typing');
-   assert.match(editRenderWork.previewText,/typing[.]performance/);
+   assert.ok(previewRenderWork.whileEditing>0,'the visual preview stays synchronized while editing');
+   assert.equal(previewRenderWork.afterRepeat,0,'repeated renders of unchanged text must not rebuild the preview DOM');
+   assert.match(previewRenderWork.previewText,/typing[.]performance/);
    await renderContext.close();
    await page.click('#notesBtn');
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
