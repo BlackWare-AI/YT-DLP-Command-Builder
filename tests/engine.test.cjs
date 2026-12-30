@@ -666,6 +666,24 @@ test('shared Link Notes analysis preserves overlay, copy-group and counter resul
   assert.strictEqual(B.analyzeNotes(value),analysis,'unchanged editor text reuses its analysis result');
  }
 });
+test('large Link Notes analysis builds preview routes and tags for 2400 links',()=>{
+ const reels=Array.from({length:1200},(_,index)=>'reel/large'+String(index).padStart(4,'0')+' V');
+ const stories=Array.from({length:1200},(_,index)=>'stories/large.account/'+(index+1)+' S');
+ const value=reels.concat(stories).join('\n');
+ const started=process.hrtime.bigint();
+ const analysis=B.analyzeNotes(value);
+ const elapsedMs=Number(process.hrtime.bigint()-started)/1e6;
+ assert.equal(analysis.previewLinks.length,2400);
+ assert.equal(analysis.visualTags.length,2400);
+ assert.equal(analysis.linkCount,2400);
+ assert.deepEqual(analysis.taggedLinkGroups.map(group=>group.anchors.length),[1200,1200]);
+ assert.deepEqual(analysis.taggedLinkGroups.map(group=>group.urls.length),[1200,1200]);
+ for(let index=0;index<analysis.previewLinks.length;index+=113) {
+  const link=analysis.previewLinks[index];
+  assert.equal(value.slice(link.start,link.end),link.raw,'large preview source offsets remain exact');
+ }
+ assert.ok(elapsedMs>=0,'analysis duration should be measurable');
+});
 test('shared Link Notes analysis exposes validated preview routes without a second parsing pass',()=>{
  const value=[
   'stories/alice/123 V',
