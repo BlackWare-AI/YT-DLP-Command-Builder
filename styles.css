@@ -541,3 +541,6 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 
 /* Keep the four-line link placeholder fully visible on narrow phones. */
 @media(max-width:380px){.links-input textarea{min-height:184px}}
+
+/* The placeholder-specific rule must override the generic textarea sizing. */
+@media(max-width:380px){#links:placeholder-shown{min-height:184px}}
