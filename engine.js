@@ -144,9 +144,8 @@
     return lines.join('\n');
   }
   function cleanNoteText(text, profileAsStory) {
-    const normalized=sortNoteCategories(groupTaggedNotes(separateNoteLinks(
+    return sortNoteCategories(groupTaggedNotes(separateNoteLinks(
       compactInstagramUrls(expandInstagramUrls(text),profileAsStory))));
-    return normalized.replace(/(^|[\s(])stories\/([a-z0-9._]+)\/(\d+)(?=$|[\s),;.!?])/gi,'$1$2/$3');
   }
   // Pasted profile URLs keep the established Story-account shortcut.
   function cleanNoteUrls(text) { return cleanNoteText(text,true); }
@@ -154,7 +153,9 @@
   // Legacy cleaner keeps the explicit bare-username Story-account shortcut.
   function cleanNotes(text) { return cleanNoteUrls(normalizeBareUsernames(text)); }
   // The live Link Notes editor uses this variant so manual text is never promoted to a Story URL.
-  function cleanManualNotes(text) { return cleanNoteText(text,false); }
+  function cleanManualNotes(text) {
+    return cleanNoteText(text,false).replace(/(^|[\s(])stories\/([a-z0-9._]+)\/(\d+)(?=$|[\s),;.!?])/gi,'$1$2/$3');
+  }
   // These helpers never read command history: a daily archive contains only notes.
   function noteLink(line) {
     const urls=parseNoteUrls(line,true);
@@ -166,7 +167,7 @@
   function dailyNoteRows(text) {
     const rows=[];
     const tag=/^(?:v\+\s*s|v\d+(?:s|sec)?|sclip|vs[a-z0-9]{0,3}|[vs][a-z0-9]{0,3})(?=$|[\s(:])/i;
-    for(const line of cleanManualNotes(text || '').split(/\r?\n/)) {
+    for(const line of cleanNoteText(text || '',false).split(/\r?\n/)) {
       const value=line.trim();
       const route=value.match(/^\(?((?:stories\/[a-z0-9._]+(?:\/\d+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+))\/?\)?(?=$|[\s,;])/i);
       if(route && noteLink(route[1])) {
