@@ -367,7 +367,7 @@
     const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
     const visualPattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
     const previewRoutePattern=/(?:https?:\/\/(?:www\.)?instagram\.com\/)?(stories\/([a-z0-9._]+)\/(\d+)|([a-z0-9._]+)\/(\d+)|reel\/([a-z0-9_-]+)|(?:reels?|p|tv)\/([a-z0-9_-]+))\/?(?:[?#][^\s)]*)?/ig;
-    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
+    let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null,linkCount=0;
     let active=null,copyCategory=null;
     const flush=()=>{
       if(active && active.urls.length && active.anchors.length)
