@@ -534,6 +534,6 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 /* v1.7.0: preserve visible, usable Link Notes scrolling and keyboard focus. */
 .notes-inline-link:focus-visible{outline:1px solid #777;outline-offset:2px;border-radius:2px}
 .notes-preview-surface,.notes-field textarea{scrollbar-width:thin;scrollbar-color:#555 #000}
-.notes-preview-surface::-webkit-scrollbar,.notes-field textarea::-webkit-scrollbar{width:6px}
+.notes-preview-surface::-webkit-scrollbar,.notes-field textarea::-webkit-scrollbar{display:block;width:6px}
 .notes-preview-surface::-webkit-scrollbar-track,.notes-field textarea::-webkit-scrollbar-track{background:#000}
 .notes-preview-surface::-webkit-scrollbar-thumb,.notes-field textarea::-webkit-scrollbar-thumb{background:#444;border-radius:6px}

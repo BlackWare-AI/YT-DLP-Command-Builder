@@ -462,6 +462,18 @@ async function readStoredState(page) {
     const previewScroll=await layoutPage.locator('.notes-preview-surface').evaluate(surface=>{surface.scrollTop=160;return {scrollTop:surface.scrollTop,overflow:getComputedStyle(surface).overflowY};});
     assert.equal(previewScroll.scrollTop,160,JSON.stringify(previewScroll));
     assert.equal(previewScroll.overflow,'auto',JSON.stringify(previewScroll));
+    const scrollbars=await layoutPage.evaluate(()=>{
+     const preview=document.querySelector('.notes-preview-surface'),editor=document.getElementById('notes');
+     return [preview,editor].map(element=>({
+      standard:getComputedStyle(element).scrollbarWidth,
+      webkitDisplay:getComputedStyle(element,'::-webkit-scrollbar').display,
+      webkitWidth:getComputedStyle(element,'::-webkit-scrollbar').width
+     }));
+    });
+    assert.deepEqual(scrollbars,[
+     {standard:'thin',webkitDisplay:'block',webkitWidth:'6px'},
+     {standard:'thin',webkitDisplay:'block',webkitWidth:'6px'}
+    ],'Link Notes preview and editor scrollbars must override the app-wide hidden-scrollbar rule');
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await layoutPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    }
