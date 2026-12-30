@@ -127,8 +127,12 @@ window.NotesUI={attach(editor,options={}) {
       const row=document.createElement('div');row.className='notes-preview-line';
       for(const group of groups) {
         const firstAnchor=group.anchors[0];
-        if(firstAnchor&&firstAnchor.start>=start&&firstAnchor.start<end)
-          for(const anchor of group.anchors)addTag(row,anchor,group);
+        if(firstAnchor&&firstAnchor.start>=start&&firstAnchor.start<end) {
+          // One visible chip represents the complete same-format group.
+          // Keep its source range at the group's final tag for in-place editing.
+          const representative=group.anchors[group.anchors.length-1];
+          if(representative)addTag(row,representative,group);
+        }
       }
       const events=[];
       for(const link of links)if(link.start>=start&&link.end<=end)events.push({start:link.start,end:link.end,type:'link',item:link});
