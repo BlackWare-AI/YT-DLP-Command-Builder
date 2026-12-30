@@ -74,7 +74,8 @@
   function expandInstagramUrls(text) {
     return String(text)
       .replace(/(^|[\s(])((?:www\.)?instagram\.com\/)/gi, '$1https://$2')
-      .replace(/(^|[\s(])((?:stories\/[\w.]+(?:\/\d+)?|(?:reel|p|tv)\/[\w-]+)\/?)(?=$|[\s),;.!?])/gi, '$1https://www.instagram.com/$2');
+      .replace(/(^|[\s(])((?:stories\/[\w.]+(?:\/\d+)?|(?:reel|p|tv)\/[\w-]+)\/?)(?=$|[\s),;.!?])/gi, '$1https://www.instagram.com/$2')
+      .replace(/(^|[\s(])([a-z0-9._]+\/\d+)(?=$|[\s),;.!?])/gi, '$1https://www.instagram.com/stories/$2');
   }
   function compactInstagramUrls(text, profileAsStory=true) {
     return String(text).replace(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"'])+/gi, (token,offset,source) => {
@@ -83,14 +84,15 @@
       let path=clean.replace(/^https?:\/\/(?:www\.)?instagram\.com\/?/i, '').replace(/^\/+/, '');
       // Pasted profile URLs keep the Story-account shortcut. Manual Link Notes
       // preserve the explicit profile path instead of inventing a Stories route.
-      if (path && !/^(?:stories|reel|p|tv)\//i.test(path))
+      if(/^stories\/[a-z0-9._]+\/\d+$/i.test(path)) path=path.replace(/^stories\//i,'');
+      else if (path && !/^(?:stories|reel|p|tv)\//i.test(path))
         path=profileAsStory ? 'stories/'+path : 'instagram.com/'+path;
       return path+(/^https?:\/\//i.test(source.slice(offset+token.length))?'\n':'');
     });
   }
 
   function separateNoteLinks(text) {
-    const route=/(^|[\s(])((?:stories\/[a-z0-9._]+(?:\/\d+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?)/gi;
+    const route=/(^|[\s(])((?:stories\/[a-z0-9._]+(?:\/\d+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?)/gi;
     return String(text).replace(route,(match,space,link,offset,whole)=>{
       const lineStart=Math.max(whole.lastIndexOf('\n',offset-1),whole.lastIndexOf('\r',offset-1))+1;
       if(offset===0 || !whole.slice(lineStart,offset).trim()) return space+link;
@@ -101,7 +103,7 @@
   function noteFormatTag(line) {
     // Known download-format annotations remain group boundaries. Only compact
     // A/S/V labels are rendered as visual copy pills by noteVisualTags().
-    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+(v\+\s*s|sclip|vs2s|vxx|v[0-9]{1,2}s|[ASV](?:x[0-9]?|r|[0-9]{1,2}s?)?)(?=$|\s|[(:])/i);
+    const match=String(line).match(/^\s*(?:https?:\/\/(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\s+(v\+\s*s|sclip|vs2s|vxx|v[0-9]{1,2}s|[ASV](?:x[0-9]?|r|[0-9]{1,2}s?)?)(?=$|\s|[(:])/i);
     return match ? match[1].toLowerCase().replace(/\s+/g,'') : null;
   }
 
@@ -142,8 +144,9 @@
     return lines.join('\n');
   }
   function cleanNoteText(text, profileAsStory) {
-    return sortNoteCategories(groupTaggedNotes(separateNoteLinks(
+    const normalized=sortNoteCategories(groupTaggedNotes(separateNoteLinks(
       compactInstagramUrls(expandInstagramUrls(text),profileAsStory))));
+    return normalized.replace(/(^|[\s(])stories\/([a-z0-9._]+)\/(\d+)(?=$|[\s),;.!?])/gi,'$1$2/$3');
   }
   // Pasted profile URLs keep the established Story-account shortcut.
   function cleanNoteUrls(text) { return cleanNoteText(text,true); }
@@ -165,7 +168,7 @@
     const tag=/^(?:v\+\s*s|v\d+(?:s|sec)?|sclip|vs[a-z0-9]{0,3}|[vs][a-z0-9]{0,3})(?=$|[\s(:])/i;
     for(const line of cleanManualNotes(text || '').split(/\r?\n/)) {
       const value=line.trim();
-      const route=value.match(/^\(?((?:stories\/[a-z0-9._]+(?:\/\d+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+))\/?\)?(?=$|[\s,;])/i);
+      const route=value.match(/^\(?((?:stories\/[a-z0-9._]+(?:\/\d+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+))\/?\)?(?=$|[\s,;])/i);
       if(route && noteLink(route[1])) {
         const annotation=value.slice(route[0].length).trim().match(tag);
         rows.push(route[1]+(annotation ? ' '+annotation[0].replace(/\s+/g,'') : ''));
@@ -274,7 +277,7 @@
   // immediately following a valid Instagram content URL on the same line.
   function noteVisualTags(text) {
     const ranges=[];
-    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
+    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
     const pattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
     const routeValidityCache=new Map();
     let offset=0;
