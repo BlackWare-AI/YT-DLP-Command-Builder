@@ -175,6 +175,7 @@ window.NotesUI={attach(editor,options={}) {
     parent.appendChild(divider);
   }
   preview.addEventListener('scroll',()=>{
+    if(field.classList.contains('is-editing'))return;
     rememberedPreviewScrollTop=preview.scrollTop;
     rememberedPreviewScrollLeft=preview.scrollLeft;
   },{passive:true});
