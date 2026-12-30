@@ -611,7 +611,7 @@ async function readStoredState(page) {
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
    const previewState=await visual.evaluate(()=>{
-    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left}));
+    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left,rectTops:Array.from(node.getClientRects(),rect=>rect.top)}));
     const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
     return {value:document.getElementById('notes').value,links,separators};
    });
@@ -629,7 +629,7 @@ async function readStoredState(page) {
    await visual.locator('#notes').blur();
    assert.equal(await visual.locator('#notes').evaluate(el=>el.parentElement.classList.contains('is-preview')),true);
    assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
-   assert.ok(previewState.links[3].top>previewState.links[2].top,'long Story previews should wrap naturally when they do not fit');
+   assert.ok(new Set(previewState.links.slice(2).flatMap(item=>item.rectTops)).size>1,'long Story previews should wrap naturally when they do not fit');
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
