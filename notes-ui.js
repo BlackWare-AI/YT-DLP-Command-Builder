@@ -160,9 +160,10 @@ window.NotesUI={attach(editor,options={}) {
   }
   preview.addEventListener('click',event=>{
     if(event.target.closest('.notes-inline-tag,.notes-inline-tag-caret-hit,.notes-inline-link'))return;
-    const row=event.target.closest('.notes-preview-line');
+    const row=event.target.closest('.notes-preview-line')||Array.from(preview.querySelectorAll('.notes-preview-line')).at(-1);
     const caret=row?Number(row.dataset.sourceStart):editor.value.length;
-    enterEdit(Number.isFinite(caret)?caret:editor.value.length,Number.isFinite(caret)?caret:editor.value.length);
+    const sourceOffset=Number.isFinite(caret)?caret:editor.value.length;
+    enterEdit(sourceOffset,sourceOffset);
   });
   preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
   editor.addEventListener('focus',()=>{field.classList.remove('is-preview');field.classList.add('is-editing');});
