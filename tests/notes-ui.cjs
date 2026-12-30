@@ -248,18 +248,26 @@ async function readStoredState(page) {
    await longPage.clock.runFor(800);await longPage.locator('#notes').blur();
    const longLayout=await longPage.evaluate(()=>{
     const editor=document.getElementById('notes'),rect=editor.getBoundingClientRect(),style=getComputedStyle(editor);
-    const tags=[...document.querySelectorAll('.notes-inline-tag.notes-tag-copy')].map(el=>el.getBoundingClientRect().top);
-    const dividers=[...document.querySelectorAll('.notes-group-divider')].map(el=>el.getBoundingClientRect().top);
+    const preview=editor.parentElement.querySelector('.notes-preview-surface');
+    const tags=[...preview.querySelectorAll('.notes-inline-tag.notes-tag-copy')].map(el=>el.getBoundingClientRect().top);
+    const dividers=[...preview.querySelectorAll('.notes-group-divider')].map(el=>el.getBoundingClientRect().top);
+    const groupFirstRows=[];let nextGroup=true;
+    for(const child of preview.children) {
+      if(child.classList.contains('notes-group-divider')) nextGroup=true;
+      else if(child.classList.contains('notes-preview-line') && nextGroup) {
+        groupFirstRows.push(child.getBoundingClientRect().top);nextGroup=false;
+      }
+    }
     return {wordBreak:style.wordBreak,overflowWrap:style.overflowWrap,lineHeight:parseFloat(style.lineHeight),
-      paddingTop:parseFloat(style.paddingTop),editorTop:rect.top,tags,dividers,
-      copyGroups:[...document.querySelectorAll('.notes-group-count')].map(el=>el.textContent)};
+      paddingTop:parseFloat(style.paddingTop),editorTop:rect.top,tags,dividers,groupFirstRows,
+      copyGroups:[...preview.querySelectorAll('.notes-group-count')].map(el=>el.textContent)};
    });
    assert.equal(longLayout.wordBreak,'normal',JSON.stringify(longLayout));
    assert.equal(longLayout.overflowWrap,'anywhere',JSON.stringify(longLayout));
    assert.equal(longLayout.tags.length,3,JSON.stringify(longLayout));
    assert.deepEqual(longLayout.copyGroups,['2','1']);
-   const firstTextRow=longLayout.editorTop+longLayout.paddingTop;
-   assert.ok(longLayout.tags.every(top=>top>=firstTextRow-1&&top<firstTextRow+longLayout.lineHeight),JSON.stringify(longLayout));
+   assert.equal(longLayout.groupFirstRows.length,longLayout.copyGroups.length,JSON.stringify(longLayout));
+   assert.ok(longLayout.tags.every(top=>longLayout.groupFirstRows.some(first=>Math.abs(top-first)<1)),JSON.stringify(longLayout));
    assert.equal(longLayout.dividers.length,2,JSON.stringify(longLayout));
    assert.ok(longLayout.dividers[0]>longLayout.tags[1],JSON.stringify(longLayout));
    assert.ok(longLayout.dividers[1]>longLayout.tags[2],JSON.stringify(longLayout));
