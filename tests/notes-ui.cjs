@@ -574,11 +574,11 @@ async function readStoredState(page) {
     const movedTagState=await visual.evaluate(()=>{
      const chips=Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
      const links=Array.from(document.querySelectorAll('.notes-inline-link'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};});
-     return {value:document.getElementById('notes').value,chips,links,hits:document.querySelectorAll('.notes-inline-tag-caret-hit').length};
+      return {value:document.getElementById('notes').value,chips,links,hits:document.querySelectorAll('.notes-inline-tag-caret-hit').length,totalTags:document.querySelectorAll('.notes-inline-tag').length};
     });
     assert.equal(movedTagState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),movedTagFixture));
      assert.equal(movedTagState.chips.length,1,'one same-format group must render one visible tag');
-     assert.equal(movedTagState.hits,1,'the group tag keeps one editable caret target');
+      assert.equal(movedTagState.totalTags,1,'the same group tag must not also appear at each source link');
      assert.ok(movedTagState.chips.every(chip=>chip.left>=movedTagState.links[1].right-1),JSON.stringify(movedTagState));
      const lastTagEnd=await visual.evaluate(()=>Builder.noteVisualTags(document.getElementById('notes').value).at(-1).end);
      await visual.locator('.notes-inline-tag-caret-hit').first().dispatchEvent('pointerdown',{pointerId:91});
@@ -603,7 +603,7 @@ async function readStoredState(page) {
       separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,width:r.width};})
      }));
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
-     assert.equal(geometry.tags.length,count,kind+' '+count+' tags');
+      assert.equal(geometry.tags.length,1,kind+' '+count+' links must render one tag for the shared group');
      assert.equal(geometry.separators.length,Math.floor(count/2),kind+' '+count+' separators');
       // Pair links when the available width permits it; allow natural wrapping
       // when the right-aligned tag group leaves insufficient room.
