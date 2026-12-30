@@ -13,6 +13,7 @@ window.NotesUI={attach(editor,options={}) {
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
   let renderTimer=0,renderedValue=null;
+  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0;
   function clear(node){while(node.firstChild)node.removeChild(node.firstChild);}
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
   function copyGroup(group,tag) {
@@ -64,6 +65,8 @@ window.NotesUI={attach(editor,options={}) {
     const activeDialog=editor.closest('dialog');
     if(!activeDialog||!activeDialog.open)return;
     const value=editor.value;
+    const preserveScrollTop=field.classList.contains('is-preview')?preview.scrollTop:rememberedPreviewScrollTop;
+    const preserveScrollLeft=field.classList.contains('is-preview')?preview.scrollLeft:rememberedPreviewScrollLeft;
     // Multiple callers may request the same preview during one save/cleanup cycle.
     // Keep the existing DOM when its source is unchanged; CSS handles viewport reflow.
     if(value===renderedValue&&preview.childNodes.length)return;
@@ -155,6 +158,12 @@ window.NotesUI={attach(editor,options={}) {
     }
     for(const divider of separators.get(sourceLines.length)||[])addDivider(preview,divider);
     renderedValue=value;
+    if(field.classList.contains('is-preview')) {
+      preview.scrollTop=preserveScrollTop;
+      preview.scrollLeft=preserveScrollLeft;
+      rememberedPreviewScrollTop=preview.scrollTop;
+      rememberedPreviewScrollLeft=preview.scrollLeft;
+    }
   }
   function addDivider(parent,item) {
     const divider=document.createElement('div');
@@ -163,6 +172,10 @@ window.NotesUI={attach(editor,options={}) {
     if(!item.wall){const count=document.createElement('span');count.className='notes-group-count';count.textContent=String(item.count);divider.appendChild(count);}
     parent.appendChild(divider);
   }
+  preview.addEventListener('scroll',()=>{
+    rememberedPreviewScrollTop=preview.scrollTop;
+    rememberedPreviewScrollLeft=preview.scrollLeft;
+  },{passive:true});
   preview.addEventListener('click',event=>{
     if(event.target.closest('.notes-inline-tag,.notes-inline-tag-caret-hit,.notes-inline-link'))return;
     const row=event.target.closest('.notes-preview-line')||Array.from(preview.querySelectorAll('.notes-preview-line')).at(-1);
@@ -172,7 +185,12 @@ window.NotesUI={attach(editor,options={}) {
   });
   preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
   editor.addEventListener('focus',()=>{field.classList.remove('is-preview');field.classList.add('is-editing');});
-  editor.addEventListener('blur',()=>{field.classList.remove('is-editing');field.classList.add('is-preview');renderNow();});
+  editor.addEventListener('blur',()=>{
+    field.classList.remove('is-editing');field.classList.add('is-preview');
+    preview.scrollTop=rememberedPreviewScrollTop;
+    preview.scrollLeft=rememberedPreviewScrollLeft;
+    renderNow();
+  });
   editor.addEventListener('input',render);
   // Preview content is DOM flow; CSS handles wrapping on resize without rebuilding it.
   // The dialog opener and every editor mutation already request a render.

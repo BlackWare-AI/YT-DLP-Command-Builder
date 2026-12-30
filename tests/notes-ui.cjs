@@ -432,6 +432,19 @@ async function readStoredState(page) {
    const rows=Array.from({length:90},(_,i)=>'stories/long_username_'+i+'/'+(100000+i)+' '+(i<30?'V':i<60?'V1s':'S')).join('\n');
    await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
    await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
+   const preservedScroll=await layoutPage.evaluate(async()=>{
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+    preview.scrollTop=160;
+    const before=preview.scrollTop;
+    editor.focus();
+    editor.value+='\nstories/scroll.restore/999999999 V';
+    editor.dispatchEvent(new Event('input',{bubbles:true}));
+    await new Promise(resolve=>setTimeout(resolve,20));
+    editor.blur();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {before,after:preview.scrollTop};
+   });
+   assert.deepEqual(preservedScroll,{before:160,after:160},'editing and re-rendering Link Notes must retain the preview scroll position');
    await layoutPage.evaluate(()=>{
     const preview=document.querySelector('.notes-preview-surface');
     window.__notesResizeMutations=0;
