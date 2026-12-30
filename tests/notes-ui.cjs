@@ -620,7 +620,21 @@ async function readStoredState(page) {
      assert.ok(geometry.separators.every(item=>item.width>0 && item.left>=geometry.surface.left && item.right<=geometry.surface.right+1),
        kind+' inline separators must remain in normal flow: '+JSON.stringify(geometry));
     }
-    // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
+    // Intentional blank rows between same-tag links survive blur/edit normalization.
+   for(const kind of ['reel','stories']) {
+    const blankRows=kind==='reel'?'reel/first V\\n\\nreel/second V':'stories/first/1 S\\n\\nstories/second/2 S';
+    await visual.fill('#notes',blankRows);await visual.locator('#notes').blur();
+    const expected=kind==='reel'?'reel/first V\\n\\nreel/second V\\n':'first/1 S\\n\\nsecond/2 S\\n';
+    assert.equal(await visual.inputValue('#notes'),expected,kind+' blank row must remain editable and persistent');
+   }
+   // The Reels/Stories wall consumes its reserved blank row without adding a second empty preview row.
+   await visual.fill('#notes','reel/before V\\nstories/after/123 S');await visual.locator('#notes').blur();
+   const wallSpacing=await visual.evaluate(()=>{
+    const wall=document.querySelector('.notes-section-wall'),next=wall&&wall.nextElementSibling;
+    return wall&&next?{gap:next.getBoundingClientRect().top-wall.getBoundingClientRect().bottom}:null;
+   });
+   assert.ok(wallSpacing&&Math.abs(wallSpacing.gap)<=1,JSON.stringify(wallSpacing));
+   // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
