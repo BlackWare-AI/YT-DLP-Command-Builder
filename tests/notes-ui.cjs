@@ -423,9 +423,9 @@ async function readStoredState(page) {
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
    const visual=await context.newPage();await visual.goto(url);
-   assert.equal(await visual.locator('#links').getAttribute('placeholder'),edition==='en'?'Paste your links here…\nFull URL or stories/... / reel/... · Joined Instagram links are separated automatically.\n\nusername/...123/\nreel/ABC/':'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\n\nkullanıcıadı/…123\nreel/…');
+   assert.equal(await visual.locator('#links').getAttribute('placeholder'),edition==='en'?'Paste your links here…\nFull URL or stories/... / reel/... · Joined Instagram links are separated automatically.\n\nstories/username/123/\nreel/ABC/':'Bağlantılarını buraya yapıştır…· Yapışık bağlantılar otomatik ayrılır.\n\n\nkullanıcıadı/…123\nreel/…');
    await visual.click('#notesBtn');
-   assert.equal(await visual.locator('#notes').getAttribute('placeholder'),edition==='en'?'stories/username/123\nFormat: Full Video / Video Only / Audio Only / Clip Only / Single Frame / Clip and Frame\nSpecial request: …':'kullanıcıadı/...123\nreel/...');
+   assert.equal(await visual.locator('#notes').getAttribute('placeholder'),edition==='en'?'username/...123\nFormat: Full Video / Video Only / Audio Only / Clip Only / Single Frame / Clip and Frame\nSpecial request: …':'kullanıcıadı/...123\nreel/...');
    await visual.fill('#notes',paste);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-group-divider').length===3);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
