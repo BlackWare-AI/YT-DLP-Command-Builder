@@ -666,6 +666,33 @@ test('shared Link Notes analysis preserves overlay, copy-group and counter resul
   assert.strictEqual(B.analyzeNotes(value),analysis,'unchanged editor text reuses its analysis result');
  }
 });
+test('shared Link Notes analysis exposes validated preview routes without a second parsing pass',()=>{
+ const value=[
+  'stories/alice/123 V',
+  'alice.two/456 S',
+  'reel/clip_abc A',
+  'https://www.instagram.com/p/post_123/?utm_source=share V',
+  'https://instagram.com/tv/tv-456/?igsh=share S',
+  'https://instagram.com.evil/reel/not-instagram V',
+  'example.com/reel/not-instagram S'
+ ].join('\n');
+ const analysis=B.analyzeNotes(value);
+ assert.deepEqual(analysis.previewLinks.map(link=>({raw:link.raw,text:link.text,category:link.category})),[
+  {raw:'stories/alice/123',text:'alice/...123',category:'stories'},
+  {raw:'alice.two/456',text:'alice.two/...456',category:'stories'},
+  {raw:'reel/clip_abc',text:'reel/clip_abc',category:'reels'},
+  {raw:'https://www.instagram.com/p/post_123/?utm_source=share',text:'p/post_123',category:'reels'},
+  {raw:'https://instagram.com/tv/tv-456/?igsh=share',text:'tv/tv-456',category:'reels'}
+ ]);
+ for(const link of analysis.previewLinks) {
+  assert.equal(value.slice(link.start,link.end),link.raw,'preview source offsets must point to the original route');
+  assert.equal(value.indexOf(link.raw),link.start,'preview route offsets must remain ordered and exact');
+ }
+ const crlf='stories/crlf.user/123 V\r\nreel/crlf_456 S';
+ const crlfLinks=B.analyzeNotes(crlf).previewLinks;
+ assert.deepEqual(crlfLinks.map(link=>link.text),['crlf.user/...123','reel/crlf_456']);
+ for(const link of crlfLinks) assert.equal(crlf.slice(link.start,link.end),link.raw,'CRLF offsets must include both newline characters');
+});
 test('Link Notes analysis cache invalidates on edits and restores exact results when revisiting prior text',()=>{
  const first='reel/cacheA V\nreel/cacheB V\nstories/cacheC/3 S';
  const second='reel/cacheA S\nstories/cacheD/4 V';
