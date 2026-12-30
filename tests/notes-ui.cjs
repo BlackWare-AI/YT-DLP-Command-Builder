@@ -135,7 +135,7 @@ async function readStoredState(page) {
    assert.equal(editRenderWork.whileEditing,0,'typing must not mutate the hidden preview DOM');
    assert.ok(editRenderWork.afterBlur>0,'the latest editor value must render when preview mode returns');
    assert.equal(editRenderWork.previewWhileEditing,editRenderWork.beforePreview,'hidden preview content remains untouched while typing');
-   assert.match(editRenderWork.previewText,/typing\\.performance/);
+   assert.match(editRenderWork.previewText,/typing\.performance/);
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
    assert.deepEqual(notesTypography,{font:'15px',line:'18px'});
    const actionStyles=await page.evaluate(()=>{
