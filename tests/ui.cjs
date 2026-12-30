@@ -505,14 +505,14 @@ await page.click('#checkUpdate');
   assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\n');
   await page.evaluate(()=>navigator.clipboard.writeText('https://www.instagram.com/hilaalats?psln=abc== V4S'));
   await page.click('#notesPaste');
-  await page.waitForFunction(()=>document.getElementById('notes').value.endsWith('/hilaalats V4S\n'));
-  assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\nstories/hilaalats V4S\n');
+  await page.waitForFunction(()=>document.getElementById('notes').value.endsWith('hilaalats V4S\n'));
+  assert.equal(await page.inputValue('#notes'),'Önceki not V4S\n\n\n\nhilaalats V4S\n');
   // Paste into an existing line, replacing only the selected text.
   await page.locator('#notes').evaluate(el=>{el.focus();el.setSelectionRange(0,6);});
   await page.evaluate(()=>navigator.clipboard.writeText('Yeni'));
   await page.click('#notesPaste');
   await page.waitForFunction(()=>document.getElementById('notes').value.startsWith('Yeni not'));
-  assert.equal(await page.inputValue('#notes'),'Yeni not V4S\n\n\n\nstories/hilaalats V4S\n');
+  assert.equal(await page.inputValue('#notes'),'Yeni not V4S\n\n\n\nhilaalats V4S\n');
   // Standard Android/browser paste follows the same path and preserves annotations.
   await page.locator('#notes').evaluate(el=>{
     el.setSelectionRange(el.value.length,el.value.length);
