@@ -272,10 +272,10 @@ async function readStoredState(page) {
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },paste);
    const immediatelyPasted=await page.inputValue('#notes');
-   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
+   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nuser.a/1 V\nuser.c/3 V\n');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
+    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nuser.a/1 V\nuser.c/3 V\n');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
@@ -361,14 +361,14 @@ async function readStoredState(page) {
    await page.fill('#notes','stories/user.a/1 V7 (özel etiket)\nreel/New S');
    await page.clock.runFor(800);await page.click('#notesClose');
    let merged=await log();assert.match(merged,/user.a\/1 V7/);assert.doesNotMatch(merged,/özel etiket/);assert.match(merged,/reel\/B S/);assert.match(merged,/reel\/New S/);
-   assert.equal((merged.match(/stories\/user.a\/1/g)||[]).length,1);
+   assert.equal((merged.match(/user.a\/1/g)||[]).length,1);
    assert.equal((await readStoredState(page)).notesDailyHistory.length,1);
    await page.click('#notesBtn');
    await page.fill('#notes','stories/user.a/1 V\nwww.instagram.com/stories/domain.user/42?utm_source=x S\nstories/query.user/43?igsh=x V1s');
    await page.clock.runFor(800);
    await page.fill('#notes','stories/user.a/1 V7');
    await page.clock.runFor(800);await page.click('#notesClose');
-   merged=await log();assert.match(merged,/stories\/domain.user\/42 S/);assert.match(merged,/stories\/query.user\/43 V1s/);
+   merged=await log();assert.match(merged,/domain.user\/42 S/);assert.match(merged,/query.user\/43 V1s/);
    assert.doesNotMatch(merged,/utm_source|igsh|www\.instagram/);
    const failure=await page.evaluate(()=>{
     window.restoreNotesStorage=Storage.prototype.setItem;
@@ -531,7 +531,7 @@ async function readStoredState(page) {
     await visual.fill('#notes','stories/first.story/4017147113884118209 V+S\n\nstories/second.story/4017147113884118210 SClip\n\nstories/third.story/3 A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'stories/first.story/4017147113884118209 V+S\n\nstories/second.story/4017147113884118210 SClip\n\nstories/third.story/3 A\n');
+     'first.story/4017147113884118209 V+S\n\nsecond.story/4017147113884118210 SClip\n\nthird.story/3 A\n');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     await visual.waitForFunction(()=>{
@@ -617,7 +617,7 @@ async function readStoredState(page) {
     const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
     return {value:document.getElementById('notes').value,links,separators};
    });
-   assert.equal(previewState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),previewFixture));
+   assert.equal(previewState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(Builder.cleanManualNotes(value)),previewFixture));
    assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/...789','anotherlongstoryusername/...874']);
    assert.deepEqual(previewState.separators,[' · ',' · ']);
    await visual.locator('#notes').blur();
@@ -654,7 +654,7 @@ async function readStoredState(page) {
    });
    // The editor canonicalizes the Reel/Stories boundary to one blank row and
    // collapses excess trailing blank rows to the single terminal newline.
-   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nstories/measureD S\n');
+   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nmeasureD S\n');
    assert.deepEqual(measureMerge.tags,measureMerge.expectedTags);
    assert.equal(measureMerge.dividers.length,measureMerge.expectedDividerCount);
    assert.deepEqual(measureMerge.dividers.map(item=>item.wall),[false,true,false]);
@@ -681,7 +681,7 @@ async function readStoredState(page) {
    await reloadWithState(visual,visualState,'fixture-legacy-daily-notes-'+edition);
    await visual.click('#historyBtn');await visual.click('#notesLogTab');
    await visual.locator('.daily-note-item>summary').last().click();
-   assert.equal(await visual.locator('.daily-note-item pre').textContent(),'stories/legacy.user/7 VS2s');
+   assert.equal(await visual.locator('.daily-note-item pre').textContent(),'legacy.user/7 VS2s');
    assert.equal(await visual.locator('.daily-note-item>summary').last().evaluate(el=>getComputedStyle(el,'::after').content),'none');
    const savedVisualState=await readStoredState(visual);
    assert.match(savedVisualState.notesDailyHistory.find(record=>record.date==='2026-10-20').notes,/Serbest metin/);
@@ -702,7 +702,7 @@ async function readStoredState(page) {
     const data=new DataTransfer();data.setData('text/plain',text);
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },'https://www.instagram.com/stories/yeni/3');
-   assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3\n');
+   assert.equal(await boundaryPage.inputValue('#notes'),'ilk/1 V\nham/2\nyeni/3\n');
    assert.deepEqual(boundaryErrors,[]);
    await boundaryContext.close();
     // Typing a Reels URL after an existing Story immediately moves it above the wall.
@@ -713,7 +713,7 @@ async function readStoredState(page) {
     await orderingPage.fill('#notes','stories/first.story/1 SR');
     await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed_later VR');
     const ordered=await orderingPage.inputValue('#notes');
-    assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR\n$/);
+    assert.match(ordered,/^reel\/typed_later VR\n\nfirst\.story\/1 SR\n$/);
     await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
     assert.equal(await orderingPage.locator('.notes-section-wall').count(),1);
     assert.equal(await orderingPage.locator('.notes-group-divider svg').count(),0,'Measure must not create per-divider SVG nodes');
@@ -758,7 +758,7 @@ async function readStoredState(page) {
      previousBottom:previous.getBoundingClientRect().bottom,
      groups:Builder.noteSeparatorGroups(editor.value)};
    });
-   assert.equal(storyTerminal.value,'stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210\n');
+   assert.equal(storyTerminal.value,'first.story/4017147113884118209 V\nsecond.story/4017147113884118210\n');
    assert.ok(Math.abs(storyTerminal.actual-storyTerminal.previousBottom)<=1,JSON.stringify(storyTerminal));
    assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length,count:2,afterEnd:false,blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
