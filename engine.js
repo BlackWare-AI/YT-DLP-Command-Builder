@@ -153,7 +153,7 @@
   function cleanNotes(text) { return cleanNoteUrls(normalizeBareUsernames(text)); }
   // The live Link Notes editor uses this variant so manual text is never promoted to a Story URL.
   function cleanManualNotes(text) {
-    return cleanNoteText(text,false).replace(/(^|[\s(])stories\/([a-z0-9._]+)\/(\d+)(?=$|[\s),;.!?])/gi,'$1$2/$3');
+    return cleanNoteText(text,false).replace(/(^|[\s(])stories\/([a-z0-9._]+)(?:\/(\d+))?(?=$|[\s),;.!?])/gi,(_,prefix,user,id)=>prefix+user+(id?'/'+id:''));
   }
   // These helpers never read command history: a daily archive contains only notes.
   function noteLink(line) {
@@ -216,9 +216,9 @@
       while(after<lines.length && !lines[after].trim()) after++;
       if(before<0 || after>=lines.length || !noteLink(lines[before]) || !noteLink(lines[after])) return true;
       if(noteCategory(lines[before])!==noteCategory(lines[after])) return true;
-      // Keep one user-requested blank row between links of the same category.
-      // Repeated Enter presses still normalize to a single visual row.
-      return i===0 || Boolean(lines[i-1].trim());
+      // Empty rows between links in the same category are removed.
+      // A format-tag change is re-spaced below; the Reels/Stories boundary stays intact.
+      return false;
     });
     // Reserve one empty row for each format-tag change; the section boundary above
     // already owns its row, so adjacent Reels/Stories transitions are not duplicated.
