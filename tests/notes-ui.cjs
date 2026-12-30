@@ -445,7 +445,8 @@ async function readStoredState(page) {
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
    const previewBenchmark=await layoutPage.evaluate(()=>{
-    const editor=document.getElementById('notes'),samples=[];
+    const editor=document.getElementById('notes'),field=editor.closest('.notes-field'),samples=[];
+    editor.blur();field.classList.remove('is-editing');field.classList.add('is-preview');
     for(const count of [90,450,1200]) {
      const value=Array.from({length:count},(_,index)=>'stories/perf_user_'+index+'/'+(100000+index)+' V').join('\\n');
      editor.value=value;
