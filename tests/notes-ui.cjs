@@ -554,13 +554,15 @@ async function readStoredState(page) {
    const invalidTagged='reel/invalid.x X\nreel/invalid.test TEST\nreel/invalid.ab AB\nreel/invalid.sxx SXX\nreel/invalid.axx AXX';
    const invalidRanges=await visual.evaluate(value=>Builder.noteVisualTags(value),invalidTagged);
    assert.deepEqual(invalidRanges,[]);
-   const normalizedTagged=await visual.evaluate(value=>Builder.spaceNoteGroups(value),tagged);
+   const normalizedTagged=await visual.evaluate(value=>Builder.spaceNoteGroups(Builder.cleanManualNotes(value)),tagged);
    await visual.fill('#notes',tagged);
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===3);
    assert.deepEqual((await visual.locator('.notes-inline-tag').allTextContents()).sort(),['A12','SX1','V']);
    assert.equal(await visual.inputValue('#notes'),normalizedTagged);
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await visual.locator('.notes-inline-tag').first().evaluate(el=>getComputedStyle(el).color),'rgb(0, 0, 0)');
+   const badgeMetrics=await visual.locator('.notes-inline-tag').first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,fontSize:getComputedStyle(el).fontSize}));
+   assert.deepEqual(badgeMetrics,{width:18,height:18,fontSize:'15px'});
    // Grouped tags move to the visual end of their group while their source remains editable.
     const movedTagFixture='reel/firstTag V\nreel/secondTag V';
     await visual.fill('#notes',movedTagFixture);await visual.locator('#notes').blur();
