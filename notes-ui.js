@@ -11,7 +11,6 @@ window.NotesUI={attach(editor,options={}) {
   preview.tabIndex=0;
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
-  const routePattern=/(?:https?:\/\/(?:www\.)?instagram\.com\/)?(stories\/([a-z0-9._]+)\/(\d+)|([a-z0-9._]+)\/(\d+)|reel\/([a-z0-9_-]+)|(?:reels?|p|tv)\/([a-z0-9_-]+))\/?(?:[?#][^\s)]*)?/ig;
   let renderTimer=0;
   function routeLinks(value) {
     const result=[];let offset=0;
@@ -85,7 +84,7 @@ window.NotesUI={attach(editor,options={}) {
     const activeDialog=editor.closest('dialog');
     if(!activeDialog||!activeDialog.open)return;
     const value=editor.value,analysis=Builder.analyzeNotes(value);
-    const links=routeLinks(value),tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
+    const links=analysis.previewLinks||[],tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){lineStarts.push(offset);offset+=line.length+1;}
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
