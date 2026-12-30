@@ -55,11 +55,14 @@ window.NotesUI={attach(editor,options={}) {
     line.appendChild(wrap);
   }
   function render() {
+    // The textarea is authoritative while editing; defer preview work until blur.
+    if(field.classList.contains('is-editing'))return;
     if(renderTimer)clearTimeout(renderTimer);
     renderTimer=setTimeout(renderNow,0);
   }
   function renderNow() {
     renderTimer=0;
+    if(field.classList.contains('is-editing'))return;
     const activeDialog=editor.closest('dialog');
     if(!activeDialog||!activeDialog.open)return;
     const value=editor.value;
