@@ -605,7 +605,8 @@ await page.click('#checkUpdate');
   await splitPage.click('#settingsBtn');
   assert.equal(await splitPage.locator('#extraCommands').isVisible(),true);
   assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.getAttribute('for')),'extraCommands');
-  assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.previousElementSibling.querySelector('#overwrite')!==null),true);
+  assert.equal(await splitPage.evaluate(()=>document.getElementById('extraCommands').previousElementSibling.previousElementSibling.classList.contains('settings-action-buttons')),true);
+  assert.equal(await splitPage.locator('.settings-check-grid #overwrite').count(),1);
   const lineContinuation='\\'+'\n';
   const extraCommands=[
     'pkg update && pkg upgrade -y &&',
