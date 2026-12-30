@@ -528,5 +528,5 @@ h1 span,label,.badge,.check,.history-item p,#history h3{
 .settings-action-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 14px}
 .settings-action-button{box-sizing:border-box;min-width:0;min-height:40px;margin:0;padding:7px 6px;border:1px solid #383838;border-radius:10px;background:#000;color:var(--color-text-primary);font-family:inherit;font-size:11px;font-weight:600;line-height:1.25;white-space:normal}
 .settings-action-button.selected{border-color:#777}
-.notes-field textarea,.notes-preview-surface,.chain-record{color:var(--color-text-primary)}
+.notes-field textarea,.notes-preview-surface,.chain-record{color:inherit}
 @media(max-width:350px){.settings-check-grid{gap:5px}.settings-check-grid>.check{gap:5px;font-size:10px}.settings-action-buttons{gap:5px}.settings-action-button{font-size:10px;padding-inline:4px}}
