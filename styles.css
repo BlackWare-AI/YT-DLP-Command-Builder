@@ -257,6 +257,11 @@ main>section.setup:first-child{padding-top:8px}
 
 /* The format tag is now the whole copy target; no adjacent copy icon is needed. */
 #notesDialog .notes-inline-tag.notes-tag-copy{
+  width:18px;
+  min-width:18px;
+  height:18px;
+  min-height:18px;
+  padding:0;
   background:#fff;
   color:#000;
   pointer-events:auto;
