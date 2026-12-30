@@ -497,18 +497,24 @@ async function readStoredState(page) {
    const previewBenchmark=await layoutPage.evaluate(()=>{
     const editor=document.getElementById('notes'),field=editor.closest('.notes-field'),dialog=editor.closest('dialog'),samples=[];
     if(!dialog.open)dialog.showModal();
-    editor.blur();field.classList.remove('is-editing');field.classList.add('is-preview');
+    editor.blur();field.classList.remove('is-preview');field.classList.add('is-editing');
     for(const count of [90,450,1200]) {
-     const value=Array.from({length:count},(_,index)=>'stories/perf_user_'+index+'/'+(100000+index)+' V').join('\n');
-     editor.value=value;
-     const start=performance.now();notesView.refreshNow();
-     samples.push({links:count,milliseconds:Number((performance.now()-start).toFixed(2)),
-      rendered:document.querySelectorAll('.notes-inline-link').length,dialogOpen:dialog.open,fieldClass:field.className});
+     const timings=[];let rendered=0;
+     for(let attempt=0;attempt<4;attempt++) {
+      const value=Array.from({length:count},(_,index)=>'stories/perf_user_'+index+'_run'+attempt+'/'+(100000+index)+' V').join('\n');
+      editor.value=value;
+      const start=performance.now();notesView.refreshNow();
+      const elapsed=Number((performance.now()-start).toFixed(2));
+      rendered=document.querySelectorAll('.notes-inline-link').length;
+      if(attempt>0)timings.push(elapsed);
+     }
+     const sorted=timings.slice().sort((a,b)=>a-b);
+     samples.push({links:count,milliseconds:sorted[1],samples:timings,rendered,dialogOpen:dialog.open,fieldClass:field.className});
     }
     return samples;
    });
    assert.ok(previewBenchmark.every(sample=>sample.rendered===sample.links),JSON.stringify(previewBenchmark));
-   console.log('Link Notes preview benchmark '+edition+': '+previewBenchmark.map(sample=>sample.links+' links='+sample.milliseconds+'ms').join(', '));
+   console.log('Link Notes edit-mode preview benchmark '+edition+': '+previewBenchmark.map(sample=>sample.links+' links='+sample.milliseconds+'ms [ '+sample.samples.join('/')+' ]').join(', '));
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
    const visual=await context.newPage();await visual.goto(url);
