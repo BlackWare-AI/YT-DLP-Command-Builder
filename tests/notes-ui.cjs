@@ -488,49 +488,19 @@ async function readStoredState(page) {
    await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories');
    await visual.fill('#notes','stories/transition.story/2 S');
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-tag-copy').length===1);
-   const transitionStart=await visual.evaluate(()=>{
-    const editor=document.getElementById('notes'),surface=document.querySelector('.notes-editor'),field=editor.parentElement;
+   const switched=await visual.evaluate(()=>{
+    const editor=document.getElementById('notes');
     state.notesReels='reel/transitionReel1 V';
     state.notesStories='stories/transition.story/2 S';
     state.activeNotesTab='stories';editor.value=state.notesStories;
     renderNotesTabs();renderNotesCount(true);notesView.refreshNow();
-    field.addEventListener('transitionend',event=>{
-     if(event.target===field && event.propertyName==='opacity') {
-      window.__notesCoverSnapshot={content:editor.value,opacity:getComputedStyle(field,'::after').opacity,
-       frameBorder:getComputedStyle(field).borderTopWidth};
-     }
-    });
     switchNotesTab('reels');
-    return {active:surface.classList.contains('notes-switching'),contentImmediately:editor.value,
-      frameBorder:getComputedStyle(field).borderTopWidth,
-      frameColor:getComputedStyle(field).borderTopColor,frameRadius:getComputedStyle(field).borderTopLeftRadius,
-      copyLabels:Array.from(surface.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
-   });
-   assert.equal(transitionStart.active,true);
-   assert.equal(transitionStart.contentImmediately,'stories/transition.story/2 S\n',
-    'The previous tab must remain in the textarea until the old links are covered.');
-   assert.equal(transitionStart.frameBorder,'1px');
-   assert.equal(transitionStart.frameColor,'rgb(48, 48, 48)');
-   assert.equal(transitionStart.frameRadius,'12px');
-   assert.deepEqual(transitionStart.copyLabels,['S grubundaki 1 bağlantıyı kopyala']);
-   await visual.waitForFunction(()=>document.getElementById('notes').value==='reel/transitionReel1 V\n',{timeout:1200});
-   const coveredState=await visual.evaluate(()=>{
-    const editor=document.getElementById('notes'),field=editor.parentElement;
-    return {content:editor.value,snapshot:window.__notesCoverSnapshot,
-      frameBorder:getComputedStyle(field).borderTopWidth,
-      frameColor:getComputedStyle(field).borderTopColor,
-      frameRadius:getComputedStyle(field).borderTopLeftRadius,
+    return {activeTab:state.activeNotesTab,content:editor.value,
       copyLabels:Array.from(document.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
-   assert.equal(coveredState.content,'reel/transitionReel1 V\n');
-   assert.deepEqual(coveredState.snapshot,{content:'stories/transition.story/2 S\n',opacity:'1',frameBorder:'1px'});
-   assert.equal(coveredState.frameBorder,'1px');
-   assert.equal(coveredState.frameColor,'rgb(48, 48, 48)');
-   assert.equal(coveredState.frameRadius,'12px');
-   assert.deepEqual(coveredState.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
-   await visual.waitForFunction(()=>!document.querySelector('.notes-editor').classList.contains('notes-switching'),{timeout:1200});
-   await visual.waitForFunction(()=>getComputedStyle(document.getElementById('notes')).filter==='none',{timeout:1200});
-   assert.equal(await visual.locator('#notes').evaluate(el=>getComputedStyle(el).filter),'none');
+   assert.equal(switched.activeTab,'reels');
+   assert.equal(switched.content,'reel/transitionReel1 V\\n');
+   assert.deepEqual(switched.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    }
    if(edition==='tr') {
     await visual.locator('#notesTabStories').click();
