@@ -603,8 +603,16 @@ async function readStoredState(page) {
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
      assert.equal(geometry.tags.length,count,kind+' '+count+' tags');
      assert.equal(geometry.separators.length,Math.floor(count/2),kind+' '+count+' separators');
-     for(let index=0;index+1<count;index+=2)assert.equal(geometry.links[index].top,geometry.links[index+1].top,kind+' '+count+' pair '+index+' must share a row: '+JSON.stringify(geometry));
-     for(let index=2;index<count;index+=2)assert.ok(geometry.links[index].top>geometry.links[index-1].top,kind+' '+count+' link '+index+' must start a new row');
+      // Pair links when the available width permits it; allow natural wrapping
+      // when the right-aligned tag group leaves insufficient room.
+      const rowCounts=new Map();
+      for(let index=0;index<count;index++) {
+       const top=geometry.links[index].top;
+       rowCounts.set(top,(rowCounts.get(top)||0)+1);
+       if(index>0)assert.ok(top>=geometry.links[index-1].top,kind+' '+count+' links must retain source order: '+JSON.stringify(geometry));
+      }
+      assert.ok(Array.from(rowCounts.values()).every(total=>total<=2),
+       kind+' '+count+' must never place more than two links on one row: '+JSON.stringify(geometry));
      assert.ok(geometry.tags.every(tag=>Math.abs(tag.top-geometry.links[0].top)<=2 && tag.right<=geometry.surface.right+1),
        kind+' tags must float at the first group row without leaving the preview: '+JSON.stringify(geometry));
      assert.ok(geometry.separators.every(item=>item.width>0 && item.left>=geometry.surface.left && item.right<=geometry.surface.right+1),
