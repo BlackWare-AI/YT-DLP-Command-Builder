@@ -118,7 +118,7 @@ async function readStoredState(page) {
    assert.equal(zoomPolicy.root,'pan-x pan-y');assert.equal(zoomPolicy.body,'pan-x pan-y');
    await page.click('#notesBtn');
    const editRenderWork=await page.evaluate(async()=>{
-    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface'),beforeValue=editor.value;
     let mutations=0;
     const observer=new MutationObserver(records=>mutations+=records.length);
     observer.observe(preview,{childList:true,subtree:true,characterData:true});
@@ -130,7 +130,9 @@ async function readStoredState(page) {
     editor.blur();
     await new Promise(resolve=>setTimeout(resolve,20));
     observer.disconnect();
-    return {whileEditing,afterBlur:mutations,beforePreview,previewWhileEditing,previewText:preview.textContent||''};
+    const previewText=preview.textContent||'';
+    editor.value=beforeValue;notesView.refreshNow();
+    return {whileEditing,afterBlur:mutations,beforePreview,previewWhileEditing,previewText};
    });
    assert.equal(editRenderWork.whileEditing,0,'typing must not mutate the hidden preview DOM');
    assert.ok(editRenderWork.afterBlur>0,'the latest editor value must render when preview mode returns');
