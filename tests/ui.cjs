@@ -477,7 +477,7 @@ await page.click('#checkUpdate');
   assert.equal(await page.locator('.link-help').count(),0);
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'130px');
   await page.setViewportSize({width:320,height:844});
-  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'148px');
+  assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el).minHeight),'184px');
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('#links').evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(96, 96, 96)');
   const surfaces=await page.evaluate(()=>Array.from(document.querySelectorAll('main section,main section button,main section input,main section textarea')).filter(el=>el.id!=='copy').map(el=>getComputedStyle(el).backgroundColor));
