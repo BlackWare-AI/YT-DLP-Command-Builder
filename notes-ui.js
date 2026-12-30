@@ -166,8 +166,7 @@ window.NotesUI={attach(editor,options={}) {
   editor.addEventListener('focus',()=>{field.classList.remove('is-preview');field.classList.add('is-editing');});
   editor.addEventListener('blur',()=>{field.classList.remove('is-editing');field.classList.add('is-preview');renderNow();});
   editor.addEventListener('input',render);
-  if(typeof ResizeObserver==='function')new ResizeObserver(render).observe(field);
-  else window.addEventListener('resize',render,{passive:true});
+  // Preview content is DOM flow; CSS handles wrapping on resize without rebuilding it.
   // The dialog opener and every editor mutation already request a render.
   // A second open-attribute observer duplicates the first analysis on Android WebView.
   return {render,refreshNow:renderNow,enterEdit};
