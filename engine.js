@@ -312,26 +312,6 @@
       const lineEnd=offset+line.length;
       while(tagIndex<tags.length && tags[tagIndex].start<offset) tagIndex++;
       const urls=parseNoteUrls(line,true);
-      const lineUrlSet=new Set(urls);
-      previewRoutePattern.lastIndex=0;
-      let previewMatch;
-      while((previewMatch=previewRoutePattern.exec(line))) {
-        const raw=previewMatch[0],canonical=canonicalNoteRouteCandidate(raw);
-        if(!canonical || !lineUrlSet.has(canonical)) continue;
-        const story=!!previewMatch[2]||!!previewMatch[4];
-        const id=story?(previewMatch[2]?previewMatch[3]:previewMatch[5]):(previewMatch[6]||previewMatch[7]);
-        let path;
-        if(story) path=(previewMatch[2]||previewMatch[4])+'/...'+id.slice(-3);
-        else {
-          const parts=new URL(canonical).pathname.split('/').filter(Boolean);
-          path=(parts[0]==='reels'?'reel':parts[0])+'/'+(parts[1]||id);
-        }
-        previewLinks.push({
-          start:position+previewMatch.index,
-          end:position+previewMatch.index+raw.length,
-          raw,text:path,category:story?'stories':'reels'
-        });
-      }
       let nextCategory=null;
       if(urls.length) {
         const path=new URL(urls[0]).pathname.toLowerCase();
@@ -358,8 +338,6 @@
     flush();
     return groups;
   }
-  // Canonicalize one route candidate using the same rules as parseNoteUrls().
-  // The caller compares it with the already-parsed URLs for the current source line.
   function canonicalNoteRouteCandidate(raw) {
     try {
       let value=String(raw).replace(/[),;.!?\]}]+$/,'');
@@ -398,6 +376,26 @@
     };
     for(const line of lines) {
       const urls=parseNoteUrls(line,true);
+      const lineUrlSet=new Set(urls);
+      previewRoutePattern.lastIndex=0;
+      let previewMatch;
+      while((previewMatch=previewRoutePattern.exec(line))) {
+        const raw=previewMatch[0],canonical=canonicalNoteRouteCandidate(raw);
+        if(!canonical || !lineUrlSet.has(canonical)) continue;
+        const story=!!previewMatch[2]||!!previewMatch[4];
+        const id=story?(previewMatch[2]?previewMatch[3]:previewMatch[5]):(previewMatch[6]||previewMatch[7]);
+        let path;
+        if(story) path=(previewMatch[2]||previewMatch[4])+'/...'+id.slice(-3);
+        else {
+          const parts=new URL(canonical).pathname.split('/').filter(Boolean);
+          path=(parts[0]==='reels'?'reel':parts[0])+'/'+(parts[1]||id);
+        }
+        previewLinks.push({
+          start:position+previewMatch.index,
+          end:position+previewMatch.index+raw.length,
+          raw,text:path,category:story?'stories':'reels'
+        });
+      }
       let nextCategory=null;
       if(urls.length) {
         const path=new URL(urls[0]).pathname.toLowerCase();
