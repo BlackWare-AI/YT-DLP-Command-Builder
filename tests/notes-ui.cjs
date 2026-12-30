@@ -4,6 +4,7 @@ const http=require('node:http');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
+const releaseVersion=fs.readFileSync(path.join(root,'.github/release-version'),'utf8').trim();
 async function seedStateOnNextNavigation(page,state,key) {
  const raw=JSON.stringify(state);
  await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{const details=document.getElementById('commandDetails');if(details)details.open=true;}));
