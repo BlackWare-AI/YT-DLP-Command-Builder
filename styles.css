@@ -185,7 +185,7 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 .notes-field.is-preview textarea{opacity:0;pointer-events:none}
 .notes-field.is-editing .notes-preview-surface{display:none}
 .notes-field.is-editing textarea{opacity:1;pointer-events:auto}
- .notes-preview-line{display:block;min-height:18px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+ .notes-preview-line{display:flow-root;min-height:18px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 .notes-inline-link{display:inline;color:#eee;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-decoration:none;cursor:text}
 .notes-inline-separator{display:inline;color:#999;white-space:pre;user-select:none;-webkit-user-select:none}
 .notes-tag-control{float:right;display:inline-flex;align-items:center;gap:0;margin:0 0 0 6px;white-space:nowrap}
