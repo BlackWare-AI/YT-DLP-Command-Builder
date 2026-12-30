@@ -785,7 +785,7 @@ await page.click('#checkUpdate');
   await page.click('#notesClear');assert.equal(await page.locator('#confirmDialog').isVisible(),true);
   assert.match(await page.textContent('#confirmMessage'),/Not Günlüğü ve işlem geçmişi korunur/);
   await page.click('#confirmAccept');
-  assert.equal(await page.inputValue('#notes'),'');assert.equal(await page.textContent('#notesCount'),'0 bağlantı');
+  assert.equal(await page.inputValue('#notes'),'');assert.equal(await page.textContent('#notesCount'),'0 link');
   const afterClearState=await readStoredState(page);assert.deepEqual({daily:afterClearState.notesDailyHistory,history:afterClearState.history},preservedLogs);
   await page.click('#notesClose');
   await fillLinkField(page,'kimfloresgz');await page.locator('#newLink').click();
