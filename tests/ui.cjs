@@ -550,7 +550,7 @@ await page.click('#checkUpdate');
   await splitPage.goto(url);
   await splitPage.click('#notesBtn');
   assert.equal(await splitPage.getAttribute('#notesTabStories','aria-selected'),'true');
-  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s');
+  assert.equal(await splitPage.inputValue('#notes'),'legacy.story/123 V1s\nV1s');
   const tabLayout=await splitPage.evaluate(()=>{
     const clear=document.getElementById('notesClear').getBoundingClientRect();
     const tabs=document.getElementById('notesTabs').getBoundingClientRect();
