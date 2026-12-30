@@ -138,7 +138,7 @@ async function readStoredState(page) {
    const targetedPreviewPatch=await renderPage.evaluate(async()=>{
     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     notesView.enterEdit(0,0);
-    editor.value='reel/targetone/111\nstories/keeptwo/222\nreel/keepthree/333';
+    editor.value='reel/targetone111\nstories/keeptwo/222\nreel/keepthree333';
     notesView.refreshNow();
     const before=Array.from(preview.querySelectorAll('.notes-preview-line'));
     let changedNodes=0;
@@ -148,7 +148,7 @@ async function readStoredState(page) {
     observer.observe(preview,{childList:true});
     // A one-character edit in the first row shifts every later source offset,
     // but the later preview rows should keep their DOM identity.
-    editor.value='reel/targetone/1110\nstories/keeptwo/222\nreel/keepthree/333';
+    editor.value='reel/targetone1110\nstories/keeptwo/222\nreel/keepthree333';
     notesView.refreshNow();
     await new Promise(resolve=>setTimeout(resolve,0));
     observer.disconnect();
@@ -559,12 +559,12 @@ async function readStoredState(page) {
      if(!dialog.open)dialog.showModal();
      editor.blur();field.classList.remove('is-preview');field.classList.add('is-editing');
      for(let index=0;index<1200;index++)
-      lines.push(index%2===0?'reel/reelbench'+index+'/123456':'stories/storybench'+index+'/123456');
+      lines.push(index%2===0?'reel/reelbench'+index+'123456':'stories/storybench'+index+'/123456');
      editor.value=lines.join('\n');notesView.refreshNow();
      const samples=[],preserved=[];
      for(let attempt=0;attempt<4;attempt++) {
       const suffix=attempt%2===0?'123457':'123456';
-      lines[600]='reel/reelbench600/'+suffix;
+      lines[600]='reel/reelbench600'+suffix;
       editor.value=lines.join('\n');
       const before=Array.from(preview.querySelectorAll('.notes-preview-line'));
       const start=performance.now();notesView.refreshNow();
