@@ -123,7 +123,7 @@ async function readStoredState(page) {
     let mutations=0;
     const observer=new MutationObserver(records=>mutations+=records.length);
     observer.observe(preview,{childList:true,subtree:true,characterData:true});
-    editor.focus();editor.value='stories/typing.performance/123 V';
+    notesView.enterEdit(0,0);editor.value='stories/typing.performance/123 V';
     editor.dispatchEvent(new Event('input',{bubbles:true}));
     await new Promise(resolve=>setTimeout(resolve,20));
     const whileEditing=mutations,previewText=preview.textContent||'',beforeRepeat=mutations;

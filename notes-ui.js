@@ -29,6 +29,8 @@ window.NotesUI={attach(editor,options={}) {
     else if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(copied).catch(()=>{});
   }
   function enterEdit(start,end) {
+    rememberedPreviewScrollTop=preview.scrollTop;
+    rememberedPreviewScrollLeft=preview.scrollLeft;
     field.classList.remove('is-preview');field.classList.add('is-editing');
     editor.focus({preventScroll:true});
     const a=Math.max(0,Math.min(Number.isInteger(start)?start:editor.value.length,editor.value.length));
