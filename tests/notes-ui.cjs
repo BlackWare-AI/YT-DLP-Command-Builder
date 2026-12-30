@@ -131,7 +131,7 @@ async function readStoredState(page) {
     await new Promise(resolve=>setTimeout(resolve,20));
     observer.disconnect();
     const previewText=preview.textContent||'';
-    editor.value=beforeValue;notesView.refreshNow();
+    editor.value=beforeValue;notesEditorSnapshot=beforeValue;notesView.refreshNow();
     return {whileEditing,afterBlur:mutations,beforePreview,previewWhileEditing,previewText};
    });
    assert.equal(editRenderWork.whileEditing,0,'typing must not mutate the hidden preview DOM');
