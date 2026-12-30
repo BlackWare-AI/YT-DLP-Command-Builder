@@ -111,7 +111,7 @@ window.NotesUI={attach(editor,options={}) {
         continue;
       }
       const start=lineStarts[first],end=lineStarts[last]+sourceLines[last].length;
-      const row=document.createElement('div');row.className='notes-preview-line';
+      const row=document.createElement('div');row.className='notes-preview-line';row.dataset.sourceStart=String(start);
       for(let sourceLine=first;sourceLine<=last;sourceLine++) {
         for(const group of groupsByLine.get(sourceLine)||[]) {
           const representative=group.anchors[group.anchors.length-1];
@@ -161,13 +161,8 @@ window.NotesUI={attach(editor,options={}) {
   preview.addEventListener('click',event=>{
     if(event.target.closest('.notes-inline-tag,.notes-inline-tag-caret-hit,.notes-inline-link'))return;
     const row=event.target.closest('.notes-preview-line');
-    const rows=Array.from(preview.querySelectorAll('.notes-preview-line'));
-    const index=row?rows.indexOf(row):rows.length-1;
-    const starts=[];let pos=0;
-    for(const line of editor.value.split(/\r?\n/)){starts.push(pos);pos+=line.length+1;}
-    const lineStart=starts[Math.max(0,index)];
-    const caret=lineStart!==undefined?lineStart:editor.value.length;
-    enterEdit(caret,caret);
+    const caret=row?Number(row.dataset.sourceStart):editor.value.length;
+    enterEdit(Number.isFinite(caret)?caret:editor.value.length,Number.isFinite(caret)?caret:editor.value.length);
   });
   preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
   editor.addEventListener('focus',()=>{field.classList.remove('is-preview');field.classList.add('is-editing');});
