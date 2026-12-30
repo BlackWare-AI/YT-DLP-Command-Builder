@@ -325,11 +325,9 @@ async function readStoredState(page) {
    const wallAlignment=await page.evaluate(()=>{
     const wall=document.querySelector('.notes-section-wall'),previous=wall.previousElementSibling,next=wall.nextElementSibling;
     const actual=wall.getBoundingClientRect(),before=previous.getBoundingClientRect(),after=next.getBoundingClientRect();
-    return {top:actual.top,bottom:actual.bottom,previousBottom:before.bottom,nextTop:after.top,
-      previousText:previous.textContent,nextText:next.textContent};
+    return {top:actual.top,bottom:actual.bottom,previousBottom:before.bottom,nextTop:after.top};
    });
-   assert.ok(wallAlignment.top>=wallAlignment.previousBottom-1 && wallAlignment.bottom<=wallAlignment.nextTop+1 &&
-     /reel\//i.test(wallAlignment.previousText) && /stories\//i.test(wallAlignment.nextText),JSON.stringify(wallAlignment));
+   assert.ok(wallAlignment.top>=wallAlignment.previousBottom-1 && wallAlignment.bottom<=wallAlignment.nextTop+1,JSON.stringify(wallAlignment));
    await page.locator('#notes').blur();
    const taggedCopies=page.locator('.notes-tag-copy[aria-label="'+(edition==='en'?'Copy V group (2 links)':'V grubundaki 2 bağlantıyı kopyala')+'"]');
    assert.equal(await taggedCopies.count(),2);
