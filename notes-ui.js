@@ -11,7 +11,7 @@ window.NotesUI={attach(editor,options={}) {
   preview.tabIndex=0;
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
-  let renderTimer=0;
+  let renderTimer=0,renderedValue=null;
   function clear(node){while(node.firstChild)node.removeChild(node.firstChild);}
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
   function copyGroup(group,tag) {
@@ -62,7 +62,11 @@ window.NotesUI={attach(editor,options={}) {
     renderTimer=0;
     const activeDialog=editor.closest('dialog');
     if(!activeDialog||!activeDialog.open)return;
-    const value=editor.value,analysis=Builder.analyzeNotes(value);
+    const value=editor.value;
+    // Multiple callers may request the same preview during one save/cleanup cycle.
+    // Keep the existing DOM when its source is unchanged; CSS handles viewport reflow.
+    if(value===renderedValue&&preview.childNodes.length)return;
+    const analysis=Builder.analyzeNotes(value);
     const links=analysis.previewLinks||[],tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){
@@ -150,6 +154,7 @@ window.NotesUI={attach(editor,options={}) {
       line=last+1;
     }
     for(const divider of separators.get(sourceLines.length)||[])addDivider(preview,divider);
+    renderedValue=value;
   }
   function addDivider(parent,item) {
     const divider=document.createElement('div');
