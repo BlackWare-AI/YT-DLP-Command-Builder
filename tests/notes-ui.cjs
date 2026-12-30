@@ -440,6 +440,19 @@ async function readStoredState(page) {
     assert.equal(previewScroll.overflow,'auto',JSON.stringify(previewScroll));
     assert.equal(await layoutPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
+   const previewBenchmark=await layoutPage.evaluate(()=>{
+    const editor=document.getElementById('notes'),samples=[];
+    for(const count of [90,450,1200]) {
+     const value=Array.from({length:count},(_,index)=>'stories/perf_user_'+index+'/'+(100000+index)+' V').join('\\n');
+     editor.value=value;
+     const start=performance.now();notesView.refreshNow();
+     samples.push({links:count,milliseconds:Number((performance.now()-start).toFixed(2)),
+      rendered:document.querySelectorAll('.notes-inline-link').length});
+    }
+    return samples;
+   });
+   assert.ok(previewBenchmark.every(sample=>sample.rendered===sample.links),JSON.stringify(previewBenchmark));
+   console.log('Link Notes preview benchmark '+edition+': '+previewBenchmark.map(sample=>sample.links+' links='+sample.milliseconds+'ms').join(', '));
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
    const visual=await context.newPage();await visual.goto(url);
