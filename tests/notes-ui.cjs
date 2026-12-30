@@ -548,6 +548,44 @@ async function readStoredState(page) {
    });
    assert.ok(previewBenchmark.every(sample=>sample.rendered===sample.links),JSON.stringify(previewBenchmark));
    console.log('Link Notes edit-mode preview benchmark '+edition+': '+previewBenchmark.map(sample=>sample.links+' links='+sample.milliseconds+'ms [ '+sample.samples.join('/')+' ]').join(', '));
+   if(edition==='tr') {
+    const baselineRenderer=fs.readFileSync(path.join(root,'tests/fixtures/notes-ui-full-rebuild-baseline.js'),'utf8');
+    const referencePage=await layoutContext.newPage();
+    await referencePage.route('**/notes-ui.js',route=>route.fulfill({status:200,contentType:'application/javascript',body:baselineRenderer}));
+    await referencePage.goto(url);await referencePage.click('#notesBtn');
+    const benchmarkSingleRowEdit=page=>page.evaluate(()=>{
+     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+     const field=editor.closest('.notes-field'),dialog=editor.closest('dialog'),lines=[];
+     if(!dialog.open)dialog.showModal();
+     editor.blur();field.classList.remove('is-preview');field.classList.add('is-editing');
+     for(let index=0;index<1200;index++)
+      lines.push(index%2===0?'reel/single_bench_'+index+'/123456':'stories/single_bench_'+index+'/123456');
+     editor.value=lines.join('\n');notesView.refreshNow();
+     const samples=[],preserved=[];
+     for(let attempt=0;attempt<4;attempt++) {
+      const suffix=attempt%2===0?'123457':'123456';
+      lines[600]='reel/single_bench_600/'+suffix;
+      editor.value=lines.join('\n');
+      const before=Array.from(preview.querySelectorAll('.notes-preview-line'));
+      const start=performance.now();notesView.refreshNow();
+      const elapsed=Number((performance.now()-start).toFixed(2));
+      const after=Array.from(preview.querySelectorAll('.notes-preview-line'));
+      const retained=before.reduce((count,node,index)=>count+(node===after[index]?1:0),0);
+      if(attempt>0){samples.push(elapsed);preserved.push(retained);}
+     }
+     const sorted=samples.slice().sort((a,b)=>a-b);
+     return {links:preview.querySelectorAll('.notes-inline-link').length,rows:preview.querySelectorAll('.notes-preview-line').length,
+      median:sorted[1],samples,preservedRows:preserved};
+    });
+    const incremental=await benchmarkSingleRowEdit(layoutPage);
+    const fullRebuild=await benchmarkSingleRowEdit(referencePage);
+    assert.equal(incremental.links,1200,JSON.stringify(incremental));
+    assert.equal(incremental.rows,1200,JSON.stringify(incremental));
+    assert.deepEqual(incremental.preservedRows,[1199,1199,1199],JSON.stringify(incremental));
+    assert.deepEqual(fullRebuild.preservedRows,[0,0,0],JSON.stringify(fullRebuild));
+    console.log('Link Notes single-row edit comparison (1200 rows, median of 3 after warm-up): incremental '+incremental.median+'ms ['+incremental.samples.join('/')+'] with '+incremental.preservedRows[0]+' rows retained; full rebuild '+fullRebuild.median+'ms ['+fullRebuild.samples.join('/')+'] with 0 rows retained.');
+    await referencePage.close();
+   }
    await layoutContext.close();
    // Capture a normal active tab; the fake clock above is only for archive timing tests.
    const visual=await context.newPage();await visual.goto(url);
