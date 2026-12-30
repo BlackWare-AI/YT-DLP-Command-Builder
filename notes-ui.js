@@ -67,8 +67,8 @@ window.NotesUI={attach(editor,options={}) {
     const activeDialog=editor.closest('dialog');
     if(!activeDialog||!activeDialog.open)return;
     const value=editor.value;
-    const preserveScrollTop=field.classList.contains('is-preview')?preview.scrollTop:rememberedPreviewScrollTop;
-    const preserveScrollLeft=field.classList.contains('is-preview')?preview.scrollLeft:rememberedPreviewScrollLeft;
+    const preserveScrollTop=rememberedPreviewScrollTop;
+    const preserveScrollLeft=rememberedPreviewScrollLeft;
     // Multiple callers may request the same preview during one save/cleanup cycle.
     // Keep the existing DOM when its source is unchanged; CSS handles viewport reflow.
     if(value===renderedValue&&preview.childNodes.length)return;
