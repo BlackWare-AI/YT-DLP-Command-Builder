@@ -115,7 +115,14 @@ window.NotesUI={attach(editor,options={}) {
     while(line<sourceLines.length) {
       const first=line;let last=line;
       while(joinAfter.has(last)&&last+1<sourceLines.length)last++;
-      for(const divider of separators.get(first)||[])addDivider(preview,divider);
+      const rowDividers=separators.get(first)||[];
+      for(const divider of rowDividers)addDivider(preview,divider);
+      // A divider already occupies its reserved blank row. Rendering that
+      // empty source line as well doubled the gap after format/section walls.
+      if(!sourceLines[first].trim() && rowDividers.some(divider=>divider.blankRow)) {
+        line=last+1;
+        continue;
+      }
       const start=lineStarts[first],end=lineStarts[last]+sourceLines[last].length;
       const row=document.createElement('div');row.className='notes-preview-line';
       for(const group of groups) {
