@@ -499,7 +499,7 @@ async function readStoredState(page) {
       copyLabels:Array.from(document.querySelectorAll('.notes-tag-copy'),button=>button.getAttribute('aria-label'))};
    });
    assert.equal(switched.activeTab,'reels');
-   assert.equal(switched.content,'reel/transitionReel1 V\\n');
+   assert.equal(switched.content,'reel/transitionReel1 V\n');
    assert.deepEqual(switched.copyLabels,['V grubundaki 1 bağlantıyı kopyala']);
    }
    if(edition==='tr') {
