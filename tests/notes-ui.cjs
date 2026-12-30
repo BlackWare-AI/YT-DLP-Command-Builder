@@ -639,6 +639,14 @@ async function readStoredState(page) {
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
+   await visual.waitForFunction(()=>document.querySelector('#notesCount').textContent==='4 link');
+   const notesTextColors=await visual.evaluate(()=>({
+    heading:getComputedStyle(document.querySelector('#notesTitle')).color,
+    editor:getComputedStyle(document.querySelector('#notes')).color,
+    preview:getComputedStyle(document.querySelector('.notes-preview-surface')).color
+   }));
+   assert.equal(notesTextColors.editor,notesTextColors.heading);
+   assert.equal(notesTextColors.preview,notesTextColors.heading);
    const previewState=await visual.evaluate(()=>{
     const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left,rectTops:Array.from(node.getClientRects(),rect=>rect.top)}));
     const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
