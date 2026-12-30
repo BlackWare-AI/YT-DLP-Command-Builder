@@ -634,6 +634,15 @@ async function readStoredState(page) {
     return wall&&next?{gap:next.getBoundingClientRect().top-wall.getBoundingClientRect().bottom}:null;
    });
    assert.ok(wallSpacing&&Math.abs(wallSpacing.gap)<=1,JSON.stringify(wallSpacing));
+   const wallRowClick=await visual.evaluate(()=>{
+    const editor=document.getElementById('notes'),value=editor.value;
+    const target=Array.from(document.querySelectorAll('.notes-preview-line')).at(-1);
+    target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    return {selectionStart:editor.selectionStart,expected:value.indexOf('stories/after/123')};
+   });
+   assert.equal(wallRowClick.selectionStart,wallRowClick.expected,
+    'clicking a preview row after a hidden divider must use its exact source offset');
+   await visual.locator('#notes').blur();
    // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
    // natural wrapping, and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
