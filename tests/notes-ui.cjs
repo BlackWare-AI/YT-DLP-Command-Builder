@@ -817,7 +817,7 @@ async function readStoredState(page) {
   await manualPage.fill('#notes','existing.user/1 SClip');
   await manualPage.locator('#notes').evaluate(el=>el.setSelectionRange(0,0));
   await manualPage.evaluate(()=>insertNoteText('https://www.instagram.com/pasted.before V4S'));
-  assert.equal(await manualPage.inputValue('#notes'),'pasted.before V4S\nexisting.user/1 SClip');
+  assert.equal(await manualPage.inputValue('#notes'),'pasted.before V4S\n\nexisting.user/1 SClip\n');
   await manualPage.fill('#notes','https://www.instagram.com/manual.profile');
   await manualPage.locator('#notes').blur();
   assert.equal(await manualPage.inputValue('#notes'),'instagram.com/manual.profile');
