@@ -212,9 +212,13 @@ public final class AppSmokeTest extends InstrumentationTestCase {
                 ClipboardManager cm=(ClipboardManager)activity.getSystemService(Activity.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("notes","https://www.instagram.com/hilaalats?psln=abc== V4S"));
             });
+            awaitClipboardWindowFocus();
+            await("Android.readClipboard().includes('hilaalats?psln=abc== V4S')");
             js("document.getElementById('notesBtn').click();document.getElementById('notes').setSelectionRange(0,0);document.getElementById('notesPaste').click();true");
-            await("JSON.parse(Android.getState()).notesStories.startsWith('hilaalats V4S') && JSON.parse(Android.getState()).notesStories.includes('stock.user') && !JSON.parse(Android.getState()).notesStories.includes('psln')");
+            // The editor keeps pending changes in the native draft store until the dialog closes.
+            await("document.getElementById('notes').value.startsWith('hilaalats V4S') && document.getElementById('notes').value.includes('stock.user') && !document.getElementById('notes').value.includes('psln')");
             js("document.getElementById('notesClose').click();true");
+            await("JSON.parse(Android.getState()).notes.startsWith('hilaalats V4S') && JSON.parse(Android.getState()).notes.includes('stock.user') && !JSON.parse(Android.getState()).notes.includes('psln')");
             js("document.getElementById('copy').click();true");
             await("JSON.parse(Android.getState()).history.length===1 && JSON.parse(Android.getState()).links==='' && document.getElementById('links').value==='' && JSON.parse(Android.getState()).cuts.length===0 && document.querySelectorAll('#cuts .cut').length===0 && document.getElementById('itemOnly').value==='' && JSON.parse(Android.getState()).selection.only==='' && JSON.parse(Android.getState()).notes.includes('stock.user')");
             AtomicReference<String> clipboard = new AtomicReference<>();

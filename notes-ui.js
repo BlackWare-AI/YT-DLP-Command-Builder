@@ -86,11 +86,15 @@ window.NotesUI={attach(editor,options={}) {
     if(!activeDialog||!activeDialog.open)return;
     const value=editor.value,analysis=Builder.analyzeNotes(value);
     const links=routeLinks(value),tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
-    const groupByTag=new Map();
-    for(const group of groups)for(const anchor of group.anchors)groupByTag.set(anchor.start,group);
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
     for(const line of sourceLines){lineStarts.push(offset);offset+=line.length+1;}
     const lineIndexFor=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<=position)low=mid+1;else high=mid;}return Math.max(0,low-1);};
+    const lineIndexAtOrAfter=position=>{let low=0,high=lineStarts.length;while(low<high){const mid=(low+high)>>1;if(lineStarts[mid]<position)low=mid+1;else high=mid;}return low;};
+    const linksByLine=new Map(),tagsByLine=new Map(),groupsByLine=new Map();
+    const indexByLine=(map,index,item)=>{if(!map.has(index))map.set(index,[]);map.get(index).push(item);};
+    for(const link of links)indexByLine(linksByLine,lineIndexFor(link.start),link);
+    for(const tag of tags)indexByLine(tagsByLine,lineIndexFor(tag.start),tag);
+    for(const group of groups)if(group.anchors.length)indexByLine(groupsByLine,lineIndexFor(group.anchors[0].start),group);
     const separatorOffsets=new Set((analysis.separatorGroups||[]).map(group=>group.offset));
     const joinAfter=new Map();
     let inlinePairPosition=0;
@@ -106,7 +110,7 @@ window.NotesUI={attach(editor,options={}) {
     }
     const separators=new Map();
     for(const group of analysis.separatorGroups||[]) {
-      const index=lineStarts.findIndex(start=>start>=group.offset),key=index<0?sourceLines.length:index;
+      const key=lineIndexAtOrAfter(group.offset);
       if(!separators.has(key))separators.set(key,[]);
       separators.get(key).push(group);
     }
@@ -125,18 +129,19 @@ window.NotesUI={attach(editor,options={}) {
       }
       const start=lineStarts[first],end=lineStarts[last]+sourceLines[last].length;
       const row=document.createElement('div');row.className='notes-preview-line';
-      for(const group of groups) {
-        const firstAnchor=group.anchors[0];
-        if(firstAnchor&&firstAnchor.start>=start&&firstAnchor.start<end) {
-          // One visible chip represents the complete same-format group.
-          // Keep its source range at the group's final tag for in-place editing.
+      for(let sourceLine=first;sourceLine<=last;sourceLine++) {
+        for(const group of groupsByLine.get(sourceLine)||[]) {
           const representative=group.anchors[group.anchors.length-1];
           if(representative)addTag(row,representative,group);
         }
       }
       const events=[];
-      for(const link of links)if(link.start>=start&&link.end<=end)events.push({start:link.start,end:link.end,type:'link',item:link});
-      for(const tag of tags)if(tag.start>=start&&tag.end<=end)events.push({start:tag.start,end:tag.end,type:'tag',item:tag});
+      for(let sourceLine=first;sourceLine<=last;sourceLine++) {
+        for(const link of linksByLine.get(sourceLine)||[])
+          if(link.start>=start&&link.end<=end)events.push({start:link.start,end:link.end,type:'link',item:link});
+        for(const tag of tagsByLine.get(sourceLine)||[])
+          if(tag.start>=start&&tag.end<=end)events.push({start:tag.start,end:tag.end,type:'tag',item:tag});
+      }
       for(let current=first;current<last;current++) {
         const join=joinAfter.get(current);
         if(join)events.push({start:join.start,end:join.end,type:'separator'});
