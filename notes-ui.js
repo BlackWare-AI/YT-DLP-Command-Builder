@@ -14,7 +14,6 @@ window.NotesUI={attach(editor,options={}) {
   field.classList.add('is-preview');
   let renderTimer=0,renderedValue=null;
   let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0;
-  function clear(node){while(node.firstChild)node.removeChild(node.firstChild);}
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
   function copyGroup(group,tag) {
     const copied=group.urls.map(value=>{
@@ -39,6 +38,7 @@ window.NotesUI={attach(editor,options={}) {
   }
   function addTag(line,tag,group) {
     const wrap=document.createElement('span');wrap.className='notes-tag-control';
+    wrap.__notesTag=tag;wrap.__notesGroup=group;
     const chip=document.createElement('button');
     chip.type='button';chip.className='notes-inline-tag'+(group?' notes-tag-copy':'');
     chip.textContent=tag.text;
@@ -46,14 +46,26 @@ window.NotesUI={attach(editor,options={}) {
       const label=isEnglish?'Copy '+tag.text+' group ('+group.urls.length+' links)':tag.text+' grubundaki '+group.urls.length+' bağlantıyı kopyala';
       chip.setAttribute('aria-label',label);chip.title=label;
       chip.addEventListener('pointerdown',event=>event.preventDefault());
-      chip.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();copyGroup(group,tag.text);});
+      chip.addEventListener('click',event=>{
+        event.preventDefault();event.stopPropagation();
+        const currentTag=wrap.__notesTag||tag;
+        copyGroup(wrap.__notesGroup||group,currentTag.text);
+      });
       const caret=document.createElement('span');caret.className='notes-inline-tag-caret-hit';
       caret.setAttribute('aria-label',isEnglish?'Edit '+tag.text+' tag':tag.text+' etiketini düzenle');
       caret.title=isEnglish?'Edit tag':'Etiketi düzenle';
-      caret.addEventListener('pointerdown',event=>{event.preventDefault();event.stopPropagation();enterEdit(tag.end,tag.end);});
+      caret.addEventListener('pointerdown',event=>{
+        event.preventDefault();event.stopPropagation();
+        const currentTag=wrap.__notesTag||tag;
+        enterEdit(currentTag.end,currentTag.end);
+      });
       wrap.append(chip,caret);
     } else {
-      chip.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();enterEdit(tag.start,tag.end);});
+      chip.addEventListener('click',event=>{
+        event.preventDefault();event.stopPropagation();
+        const currentTag=wrap.__notesTag||tag;
+        enterEdit(currentTag.start,currentTag.end);
+      });
       wrap.appendChild(chip);
     }
     line.appendChild(wrap);
@@ -106,13 +118,29 @@ window.NotesUI={attach(editor,options={}) {
       if(!separators.has(key))separators.set(key,[]);
       separators.get(key).push(group);
     }
-    clear(preview);
+
+    // Describe the complete visual sequence, then replace only nodes whose rendered
+    // content actually changed. Existing rows can survive upstream offset shifts:
+    // their source offsets and interactive targets are refreshed in place below.
+    const nextNodes=[];
+    const addDividerDescriptor=divider=>{
+      const signature=JSON.stringify([divider.offset,divider.count,!!divider.wall,!!divider.gap,!!divider.blankRow]);
+      nextNodes.push({
+        key:'divider:'+divider.offset+':'+(divider.wall?'wall':'group'),
+        signature,
+        create:()=>{
+          const holder=document.createDocumentFragment();
+          addDivider(holder,divider);
+          return holder.firstChild;
+        }
+      });
+    };
     let line=0;
     while(line<sourceLines.length) {
       const first=line;let last=line;
       while(joinAfter.has(last)&&last+1<sourceLines.length)last++;
       const rowDividers=separators.get(first)||[];
-      for(const divider of rowDividers)addDivider(preview,divider);
+      for(const divider of rowDividers)addDividerDescriptor(divider);
       // A divider already occupies its reserved blank row. Rendering that
       // empty source line as well doubled the gap after format/section walls.
       if(!sourceLines[first].trim() && rowDividers.some(divider=>divider.blankRow)) {
@@ -120,11 +148,11 @@ window.NotesUI={attach(editor,options={}) {
         continue;
       }
       const start=lineStarts[first],end=lineStarts[last]+sourceLines[last].length;
-      const row=document.createElement('div');row.className='notes-preview-line';row.dataset.sourceStart=String(start);
+      const rowGroups=[];
       for(let sourceLine=first;sourceLine<=last;sourceLine++) {
         for(const group of groupsByLine.get(sourceLine)||[]) {
           const representative=group.anchors[group.anchors.length-1];
-          if(representative)addTag(row,representative,group);
+          if(representative)rowGroups.push({tag:representative,group});
         }
       }
       const events=[];
@@ -139,26 +167,86 @@ window.NotesUI={attach(editor,options={}) {
         if(join)events.push({start:join.start,end:join.end,type:'separator'});
       }
       const rank={link:0,separator:1,tag:2};events.sort((x,y)=>x.start-y.start||rank[x.type]-rank[y.type]);
-      let cursor=start;
-      for(const event of events) {
-        if(event.start<cursor)continue;
-        appendText(row,value.slice(cursor,event.start));
-        if(event.type==='link') {
-          const anchor=document.createElement('span');anchor.className='notes-inline-link';
-          anchor.textContent=event.item.text;anchor.tabIndex=0;anchor.setAttribute('role','link');
-          anchor.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();enterEdit(event.item.start,event.item.end);});
-          anchor.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enterEdit(event.item.start,event.item.end);}});
-          row.appendChild(anchor);cursor=event.end;
-        } else if(event.type==='separator') {
-          const dot=document.createElement('span');dot.className='notes-inline-separator';dot.textContent=' · ';row.appendChild(dot);cursor=event.end;
-        } else cursor=event.end;
-      }
-      appendText(row,value.slice(cursor,end));
-      if(!row.childNodes.length)row.appendChild(document.createTextNode('\u00a0'));
-      preview.appendChild(row);
+      const rowLinks=events.filter(event=>event.type==='link').map(event=>event.item);
+      const relativeState={
+        text:value.slice(start,end),
+        lineCount:last-first+1,
+        links:rowLinks.map(item=>[item.start-start,item.end-start,item.text,item.category]),
+        tags:events.filter(event=>event.type==='tag').map(event=>[event.start-start,event.end-start,event.item.text]),
+        separators:events.filter(event=>event.type==='separator').map(event=>[event.start-start,event.end-start]),
+        groups:rowGroups.map(item=>[item.tag.text,item.tag.start-start,item.tag.end-start,item.group.urls])
+      };
+      const signature=JSON.stringify(relativeState);
+      const descriptor={
+        key:'row:'+first,
+        signature,
+        create:()=>{
+          const row=document.createElement('div');row.className='notes-preview-line';
+          row.dataset.sourceStart=String(start);
+          for(const item of rowGroups)addTag(row,item.tag,item.group);
+          let cursor=start;
+          for(const event of events) {
+            if(event.start<cursor)continue;
+            appendText(row,value.slice(cursor,event.start));
+            if(event.type==='link') {
+              const anchor=document.createElement('span');anchor.className='notes-inline-link';
+              anchor.textContent=event.item.text;anchor.tabIndex=0;anchor.setAttribute('role','link');
+              anchor.__notesItem=event.item;
+              anchor.addEventListener('click',e=>{
+                e.preventDefault();e.stopPropagation();
+                const item=anchor.__notesItem;
+                if(item)enterEdit(item.start,item.end);
+              });
+              anchor.addEventListener('keydown',e=>{
+                if(e.key==='Enter'||e.key===' '){
+                  e.preventDefault();
+                  const item=anchor.__notesItem;
+                  if(item)enterEdit(item.start,item.end);
+                }
+              });
+              row.appendChild(anchor);cursor=event.end;
+            } else if(event.type==='separator') {
+              const dot=document.createElement('span');dot.className='notes-inline-separator';dot.textContent=' · ';row.appendChild(dot);cursor=event.end;
+            } else cursor=event.end;
+          }
+          appendText(row,value.slice(cursor,end));
+          if(!row.childNodes.length)row.appendChild(document.createTextNode('\u00a0'));
+          return row;
+        },
+        update:row=>{
+          row.dataset.sourceStart=String(start);
+          const tagControls=row.querySelectorAll('.notes-tag-control');
+          for(let index=0;index<tagControls.length;index++) {
+            const item=rowGroups[index];
+            if(item) {
+              tagControls[index].__notesTag=item.tag;
+              tagControls[index].__notesGroup=item.group;
+            }
+          }
+          const linkElements=row.querySelectorAll('.notes-inline-link');
+          for(let index=0;index<linkElements.length;index++)linkElements[index].__notesItem=rowLinks[index]||null;
+        }
+      };
+      nextNodes.push(descriptor);
       line=last+1;
     }
-    for(const divider of separators.get(sourceLines.length)||[])addDivider(preview,divider);
+    for(const divider of separators.get(sourceLines.length)||[])addDividerDescriptor(divider);
+
+    for(let index=0;index<nextNodes.length;index++) {
+      const descriptor=nextNodes[index];
+      const current=preview.childNodes[index]||null;
+      let node=current;
+      if(!node||node.__notesRenderKey!==descriptor.key||node.__notesRenderSignature!==descriptor.signature)
+        node=descriptor.create();
+      if(descriptor.update)descriptor.update(node);
+      node.__notesRenderKey=descriptor.key;
+      node.__notesRenderSignature=descriptor.signature;
+      if(node!==current) {
+        if(current)preview.replaceChild(node,current);
+        else preview.appendChild(node);
+      }
+    }
+    while(preview.childNodes.length>nextNodes.length)preview.removeChild(preview.lastChild);
     renderedValue=value;
     if(field.classList.contains('is-preview')) {
       preview.scrollTop=preserveScrollTop;
