@@ -393,7 +393,7 @@ function formatChainTime(value) {
 }
 function commandChainSummary(result) {
   const settings=result.settings||{},mode=settings.mode;
-  const motor=settings.engine==='normal' ? commandChainMessage('Normal','Normal') : commandChainMessage('Deneysel','Experimental');
+  const motor=settings.engine==='normal' ? commandChainMessage('Normal','Normal') : commandChainMessage('Sanal','Experimental');
   const modes={
     av:commandChainMessage('Tam Video','Full Video'),
     video:commandChainMessage('Yalnızca Video','Video Only'),
@@ -625,7 +625,7 @@ function showHistory(keepPage=false) {
     const item=document.createElement('details');item.className='history-item';
     const summary=document.createElement('summary');
     summary.textContent=d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' | '+(Array.isArray(h.urls) ? h.urls.length : h.count)+' bağlantı | '+
-      ({av:'Tam Video',video:'Yalnızca Video',audio:'Yalnızca Ses',still:'Yalnızca Kesit',frame:'Yalnızca Kare',frame_sclip:'Kesit ve Kare'}[h.mode] || h.mode)+' | '+(h.engine==='normal'?'Normal':'Deneysel');
+      ({av:'Tam Video',video:'Yalnızca Video',audio:'Yalnızca Ses',still:'Yalnızca Kesit',frame:'Yalnızca Kare',frame_sclip:'Kesit ve Kare'}[h.mode] || h.mode)+' | '+(h.engine==='normal'?'Normal':'Sanal');
     item.append(summary);
     let loaded=false;
     item.addEventListener('toggle',()=>{
