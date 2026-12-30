@@ -55,7 +55,7 @@ async function readStoredState(page) {
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'false');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),true);
-   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Paste the command into Termux\. Requires Termux, yt-dlp Nightly, 0xvd and FFmpeg\. Version 1\.6\.0/:/Termux, yt-dlp ve FFmpeg gerekir\. Sürüm 1\.6\.0/);
+   assert.match(await page.textContent('#footerHelp'),edition==='en'?/Paste the command into Termux\. Requires Termux, yt-dlp Nightly, 0xvd and FFmpeg\. Version 1\.6\.5/:/Termux, yt-dlp ve FFmpeg gerekir\. Sürüm 1\.6\.5/);
    assert.equal(await page.getAttribute('#footerInfo','aria-expanded'),'true');
    await page.click('#footerInfo');
    assert.equal(await page.locator('#footerHelp').isVisible(),false);
