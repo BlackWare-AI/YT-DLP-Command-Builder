@@ -566,7 +566,7 @@ await page.click('#checkUpdate');
   await fillField(splitPage,'#notes','reel/legacyreel V\nreel/newclip V4S');
   await splitPage.click('#notesTabStories');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='stories' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
-  assert.equal(await splitPage.inputValue('#notes'),'stories/legacy.story/123 V1s\nV1s\n\nstories/new.story/456 S\n');
+  assert.equal(await splitPage.inputValue('#notes'),'legacy.story/123 V1s\nV1s\n\nnew.story/456 S\n');
   await splitPage.click('#notesTabReels');
   await splitPage.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels' && !document.querySelector('.notes-editor').classList.contains('notes-switching'));
   assert.equal(await splitPage.inputValue('#notes'),'reel/legacyreel V\n\nreel/newclip V4S\n');
