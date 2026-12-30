@@ -577,16 +577,16 @@ async function readStoredState(page) {
      return {value:document.getElementById('notes').value,chips,links,hits:document.querySelectorAll('.notes-inline-tag-caret-hit').length};
     });
     assert.equal(movedTagState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(value),movedTagFixture));
-    assert.equal(movedTagState.chips.length,2);
-    assert.equal(movedTagState.hits,2);
-    assert.ok(movedTagState.chips.every(chip=>chip.left>=movedTagState.links[1].right-1),JSON.stringify(movedTagState));
-    const firstTagEnd=await visual.evaluate(()=>Builder.noteVisualTags(document.getElementById('notes').value)[0].end);
-    await visual.locator('.notes-inline-tag-caret-hit').first().dispatchEvent('pointerdown',{pointerId:91});
-    assert.equal(await visual.locator('#notes').evaluate(el=>el.selectionStart),firstTagEnd,'tag right-edge hit area must place the caret after the source tag');
-    await visual.keyboard.type('X');
-    assert.match(await visual.inputValue('#notes'),/V X|VX/,'source tag remains editable from its relocated visual position');
-    await visual.keyboard.press('Backspace');
-    assert.equal(await visual.inputValue('#notes'),movedTagState.value,'the source tag can be deleted with the keyboard');
+     assert.equal(movedTagState.chips.length,1,'one same-format group must render one visible tag');
+     assert.equal(movedTagState.hits,1,'the group tag keeps one editable caret target');
+     assert.ok(movedTagState.chips.every(chip=>chip.left>=movedTagState.links[1].right-1),JSON.stringify(movedTagState));
+     const lastTagEnd=await visual.evaluate(()=>Builder.noteVisualTags(document.getElementById('notes').value).at(-1).end);
+     await visual.locator('.notes-inline-tag-caret-hit').first().dispatchEvent('pointerdown',{pointerId:91});
+     assert.equal(await visual.locator('#notes').evaluate(el=>el.selectionStart),lastTagEnd,'group tag right-edge hit area must place the caret after its representative source tag');
+     await visual.keyboard.type('X');
+     assert.match(await visual.inputValue('#notes'),/V X|VX/,'source tag remains editable from its relocated visual position');
+     await visual.keyboard.press('Backspace');
+     assert.equal(await visual.inputValue('#notes'),movedTagState.value,'the source tag can be deleted with the keyboard');
     // Probe different group sizes and both route types; separators must follow the preceding
     // shortened link, and every tag must sit after the group's final visible link.
     for(const kind of ['reel','stories']) for(const count of [1,2,3,5,7]) {
@@ -665,7 +665,7 @@ async function readStoredState(page) {
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD/123 S\n\n';
    await visual.fill('#notes',measureMergeText);await visual.locator('#notes').blur();
-   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===4 &&
+    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-tag').length===3 &&
      document.querySelectorAll('.notes-group-divider').length===3);
    const measureMerge=await visual.evaluate(()=>{
     const editor=document.getElementById('notes'),analysis=Builder.analyzeNotes(editor.value);
