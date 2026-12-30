@@ -358,15 +358,15 @@
       return url.href;
     } catch(e) { return null; }
   }
+const noteRoutePattern=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
+const noteVisualPattern=new RegExp(String.raw`(^|[\s(])(${noteRoutePattern})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
+const notePreviewRoutePattern=/(?:https?:\/\/(?:www\.)?instagram\.com\/)?(stories\/([a-z0-9._]+)\/(\d+)|([a-z0-9._]+)\/(\d+)|reel\/([a-z0-9_-]+)|(?:reels?|p|tv)\/([a-z0-9_-]+))\/?(?:[?#][^\s)]*)?/ig;
   // Shared one-entry analysis cache: the overlay and debounced link counter consume the same result.
   let notesAnalysisSource=null,notesAnalysisResult=null;
   function analyzeNotes(text) {
     const source=String(text);
     if(source===notesAnalysisSource && notesAnalysisResult) return notesAnalysisResult;
     const lines=source.split('\n'),separatorGroups=[],visualTags=[],taggedLinkGroups=[],previewLinks=[];
-    const route=String.raw`(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?(?:stories\/[a-z0-9._]+(?:\/[a-z0-9_-]+)?|[a-z0-9._]+\/\d+|(?:reel|p|tv)\/[a-z0-9_-]+|(?:www\.)?instagram\.com\/[a-z0-9._]+)\/?(?:[?#][^\s)]*)?`;
-    const visualPattern=new RegExp(String.raw`(^|[\s(])(${route})(\)?)\s+([ASV](?:X[0-9]?|[0-9]{0,2}))(?=$|\s|[(:])`,'gi');
-    const previewRoutePattern=/(?:https?:\/\/(?:www\.)?instagram\.com\/)?(stories\/([a-z0-9._]+)\/(\d+)|([a-z0-9._]+)\/(\d+)|reel\/([a-z0-9_-]+)|(?:reels?|p|tv)\/([a-z0-9_-]+))\/?(?:[?#][^\s)]*)?/ig;
     let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
     let active=null,copyCategory=null;
     const canonicalPrefix='https://www.instagram.com',canonicalByRoute=new Map();
@@ -382,9 +382,9 @@
     for(const line of lines) {
       const urls=parseNoteUrls(line,true);
       const lineUrlSet=new Set(urls);
-      previewRoutePattern.lastIndex=0;
+      notePreviewRoutePattern.lastIndex=0;
       let previewMatch;
-      while((previewMatch=previewRoutePattern.exec(line))) {
+      while((previewMatch=notePreviewRoutePattern.exec(line))) {
         const raw=previewMatch[0],canonical=canonicalRoute(raw);
         if(!canonical || !lineUrlSet.has(canonical)) continue;
         const story=!!previewMatch[2]||!!previewMatch[4];
@@ -427,10 +427,10 @@
       if(line.trim()) terminalBlank=null;
       else if(terminalBlank===null) terminalBlank=position;
 
-      visualPattern.lastIndex=0;
+      noteVisualPattern.lastIndex=0;
       const lineTags=[];
       let match;
-      while((match=visualPattern.exec(line))) {
+      while((match=noteVisualPattern.exec(line))) {
         const validRoute=lineUrlSet.has(canonicalRoute(match[2]));
         if(!validRoute) continue;
         const start=position+match.index+match[0].lastIndexOf(match[4]);
