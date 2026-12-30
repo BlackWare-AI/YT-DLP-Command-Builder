@@ -215,7 +215,10 @@
       while(before>=0 && !lines[before].trim()) before--;
       while(after<lines.length && !lines[after].trim()) after++;
       if(before<0 || after>=lines.length || !noteLink(lines[before]) || !noteLink(lines[after])) return true;
-      return noteCategory(lines[before])!==noteCategory(lines[after]);
+      if(noteCategory(lines[before])!==noteCategory(lines[after])) return true;
+      // Keep one user-requested blank row between links of the same category.
+      // Repeated Enter presses still normalize to a single visual row.
+      return i===0 || Boolean(lines[i-1].trim());
     });
     // Reserve one empty row for each format-tag change; the section boundary above
     // already owns its row, so adjacent Reels/Stories transitions are not duplicated.
