@@ -559,12 +559,12 @@ async function readStoredState(page) {
      if(!dialog.open)dialog.showModal();
      editor.blur();field.classList.remove('is-preview');field.classList.add('is-editing');
      for(let index=0;index<1200;index++)
-      lines.push(index%2===0?'reel/single_bench_'+index+'/123456':'stories/single_bench_'+index+'/123456');
+      lines.push(index%2===0?'reel/reelbench'+index+'/123456':'stories/storybench'+index+'/123456');
      editor.value=lines.join('\n');notesView.refreshNow();
      const samples=[],preserved=[];
      for(let attempt=0;attempt<4;attempt++) {
       const suffix=attempt%2===0?'123457':'123456';
-      lines[600]='reel/single_bench_600/'+suffix;
+      lines[600]='reel/reelbench600/'+suffix;
       editor.value=lines.join('\n');
       const before=Array.from(preview.querySelectorAll('.notes-preview-line'));
       const start=performance.now();notesView.refreshNow();
