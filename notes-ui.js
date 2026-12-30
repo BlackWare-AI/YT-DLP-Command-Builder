@@ -163,8 +163,9 @@ window.NotesUI={attach(editor,options={}) {
     if(field.classList.contains('is-preview')) {
       preview.scrollTop=preserveScrollTop;
       preview.scrollLeft=preserveScrollLeft;
-      rememberedPreviewScrollTop=preview.scrollTop;
-      rememberedPreviewScrollLeft=preview.scrollLeft;
+      // Keep the requested offsets without synchronously reading layout-dependent scroll values.
+      rememberedPreviewScrollTop=preserveScrollTop;
+      rememberedPreviewScrollLeft=preserveScrollLeft;
     }
   }
   function addDivider(parent,item) {
