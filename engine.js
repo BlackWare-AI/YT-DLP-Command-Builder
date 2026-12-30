@@ -369,6 +369,11 @@
     const previewRoutePattern=/(?:https?:\/\/(?:www\.)?instagram\.com\/)?(stories\/([a-z0-9._]+)\/(\d+)|([a-z0-9._]+)\/(\d+)|reel\/([a-z0-9_-]+)|(?:reels?|p|tv)\/([a-z0-9_-]+))\/?(?:[?#][^\s)]*)?/ig;
     let position=0,tag=null,blank=null,count=0,category=null,terminalBlank=null;
     let active=null,copyCategory=null;
+    const canonicalPrefix='https://www.instagram.com',canonicalByRoute=new Map();
+    const canonicalRoute=raw=>{
+      if(!canonicalByRoute.has(raw))canonicalByRoute.set(raw,canonicalNoteRouteCandidate(raw));
+      return canonicalByRoute.get(raw);
+    };
     const flush=()=>{
       if(active && active.urls.length && active.anchors.length)
         taggedLinkGroups.push({tag:active.tag,urls:active.urls,anchors:active.anchors});
@@ -380,15 +385,15 @@
       previewRoutePattern.lastIndex=0;
       let previewMatch;
       while((previewMatch=previewRoutePattern.exec(line))) {
-        const raw=previewMatch[0],canonical=canonicalNoteRouteCandidate(raw);
+        const raw=previewMatch[0],canonical=canonicalRoute(raw);
         if(!canonical || !lineUrlSet.has(canonical)) continue;
         const story=!!previewMatch[2]||!!previewMatch[4];
         const id=story?(previewMatch[2]?previewMatch[3]:previewMatch[5]):(previewMatch[6]||previewMatch[7]);
         let path;
         if(story) path=(previewMatch[2]||previewMatch[4])+'/...'+id.slice(-3);
         else {
-          const parts=new URL(canonical).pathname.split('/').filter(Boolean);
-          path=(parts[0]==='reels'?'reel':parts[0])+'/'+(parts[1]||id);
+          const canonicalPath=canonical.slice(canonicalPrefix.length),routeName=canonicalPath.slice(1,canonicalPath.indexOf('/',1));
+          path=(routeName==='reels'?'reel':routeName)+'/'+id;
         }
         previewLinks.push({
           start:position+previewMatch.index,
@@ -398,7 +403,7 @@
       }
       let nextCategory=null;
       if(urls.length) {
-        const path=new URL(urls[0]).pathname.toLowerCase();
+        const path=urls[0].slice(canonicalPrefix.length).toLowerCase();
         if(path.startsWith('/stories/')) nextCategory='stories';
         else if(path.startsWith('/reel/')||path.startsWith('/p/')||path.startsWith('/tv/')) nextCategory='reels';
       }
@@ -426,7 +431,7 @@
       const lineTags=[];
       let match;
       while((match=visualPattern.exec(line))) {
-        const validRoute=lineUrlSet.has(canonicalNoteRouteCandidate(match[2]));
+        const validRoute=lineUrlSet.has(canonicalRoute(match[2]));
         if(!validRoute) continue;
         const start=position+match.index+match[0].lastIndexOf(match[4]);
         const range={start,end:start+match[4].length,text:match[4]};
