@@ -135,6 +135,39 @@ async function readStoredState(page) {
    assert.ok(previewRenderWork.whileEditing>0,'the visual preview stays synchronized while editing');
    assert.equal(previewRenderWork.afterRepeat,0,'repeated renders of unchanged text must not rebuild the preview DOM');
    assert.match(previewRenderWork.previewText,/typing[.]performance/);
+   const targetedPreviewPatch=await renderPage.evaluate(async()=>{
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
+    notesView.enterEdit(0,0);
+    editor.value='reel/target.one/111\nstories/keep.two/222\nreel/keep.three/333';
+    notesView.refreshNow();
+    const before=Array.from(preview.querySelectorAll('.notes-preview-line'));
+    let changedNodes=0;
+    const observer=new MutationObserver(records=>{
+     changedNodes+=records.reduce((total,record)=>total+record.addedNodes.length+record.removedNodes.length,0);
+    });
+    observer.observe(preview,{childList:true});
+    // A one-character edit in the first row shifts every later source offset,
+    // but the later preview rows should keep their DOM identity.
+    editor.value='reel/target.one/1110\nstories/keep.two/222\nreel/keep.three/333';
+    notesView.refreshNow();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    observer.disconnect();
+    const after=Array.from(preview.querySelectorAll('.notes-preview-line'));
+    const secondLink=after[1].querySelector('.notes-inline-link');
+    secondLink.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    return {
+     changedRowReplaced:after[0]!==before[0],
+     unchangedRowsPreserved:after.length===before.length&&after[1]===before[1]&&after[2]===before[2],
+     changedNodes,
+     selectedText:editor.value.slice(editor.selectionStart,editor.selectionEnd),
+     rowCount:after.length
+    };
+   });
+   assert.equal(targetedPreviewPatch.rowCount,3,JSON.stringify(targetedPreviewPatch));
+   assert.equal(targetedPreviewPatch.changedRowReplaced,true,'editing one source row must patch that preview row');
+   assert.equal(targetedPreviewPatch.unchangedRowsPreserved,true,'unmodified rows must retain their DOM identity when earlier source offsets shift');
+   assert.equal(targetedPreviewPatch.changedNodes,2,'a single-row edit must replace only the changed preview node');
+   assert.equal(targetedPreviewPatch.selectedText,'stories/keep.two/222','reused rows must refresh link source offsets after an earlier row grows');
    await renderContext.close();
    await page.click('#notesBtn');
    const notesTypography=await page.locator('#notes').evaluate(el=>({font:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight}));
