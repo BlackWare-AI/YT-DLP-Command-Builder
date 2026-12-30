@@ -437,7 +437,17 @@ function renderCommandChain() {
   records.forEach(record=>{
     const wrap=document.createElement('div');wrap.className='chain-record-wrap';
     const item=document.createElement('div');item.className='chain-record';
-    item.contentEditable='true';item.spellcheck=false;item.textContent=record.summary;
+    item.contentEditable='true';item.spellcheck=false;
+    const summary=String(record.summary||''),lines=summary.split('\\n');
+    if(!/ · \\d+ links?/.test(lines[0])) {
+      const shownLinks=(lines[1]||'').trim();
+      const count=Number.isFinite(Number(record.linkCount)) ? Number(record.linkCount) : (shownLinks ? shownLinks.split(' · ').length : 0);
+      const label=commandChainMessage(count+' link',count===1?'1 link':count+' links');
+      const parts=lines[0].split(' · ');
+      parts.splice(Math.min(2,parts.length),0,label);
+      lines[0]=parts.join(' · ');
+    }
+    item.textContent=lines.join('\\n');
     item.setAttribute('role','textbox');
     item.setAttribute('aria-label',commandChainMessage('Komut kaydı. Bir bölümünü silmek tüm komutu kaldırır.','Command entry. Deleting any part removes the entire command.'));
     const remove=()=>removeCommandChainEntry(record.id);
