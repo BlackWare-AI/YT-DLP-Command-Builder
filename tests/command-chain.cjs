@@ -188,11 +188,11 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#copy').click();
   await page.waitForFunction(()=>window.readPersistedState().commandChain?.length===1);
   await page.locator('#modes button[data-value="audio"]').click();
-  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINTWO/\\nhttps://www.instagram.com/reel/CHAINTHREE/\\nhttps://www.instagram.com/reel/CHAINFOUR/');
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINTWO/\nhttps://www.instagram.com/reel/CHAINTHREE/\nhttps://www.instagram.com/reel/CHAINFOUR/');
   await page.locator('#copy').click();
   await page.waitForFunction(()=>window.readPersistedState().commandChain?.length===2);
   // Repeating an identical command must create a second independent chain entry.
-  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINTWO/\\nhttps://www.instagram.com/reel/CHAINTHREE/\\nhttps://www.instagram.com/reel/CHAINFOUR/');
+  await page.locator('#links').fill('https://www.instagram.com/reel/CHAINTWO/\nhttps://www.instagram.com/reel/CHAINTHREE/\nhttps://www.instagram.com/reel/CHAINFOUR/');
   await page.locator('#copy').click();
   await page.waitForFunction(()=>window.readPersistedState().commandChain?.length===3);
   const savedCommands=await page.evaluate(()=>window.readPersistedState().commandChain.map(x=>x.command));
