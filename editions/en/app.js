@@ -1049,13 +1049,16 @@ $('notes').addEventListener('blur',()=>{cleanNoteUrls();flushScheduledSave();});
 function insertNoteText(text) {
   if(!flushNotesDailyLog()) return;
   const editor=$('notes'), start=editor.selectionStart, end=editor.selectionEnd;
-  const prefix=editor.value.slice(0,start);
+  const prefix=editor.value.slice(0,start),suffix=editor.value.slice(end);
   const lineStart=Math.max(prefix.lastIndexOf('\n'),prefix.lastIndexOf('\r'))+1;
   const previousLine=prefix.slice(lineStart).trim();
   const cleaned=Builder.cleanNoteUrls(text);
-  const firstLine=(cleaned.split(/\r?\n/).find(line=>line.trim()) || '').trim();
-  const addLineBreak=Boolean(previousLine && !/\s$/.test(prefix) && Builder.parseNoteUrls(firstLine,true).length);
-  editor.setRangeText((addLineBreak?'\n':'')+cleaned,start,end,'end');
+  const insertedLines=cleaned.split(/\r?\n/).filter(line=>line.trim());
+  const firstLine=(insertedLines[0] || '').trim(),lastLine=(insertedLines[insertedLines.length-1] || '').trim();
+  const pastedLink=Builder.parseNoteUrls(firstLine,true).length>0;
+  const addLineBreakBefore=Boolean(previousLine && !/\s$/.test(prefix) && pastedLink);
+  const addLineBreakAfter=Boolean(suffix && !/^\s/.test(suffix) && Builder.parseNoteUrls(lastLine,true).length);
+  editor.setRangeText((addLineBreakBefore?'\n':'')+cleaned+(addLineBreakAfter?'\n':''),start,end,'end');
   if(!cleanNoteUrls()) saveNotes();
 }
 $('notes').addEventListener('paste',e=>{
