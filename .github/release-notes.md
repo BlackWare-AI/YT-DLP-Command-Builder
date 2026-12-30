@@ -8,7 +8,8 @@
 - Yedek sürüm bilgisi uygulama sürümünden üretilir; Android yedek içe aktarma istek kodu güncelleyiciden ayrıldı.
 - Story kısayolu `kullanıcıadı/sayılar` biçimini de doğrudan Story bağlantısına dönüştürür; Link Notları önizlemesi yalnızca görsel kısaltma uygular.
 - Story ve Reel bağlantıları Link Notları'nda kısaltılmış olarak gösterilir; aynı kategoridekiler ` · ` ile birleştirilir ve alan genişliğine göre satır kaydırır.
-- Android 10+ · 1.6.0 · versionCode 52.
+- Komut Oluşturucu kartı yeniden adlandırıldı; bağlantı giriş alanlarının yazı boyutu 15px olarak eşitlendi.
+- Android 10+ · 1.7.0 · versionCode 53.
 
 ### English
 - Separated draft state from history/archive data, improving recovery and compatibility with existing records.
@@ -20,4 +21,5 @@
 - Backup version metadata is generated from the app version; Android backup import uses a request code separate from updater permissions.
 - The `username/numbers` shortcut is normalized to a canonical Story URL in command input; Link Notes previews remain visual-only.
 - Story and Reel routes use compact Link Notes previews; adjacent same-category links join with ` · ` and wrap to available width.
-- Android 10+ · 1.6.0 · versionCode 52.
+- The command-builder card was renamed; link input text is now consistently 15px.
+- Android 10+ · 1.7.0 · versionCode 53.
