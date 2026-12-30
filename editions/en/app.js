@@ -1116,6 +1116,10 @@ $('notes').addEventListener('pointerup',e=>{
     saveNotes();
   }
 });
+if(window.APP_VERSION) {
+  const footerHelp=$('footerHelp');
+  footerHelp.textContent=footerHelp.textContent.replace(/(Version |Sürüm )[^ ·]+/,(_,prefix)=>prefix+window.APP_VERSION);
+}
 function setFooterHelp(open) {
   const button=$('footerInfo'),panel=$('footerHelp'),expanded=Boolean(open);
   panel.hidden=!expanded;button.setAttribute('aria-expanded',String(expanded));
