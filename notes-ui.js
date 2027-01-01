@@ -209,8 +209,12 @@ window.NotesUI={attach(editor,options={}) {
     const preserveScrollTop=rememberedPreviewScrollTop;
     const preserveScrollLeft=rememberedPreviewScrollLeft;
     // Multiple callers may request the same preview during one save/cleanup cycle.
-    // Keep the existing DOM when its source is unchanged; CSS handles viewport reflow.
-    if(value===renderedValue&&preview.childNodes.length)return;
+    // Keep the existing DOM when its source is unchanged, but remeasure inline
+    // pairs because the preview may have been hidden while the editor was active.
+    if(value===renderedValue&&preview.childNodes.length) {
+      layoutInlinePairs();
+      return;
+    }
     const analysis=Builder.analyzeNotes(value);
     const links=analysis.previewLinks||[],tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
