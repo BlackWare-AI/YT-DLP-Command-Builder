@@ -100,14 +100,13 @@ window.NotesUI={attach(editor,options={}) {
       // either URL has already wrapped, the pair is overflowing even when the
       // canvas estimate says it fits.
       const wrappedBeforeLayout=links.some(link=>{
-        const rects=Array.from(link.getClientRects());
         const prefixRect=link.querySelector('.notes-inline-link-prefix')?.getBoundingClientRect();
         const suffixRect=link.querySelector('.notes-inline-link-suffix')?.getBoundingClientRect();
-        const suffixWrapped=prefixRect&&suffixRect&&(
+        // A split Story link intentionally has two inline fragments; only treat
+        // it as wrapped when the ID suffix moves to another visual line.
+        return !!(prefixRect&&suffixRect&&(
           Math.abs(prefixRect.top-suffixRect.top)>0.5 || suffixRect.left<prefixRect.right-0.5
-        );
-        return rects.length>1 || suffixWrapped ||
-          rects.some(rect=>Math.abs(rect.top-(rects[0]?.top||rect.top))>0.5);
+        ));
       });
       if(fullWidths[0]+fullWidths[1]+separatorWidth<=available+0.5&&!wrappedBeforeLayout)continue;
 
