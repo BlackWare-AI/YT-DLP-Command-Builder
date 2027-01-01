@@ -846,14 +846,17 @@ async function readStoredState(page) {
     const pairs=Array.from(document.querySelectorAll('.notes-inline-pair'),pair=>{
      const row=pair.closest('.notes-preview-line'),rowRect=row.getBoundingClientRect();
      const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
+     const tag=row.querySelector('.notes-tag-control'),tagLeft=tag?tag.getBoundingClientRect().left:null;
      const items=Array.from(pair.querySelectorAll('.notes-inline-link'),link=>{
       const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
+      const prefixRect=prefix?.getBoundingClientRect(),suffixRect=suffix?.getBoundingClientRect();
       return {text:link.textContent,width:link.getBoundingClientRect().width,
        prefixText:prefix?.textContent||'',suffixText:suffix?.textContent||'',
-       prefixWidth:prefix?.clientWidth||0,prefixScrollWidth:prefix?.scrollWidth||0};
+       prefixWidth:prefix?.clientWidth||0,prefixScrollWidth:prefix?.scrollWidth||0,
+       idGap:prefixRect&&suffixRect?suffixRect.left-prefixRect.right:0};
      });
      return {active:pair.classList.contains('notes-inline-pair-active'),rowLeft:rowRect.left,rowRight:rowRect.right,
-      separatorLeft:separator.left,separatorRight:separator.right,links:items};
+      tagLeft,separatorLeft:separator.left,separatorRight:separator.right,links:items};
     });
     return {value:document.getElementById('notes').value,links,separators,pairs};
    });
@@ -866,6 +869,11 @@ async function readStoredState(page) {
    ]);
    assert.deepEqual(previewState.separators,[' · ',' · ',' · ',' · ']);
    assert.equal(previewState.pairs.length,3,'each Story pair keeps one inline pair wrapper');
+   assert.ok(previewState.pairs.every(pair=>pair.links.every(link=>Math.abs(link.idGap)<=1)),
+    'username and Story ID suffix must touch without a flex-created blank gap');
+   assert.ok(previewState.pairs[0].tagLeft===null ||
+    previewState.pairs[0].links[1].width+previewState.links[2].left<=previewState.pairs[0].tagLeft+1,
+    'the first adaptive pair must reserve the right-side V tag area');
    assert.deepEqual(previewState.pairs.map(pair=>pair.active),[true,false,true],
     'only pairs requiring truncation should use the adaptive layout; short-short pairs stay legacy');
    assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
