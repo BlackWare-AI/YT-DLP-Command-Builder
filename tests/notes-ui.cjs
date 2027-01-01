@@ -870,7 +870,7 @@ async function readStoredState(page) {
    assert.deepEqual(previewState.separators,[' · ',' · ',' · ',' · ']);
    assert.equal(previewState.pairs.length,3,'each Story pair keeps one inline pair wrapper');
    assert.ok(previewState.pairs.every(pair=>pair.links.every(link=>Math.abs(link.idGap)<=1)),
-    'username and Story ID suffix must touch without a flex-created blank gap');
+    'username and Story ID suffix must touch without a flex-created blank gap: '+JSON.stringify(previewState.pairs.map(pair=>({active:pair.active,links:pair.links.map(link=>({text:link.text,prefix:link.prefixText,suffix:link.suffixText,idGap:link.idGap,prefixWidth:link.prefixWidth,prefixScrollWidth:link.prefixScrollWidth}))}))));
    assert.ok(previewState.pairs[0].tagLeft!==null,
     'the long-long Story fixture must retain its right-side V tag');
    assert.ok(previewState.pairs[0].links[1].left+previewState.pairs[0].links[1].width<=previewState.pairs[0].tagLeft+1,
