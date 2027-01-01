@@ -20,7 +20,7 @@ window.NotesUI={attach(editor,options={}) {
     if(!pairMeasureContext)pairMeasureContext=document.createElement('canvas').getContext('2d');
     if(!pairMeasureContext)return String(text).length*8;
     const style=getComputedStyle(preview);
-    pairMeasureContext.font=style.font;
+    pairMeasureContext.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
     return pairMeasureContext.measureText(String(text)).width;
   }
   function createInlineLink(item,paired=false) {
