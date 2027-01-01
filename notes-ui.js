@@ -245,7 +245,7 @@ window.NotesUI={attach(editor,options={}) {
           const nonTagEvents=events.filter(event=>event.type!=='tag');
           const paired= rowLinks.length===2 && nonTagEvents.length===3 &&
             nonTagEvents[0].type==='link' && nonTagEvents[1].type==='separator' && nonTagEvents[2].type==='link' &&
-            rowLinks[0].category===rowLinks[1].category;
+            rowLinks[0].category==='stories' && rowLinks[1].category==='stories';
           if(paired) {
             row.classList.add('notes-preview-paired');
             if(rowGroups.length)row.classList.add('notes-preview-paired-tagged');
