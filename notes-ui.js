@@ -101,7 +101,13 @@ window.NotesUI={attach(editor,options={}) {
       // canvas estimate says it fits.
       const wrappedBeforeLayout=links.some(link=>{
         const rects=Array.from(link.getClientRects());
-        return rects.length>1 || rects.some(rect=>Math.abs(rect.top-(rects[0]?.top||rect.top))>0.5);
+        const prefixRect=link.querySelector('.notes-inline-link-prefix')?.getBoundingClientRect();
+        const suffixRect=link.querySelector('.notes-inline-link-suffix')?.getBoundingClientRect();
+        const suffixWrapped=prefixRect&&suffixRect&&(
+          Math.abs(prefixRect.top-suffixRect.top)>0.5 || suffixRect.left<prefixRect.right-0.5
+        );
+        return rects.length>1 || suffixWrapped ||
+          rects.some(rect=>Math.abs(rect.top-(rects[0]?.top||rect.top))>0.5);
       });
       if(fullWidths[0]+fullWidths[1]+separatorWidth<=available+0.5&&!wrappedBeforeLayout)continue;
 
