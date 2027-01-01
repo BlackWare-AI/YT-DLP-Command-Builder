@@ -473,7 +473,7 @@ async function readStoredState(page) {
     stage.before={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className};
     notesView.enterEdit(0,0);
     stage.afterEnter={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className,active:document.activeElement===editor};
-    editor.value+='\\nstories/scroll.restore/999999999 V';
+    editor.value+='\nstories/scroll.restore/999999999 V';
     editor.dispatchEvent(new Event('input',{bubbles:true}));
     await new Promise(resolve=>setTimeout(resolve,20));
     stage.afterInput={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className};

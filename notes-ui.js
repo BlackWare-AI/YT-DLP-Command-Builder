@@ -15,6 +15,16 @@ window.NotesUI={attach(editor,options={}) {
   let renderTimer=0,renderedValue=null;
   let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0,editorScrollSyncReady=true;
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
+  // Row-level clicks should land at the first visible character, not on the hidden
+  // "stories/" route prefix. Link clicks still select the complete original source.
+  function previewCaretStart(item) {
+    if(!item||item.category!=='stories')return item?item.start:0;
+    const raw=String(item.raw||''),lower=raw.toLowerCase();
+    const pathIndex=lower.lastIndexOf('/stories/');
+    if(pathIndex>=0)return item.start+pathIndex+'/stories/'.length;
+    if(lower.startsWith('stories/'))return item.start+'stories/'.length;
+    return item.start;
+  }
   let pairMeasureContext=null;
   function measurePreviewText(text) {
     if(!pairMeasureContext)pairMeasureContext=document.createElement('canvas').getContext('2d');
@@ -300,6 +310,7 @@ window.NotesUI={attach(editor,options={}) {
       }
       const rank={link:0,separator:1,tag:2};events.sort((x,y)=>x.start-y.start||rank[x.type]-rank[y.type]);
       const rowLinks=events.filter(event=>event.type==='link').map(event=>event.item);
+      const rowSourceStart=rowLinks.length?previewCaretStart(rowLinks[0]):start;
       const relativeState={
         text:value.slice(start,end),
         lineCount:last-first+1,
@@ -314,7 +325,7 @@ window.NotesUI={attach(editor,options={}) {
         signature,
         create:()=>{
           const row=document.createElement('div');row.className='notes-preview-line';
-          row.dataset.sourceStart=String(start);
+          row.dataset.sourceStart=String(rowSourceStart);
           for(const item of rowGroups)addTag(row,item.tag,item.group);
           let cursor=start;
           const nonTagEvents=events.filter(event=>event.type!=='tag');
@@ -350,7 +361,7 @@ window.NotesUI={attach(editor,options={}) {
           return row;
         },
         update:row=>{
-          row.dataset.sourceStart=String(start);
+          row.dataset.sourceStart=String(rowSourceStart);
           const tagControls=row.querySelectorAll('.notes-tag-control');
           for(let index=0;index<tagControls.length;index++) {
             const item=rowGroups[index];
