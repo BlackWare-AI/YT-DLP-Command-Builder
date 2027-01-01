@@ -435,9 +435,19 @@ window.NotesUI={attach(editor,options={}) {
   });
   editor.addEventListener('blur',()=>{
     field.classList.remove('is-editing');field.classList.add('is-preview');
-    preview.scrollTop=rememberedPreviewScrollTop;
-    preview.scrollLeft=rememberedPreviewScrollLeft;
+    const restoreTop=rememberedPreviewScrollTop;
+    const restoreLeft=rememberedPreviewScrollLeft;
+    preview.scrollTop=restoreTop;
+    preview.scrollLeft=restoreLeft;
     renderNow();
+    // The browser may apply the editor's pending focus/scroll adjustment after
+    // blur handlers run. Restore once layout has settled, clamped to new bounds.
+    requestAnimationFrame(()=>{
+      preview.scrollTop=Math.min(restoreTop,Math.max(0,preview.scrollHeight-preview.clientHeight));
+      preview.scrollLeft=Math.min(restoreLeft,Math.max(0,preview.scrollWidth-preview.clientWidth));
+      rememberedPreviewScrollTop=preview.scrollTop;
+      rememberedPreviewScrollLeft=preview.scrollLeft;
+    });
   });
   editor.addEventListener('input',render);
   let pairLayoutTimer=0;
