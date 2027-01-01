@@ -701,7 +701,7 @@ async function readStoredState(page) {
     await visual.fill('#notes','stories/first.story/4017147113884118209 V+S\n\nstories/second.story/4017147113884118210 SClip\n\nstories/third.story/3 A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'first.story/4017147113884118209 V+S\n\nsecond.story/4017147113884118210 SClip\n\nthird.story/3 A\n');
+     'stories/first.story/4017147113884118209 V+S\n\nstories/second.story/4017147113884118210 SClip\n\nstories/third.story/3 A\n');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     await visual.waitForFunction(()=>{
@@ -808,7 +808,7 @@ async function readStoredState(page) {
    for(const kind of ['reel','stories']) {
     const blankRows=kind==='reel'?'reel/first V\n\nreel/second V':'stories/first/1 S\n\nstories/second/2 S';
     await visual.fill('#notes',blankRows);await visual.locator('#notes').blur();
-    const expected=kind==='reel'?'reel/first V\nreel/second V\n':'first/1 S\nsecond/2 S\n';
+    const expected=kind==='reel'?'reel/first V\nreel/second V\n':'stories/first/1 S\nstories/second/2 S\n';
     assert.equal(await visual.inputValue('#notes'),expected,kind+' same-tag blank rows must be removed');
    }
    // The Reels/Stories wall consumes its reserved blank row without adding a second empty preview row.
