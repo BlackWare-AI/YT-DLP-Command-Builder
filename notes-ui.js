@@ -41,6 +41,7 @@ window.NotesUI={attach(editor,options={}) {
     const label=String(item.text);
     const match=item.category==='stories' ? label.match(/^(.*?)[ \t]*\/[ \t]*\.\.\.[ \t]*([0-9]{1,3})$/) : null;
     if(match) {
+      anchor.classList.add('notes-inline-story-split');
       const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';
       const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';
       prefix.textContent=match[1].replace(/[ \t]+$/,'');
