@@ -153,7 +153,7 @@
   function cleanNotes(text) { return cleanNoteUrls(normalizeBareUsernames(text)); }
   // The live Link Notes editor uses this variant so manual text is never promoted to a Story URL.
   function cleanManualNotes(text) {
-    return cleanNoteText(text,false).replace(/(^|[\s(])stories\/([a-z0-9._]+)(?:\/(\d+))?(?=$|[\s),;.!?])/gi,(_,prefix,user,id)=>prefix+user+(id?'/'+id:''));
+    return cleanNoteText(text,false);
   }
   // These helpers never read command history: a daily archive contains only notes.
   function noteLink(line) {
