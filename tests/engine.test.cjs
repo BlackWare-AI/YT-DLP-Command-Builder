@@ -496,6 +496,9 @@ test('tagged note links regroup by first-seen format while preserving order with
 });
 test('manual Link Notes do not invent Stories paths for usernames or profile URLs',()=>{
  const bare='manual.profile V';
+ const shorthandWithTag='stock.user/1 - SClip, sonra V+S';
+ assert.equal(B.cleanManualNotes(shorthandWithTag),shorthandWithTag,
+  'manual note cleaning must not invent a Stories prefix for adjacent username/ID text');
  assert.equal(B.cleanManualNotes(bare),bare);
  assert.equal(B.cleanNotes(bare),'stories/manual.profile V');
  assert.deepEqual(B.parseNoteUrls(bare,true),[]);
