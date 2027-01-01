@@ -466,27 +466,16 @@ async function readStoredState(page) {
    await layoutPage.fill('#notes',rows);await layoutPage.locator('#notes').blur();
    await layoutPage.locator('.notes-group-divider').nth(2).waitFor({state:'attached',timeout:5000});
    const preservedScroll=await layoutPage.evaluate(async()=>{
-    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface'),field=editor.closest('.notes-field');
-    const stage={};
+    const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     preview.scrollTop=160;
     const before=preview.scrollTop;
-    stage.before={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className};
     notesView.enterEdit(0,0);
-    stage.afterEnter={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className,active:document.activeElement===editor};
     editor.value+='\nstories/scroll.restore/999999999 V';
     editor.dispatchEvent(new Event('input',{bubbles:true}));
     await new Promise(resolve=>setTimeout(resolve,20));
-    stage.afterInput={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className};
     editor.blur();
-    stage.afterBlur={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className};
-    await new Promise(resolve=>requestAnimationFrame(()=>{
-      stage.afterFrame1={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className};
-      requestAnimationFrame(()=>{
-       stage.afterFrame2={preview:preview.scrollTop,editor:editor.scrollTop,classes:field.className};
-       resolve();
-      });
-    }));
-    return {before,after:preview.scrollTop,maxScroll:Math.max(0,preview.scrollHeight-preview.clientHeight),stage};
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    return {before,after:preview.scrollTop,maxScroll:Math.max(0,preview.scrollHeight-preview.clientHeight)};
    });
    assert.equal(preservedScroll.before,160);
    assert.equal(preservedScroll.after,Math.min(preservedScroll.before,preservedScroll.maxScroll),
@@ -967,7 +956,7 @@ async function readStoredState(page) {
    });
    // The editor canonicalizes the Reel/Stories boundary to one blank row and
    // collapses excess trailing blank rows to the single terminal newline.
-   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nmeasureD/123 S\n');
+   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nstories/measureD/123 S\n');
    assert.deepEqual(measureMerge.tags,measureMerge.expectedTags);
    assert.equal(measureMerge.dividers.length,measureMerge.expectedDividerCount);
    assert.deepEqual(measureMerge.dividers.map(item=>item.wall),[false,true,false]);
@@ -1071,7 +1060,7 @@ async function readStoredState(page) {
      previousBottom:previous.getBoundingClientRect().bottom,
      groups:Builder.noteSeparatorGroups(editor.value)};
    });
-   assert.equal(storyTerminal.value,'first.story/4017147113884118209 V\nsecond.story/4017147113884118210\n');
+   assert.equal(storyTerminal.value,'stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210\n');
    assert.ok(Math.abs(storyTerminal.actual-storyTerminal.previousBottom)<=1,JSON.stringify(storyTerminal));
    assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length,count:2,afterEnd:false,blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
