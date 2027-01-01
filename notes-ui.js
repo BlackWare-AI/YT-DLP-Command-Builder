@@ -169,6 +169,7 @@ window.NotesUI={attach(editor,options={}) {
     rememberedPreviewScrollTop=preview.scrollTop;
     rememberedPreviewScrollLeft=preview.scrollLeft;
     previewScrollSyncReady=false;
+    editorScrollSyncReady=false;
     field.classList.remove('is-preview');field.classList.add('is-editing');
     editor.focus({preventScroll:true});
     const a=Math.max(0,Math.min(Number.isInteger(start)?start:editor.value.length,editor.value.length));
