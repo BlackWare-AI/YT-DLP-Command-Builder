@@ -116,7 +116,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
                     webConsole.append(message.messageLevel()).append(": ")
                         .append(message.message()).append(" @ ")
                         .append(message.sourceId()).append(":")
-                        .append(message.lineNumber()).append('\\n');
+                        .append(message.lineNumber()).append('\n');
                     return true;
                 }
             });
