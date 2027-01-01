@@ -173,6 +173,10 @@ window.NotesUI={attach(editor,options={}) {
     const a=Math.max(0,Math.min(Number.isInteger(start)?start:editor.value.length,editor.value.length));
     const b=Math.max(a,Math.min(Number.isInteger(end)?end:a,editor.value.length));
     editor.setSelectionRange(a,b);
+    // Keep the textarea at the preview's visible region. Focusing and moving
+    // the caret can otherwise trigger a native scroll-to-caret restoration.
+    editor.scrollTop=rememberedPreviewScrollTop;
+    editor.scrollLeft=rememberedPreviewScrollLeft;
   }
   function addTag(line,tag,group) {
     const wrap=document.createElement('span');wrap.className='notes-tag-control';
