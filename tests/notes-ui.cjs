@@ -772,7 +772,7 @@ async function readStoredState(page) {
        return {active:pair.classList.contains('notes-inline-pair-active'),left:r.left,right:r.right,rowLeft:row.left,rowRight:row.right,
         links:links.map(link=>({left:link.left,right:link.right,width:link.width,top:link.top})),
         separator:{left:separator.left,right:separator.right}};
-      }))
+      })
      }));
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
       assert.equal(geometry.tags.length,1,kind+' '+count+' links must render one tag for the shared group');
