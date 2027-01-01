@@ -880,7 +880,7 @@ async function readStoredState(page) {
     }));
    });
    assert.deepEqual(storyParts.map(item=>[item.prefix,item.suffix]),[
-    ['averylongstoryusername','/...789'],['anotherlongstoryusername','/...874']
+    ['averylongstoryusername','/…789'],['anotherlongstoryusername','/…874']
    ]);
    assert.ok(storyParts.every(item=>item.prefixStyle &&
     item.prefixStyle.overflow==='hidden' &&
