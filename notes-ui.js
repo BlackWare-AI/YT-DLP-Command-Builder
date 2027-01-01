@@ -28,7 +28,7 @@ window.NotesUI={attach(editor,options={}) {
         ? [label,label.slice(0,suffixStart),suffix] : null;
       if(storyParts) {
         const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';prefix.textContent=storyParts[1];
-        const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';suffix.textContent=storyParts[2];
+        const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';suffix.textContent=storyParts[2].replace(/^\/\.\.\./,'/…');
         anchor.append(prefix,suffix);
       } else {
         const label=document.createElement('span');label.className='notes-inline-link-label';label.textContent=item.text;
