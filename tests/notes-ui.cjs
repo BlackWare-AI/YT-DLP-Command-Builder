@@ -865,7 +865,7 @@ async function readStoredState(page) {
     'reel/inlineA','reel/inlineB',
     'averylongstoryusername/…789','anotherlongstoryusername/…874',
     'beyaz/…384','siyah/…838',
-    'beyaz/…993','rastgelehesapj/…374'
+    'beyaz/…993','rastgelehesapjidahauzunbirusername/…374'
    ]);
    assert.deepEqual(previewState.separators,[' · ',' · ',' · ',' · ']);
    assert.equal(previewState.pairs.length,3,'each Story pair keeps one inline pair wrapper');
