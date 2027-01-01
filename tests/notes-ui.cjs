@@ -762,15 +762,29 @@ async function readStoredState(page) {
        document.querySelectorAll('.notes-inline-link').length===expected, count);
      const geometry=await visual.evaluate(()=>({
       surface:document.querySelector('.notes-preview-surface').getBoundingClientRect(),
-      links:Array.from(document.querySelectorAll('.notes-inline-link'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};}),
+      links:Array.from(document.querySelectorAll('.notes-inline-link'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,width:r.width};}),
       tags:Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};}),
-      separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,width:r.width};})
+      separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,width:r.width};}),
+      pairs:Array.from(document.querySelectorAll('.notes-inline-pair'),pair=>{
+       const r=pair.getBoundingClientRect(),links=Array.from(pair.querySelectorAll('.notes-inline-link'),el=>el.getBoundingClientRect());
+       const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
+       return {left:r.left,right:r.right,center:(r.left+r.right)/2,links:links.map(link=>({left:link.left,right:link.right,width:link.width,top:link.top})),
+        separatorCenter:(separator.left+separator.right)/2};
+      })
      }));
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
       assert.equal(geometry.tags.length,1,kind+' '+count+' links must render one tag for the shared group');
      assert.equal(geometry.separators.length,Math.floor(count/2),kind+' '+count+' separators');
-      // Pair links when the available width permits it; allow natural wrapping
-      // when the right-aligned tag group leaves insufficient room.
+     assert.equal(geometry.pairs.length,kind==='stories'?Math.floor(count/2):0,kind+' paired rows must only apply to Story usernames');
+     for(const pair of geometry.pairs) {
+      assert.equal(pair.links.length,2,kind+' paired row must contain exactly two links');
+      assert.ok(Math.abs(pair.links[0].width-pair.links[1].width)<=0.5,
+       kind+' paired links must receive equal widths: '+JSON.stringify(pair));
+      assert.ok(Math.abs(pair.links[0].top-pair.links[1].top)<=0.5,
+       kind+' paired links must remain on one visual line: '+JSON.stringify(pair));
+      assert.ok(Math.abs(pair.separatorCenter-pair.center)<=0.5,
+       kind+' separator must sit at the exact row midpoint: '+JSON.stringify(pair));
+     }
       const rowCounts=new Map();
       for(let index=0;index<count;index++) {
        const top=geometry.links[index].top;
@@ -807,8 +821,8 @@ async function readStoredState(page) {
    assert.equal(wallRowClick.selectionStart,wallRowClick.expected,
     'clicking a preview row after a hidden divider must use its exact source offset');
    await visual.locator('#notes').blur();
-   // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
-   // natural wrapping, and unchanged textarea/clipboard source.
+   // Visual-only Story/Reel previews: compact Story IDs, centered Story pairs,
+   // and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
@@ -821,12 +835,17 @@ async function readStoredState(page) {
    assert.equal(notesTextColors.editor,notesTextColors.heading);
    assert.equal(notesTextColors.preview,notesTextColors.heading);
    const previewState=await visual.evaluate(()=>{
-    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left,rectTops:Array.from(node.getClientRects(),rect=>rect.top)}));
+    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left,width:node.getBoundingClientRect().width,rectTops:Array.from(node.getClientRects(),rect=>rect.top)}));
     const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
-    return {value:document.getElementById('notes').value,links,separators};
+    const pairs=Array.from(document.querySelectorAll('.notes-inline-pair'),pair=>{
+     const r=pair.getBoundingClientRect(),items=Array.from(pair.querySelectorAll('.notes-inline-link'),link=>link.getBoundingClientRect());
+     const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
+     return {center:(r.left+r.right)/2,separatorCenter:(separator.left+separator.right)/2,widths:items.map(item=>item.width)};
+    });
+    return {value:document.getElementById('notes').value,links,separators,pairs};
    });
    assert.equal(previewState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(Builder.cleanManualNotes(value)),previewFixture));
-   assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/...789','anotherlongstoryusername/...874']);
+   assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/…789','anotherlongstoryusername/…874']);
    assert.deepEqual(previewState.separators,[' · ',' · ']);
    await visual.locator('#notes').blur();
    await visual.locator('.notes-inline-link').first().click();
@@ -839,7 +858,62 @@ async function readStoredState(page) {
    await visual.locator('#notes').blur();
    assert.equal(await visual.locator('#notes').evaluate(el=>el.parentElement.classList.contains('is-preview')),true);
    assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
-   assert.ok(new Set(previewState.links.slice(2).flatMap(item=>item.rectTops)).size>1,'long Story previews should wrap naturally when they do not fit');
+   assert.equal(previewState.pairs.length,1,'only the long Story pair uses the centered username layout');
+   for(const pair of previewState.pairs) {
+    assert.ok(Math.abs(pair.separatorCenter-pair.center)<=0.5,'the pair separator must be centered in its row: '+JSON.stringify(pair));
+    assert.ok(Math.abs(pair.widths[0]-pair.widths[1])<=0.5,'paired links must receive exactly equal widths: '+JSON.stringify(pair));
+   }
+   assert.equal(new Set(previewState.links.slice(2).flatMap(item=>item.rectTops)).size,1,
+    'two long Story links must stay on one visual row using username-only ellipsis');
+   const storyParts=await visual.evaluate(()=>{
+    const pair=document.querySelectorAll('.notes-inline-pair')[0];
+    return Array.from(pair.querySelectorAll('.notes-inline-link'),link=>({
+     prefix:link.querySelector('.notes-inline-link-prefix')?.textContent,
+     suffix:link.querySelector('.notes-inline-link-suffix')?.textContent,
+     prefixStyle:link.querySelector('.notes-inline-link-prefix') ? {
+      overflow:getComputedStyle(link.querySelector('.notes-inline-link-prefix')).overflow,
+      textOverflow:getComputedStyle(link.querySelector('.notes-inline-link-prefix')).textOverflow,
+      whiteSpace:getComputedStyle(link.querySelector('.notes-inline-link-prefix')).whiteSpace,
+      clientWidth:link.querySelector('.notes-inline-link-prefix').clientWidth,
+      scrollWidth:link.querySelector('.notes-inline-link-prefix').scrollWidth
+     } : null
+    }));
+   });
+   assert.deepEqual(storyParts.map(item=>[item.prefix,item.suffix]),[
+    ['averylongstoryusername','/…789'],['anotherlongstoryusername','/…874']
+   ]);
+   assert.ok(storyParts.every(item=>item.prefixStyle &&
+    item.prefixStyle.overflow==='hidden' &&
+    item.prefixStyle.textOverflow==='ellipsis' &&
+    item.prefixStyle.whiteSpace==='nowrap'),
+    'username-only truncation must render an end ellipsis without hiding the Story ID');
+   for(const width of [320,390,650]) {
+    await visual.setViewportSize({width,height:844});
+    const geometry=await visual.evaluate(()=>{
+     const pair=document.querySelectorAll('.notes-inline-pair')[0],r=pair.getBoundingClientRect();
+     const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
+     const links=Array.from(pair.querySelectorAll('.notes-inline-link'),link=>link.getBoundingClientRect());
+     const prefixes=Array.from(pair.querySelectorAll('.notes-inline-link-prefix'),el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
+     return {center:(r.left+r.right)/2,separatorCenter:(separator.left+separator.right)/2,
+      widths:links.map(link=>link.width),prefixes};
+    });
+    assert.ok(Math.abs(geometry.center-geometry.separatorCenter)<=0.5,
+     width+'px viewport must keep the separator at the row midpoint: '+JSON.stringify(geometry));
+    assert.ok(Math.abs(geometry.widths[0]-geometry.widths[1])<=0.5,
+     width+'px viewport must preserve equal link widths: '+JSON.stringify(geometry));
+    assert.ok(Math.abs(geometry.prefixes[0].clientWidth-geometry.prefixes[1].clientWidth)<=0.5,
+     width+'px viewport must give both usernames equal truncation space: '+JSON.stringify(geometry));
+    if(width===320) assert.ok(geometry.prefixes.every(item=>item.scrollWidth>item.clientWidth),
+     'narrow screens must visually ellipsize both long usernames: '+JSON.stringify(geometry));
+   }
+   await visual.setViewportSize({width:390,height:844});
+   await visual.locator('.notes-inline-link').nth(2).click();
+   const storyEdit=await visual.locator('#notes').evaluate(el=>{
+    const item=Builder.analyzeNotes(el.value).previewLinks[2];
+    return {selected:el.value.slice(el.selectionStart,el.selectionEnd),expected:el.value.slice(item.start,item.end)};
+   });
+   assert.equal(storyEdit.selected,storyEdit.expected,'tapping a truncated Story preview must select its full source link');
+   await visual.locator('#notes').blur();
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
