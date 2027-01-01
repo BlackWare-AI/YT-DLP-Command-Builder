@@ -99,16 +99,17 @@ window.NotesUI={attach(editor,options={}) {
       if(fullWidths[0]+fullWidths[1]+separatorWidth<=available+0.5)continue;
 
       const prefixSpace=Math.max(0,available-separatorWidth-details[0].suffixWidth-details[1].suffixWidth);
-      const halfContent=Math.max(0,(available-separatorWidth)/2);
-      const shortLeft=fullWidths[0]<=halfContent;
-      const shortRight=fullWidths[1]<=halfContent;
+      const shorter=fullWidths[0]<=fullWidths[1]?0:1;
+      const longer=1-shorter;
+      const ellipsisWidth=measurePreviewText('…');
+      const clearlyShorter=fullWidths[shorter]<=fullWidths[longer]*0.75;
+      const canKeepShort=fullWidths[shorter]+separatorWidth+details[longer].suffixWidth+ellipsisWidth<=available;
       let prefixWidths;
-      if(shortLeft&&!shortRight) {
-        const keep=Math.min(details[0].prefixWidth,prefixSpace);
-        prefixWidths=[keep,Math.max(0,prefixSpace-keep)];
-      } else if(shortRight&&!shortLeft) {
-        const keep=Math.min(details[1].prefixWidth,prefixSpace);
-        prefixWidths=[Math.max(0,prefixSpace-keep),keep];
+      if(clearlyShorter&&canKeepShort) {
+        const keep=Math.min(details[shorter].prefixWidth,prefixSpace);
+        prefixWidths=[];
+        prefixWidths[shorter]=keep;
+        prefixWidths[longer]=Math.max(0,prefixSpace-keep);
       } else {
         const balanced=prefixSpace/2;
         prefixWidths=[balanced,balanced];
