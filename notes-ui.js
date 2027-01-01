@@ -229,6 +229,12 @@ window.NotesUI={attach(editor,options={}) {
     // pairs because the preview may have been hidden while the editor was active.
     if(value===renderedValue&&preview.childNodes.length) {
       layoutInlinePairs();
+      if(field.classList.contains('is-preview')) {
+        preview.scrollTop=Math.min(preserveScrollTop,Math.max(0,preview.scrollHeight-preview.clientHeight));
+        preview.scrollLeft=Math.min(preserveScrollLeft,Math.max(0,preview.scrollWidth-preview.clientWidth));
+        rememberedPreviewScrollTop=preview.scrollTop;
+        rememberedPreviewScrollLeft=preview.scrollLeft;
+      }
       return;
     }
     const analysis=Builder.analyzeNotes(value);
