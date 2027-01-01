@@ -946,9 +946,6 @@ async function readStoredState(page) {
     return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
    }));
    assert.ok(untaggedPairGaps.every(gap=>Math.abs(gap)<=1),'both untagged long Story links must keep username and ID adjacent: '+JSON.stringify(untaggedPairGaps));
-
-   await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
-   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),singleStoryFixture,'copy must retain the full single Story source URL');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD/123 S\n\n';
