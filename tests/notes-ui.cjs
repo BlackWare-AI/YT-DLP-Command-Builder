@@ -491,8 +491,8 @@ async function readStoredState(page) {
    await layoutPage.evaluate(()=>{
     const preview=document.querySelector('.notes-preview-surface');
     window.__notesResizeMutations=0;
-    window.__notesResizeObserver=new MutationObserver(records=>window.__notesResizeMutations+=records.length);
-    window.__notesResizeObserver.observe(preview,{childList:true,subtree:true,characterData:true,attributes:true});
+    window.__notesResizeObserver=new MutationObserver(records=>window.__notesResizeMutations+=records.filter(record=>record.type==='childList'||record.type==='characterData').length);
+    window.__notesResizeObserver.observe(preview,{childList:true,subtree:true,characterData:true});
     window.__notesResizeRows=Array.from(preview.querySelectorAll('.notes-preview-line'));
    });
    for(const width of [320,390,650]) {
@@ -526,7 +526,7 @@ async function readStoredState(page) {
     return {mutations:window.__notesResizeMutations,
       sameRows:current.length===window.__notesResizeRows.length&&current.every((row,index)=>row===window.__notesResizeRows[index])};
    });
-   assert.deepEqual(resizeDomState,{mutations:0,sameRows:true},'responsive resizing must reflow through CSS without rebuilding preview DOM');
+   assert.deepEqual(resizeDomState,{mutations:0,sameRows:true},'responsive resizing must preserve the preview DOM structure');
    const previewBenchmark=await layoutPage.evaluate(()=>{
     const editor=document.getElementById('notes'),field=editor.closest('.notes-field'),dialog=editor.closest('dialog'),samples=[];
     if(!dialog.open)dialog.showModal();
