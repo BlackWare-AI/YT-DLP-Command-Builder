@@ -866,7 +866,7 @@ async function readStoredState(page) {
    assert.equal(new Set(previewState.links.slice(2).flatMap(item=>item.rectTops)).size,1,
     'two long Story links must stay on one visual row using username-only ellipsis');
    const storyParts=await visual.evaluate(()=>{
-    const pair=document.querySelectorAll('.notes-inline-pair')[1];
+    const pair=document.querySelectorAll('.notes-inline-pair')[0];
     return Array.from(pair.querySelectorAll('.notes-inline-link'),link=>({
      prefix:link.querySelector('.notes-inline-link-prefix')?.textContent,
      suffix:link.querySelector('.notes-inline-link-suffix')?.textContent,
@@ -890,7 +890,7 @@ async function readStoredState(page) {
    for(const width of [320,390,650]) {
     await visual.setViewportSize({width,height:844});
     const geometry=await visual.evaluate(()=>{
-     const pair=document.querySelectorAll('.notes-inline-pair')[1],r=pair.getBoundingClientRect();
+     const pair=document.querySelectorAll('.notes-inline-pair')[0],r=pair.getBoundingClientRect();
      const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
      const links=Array.from(pair.querySelectorAll('.notes-inline-link'),link=>link.getBoundingClientRect());
      const prefixes=Array.from(pair.querySelectorAll('.notes-inline-link-prefix'),el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
