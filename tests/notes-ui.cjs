@@ -938,6 +938,7 @@ async function readStoredState(page) {
     return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
    });
    assert.ok(Math.abs(singleStoryIdGap)<=1,'untagged single Story username and ID must have no visible gap: '+singleStoryIdGap);
+   await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
     const untaggedLongPair='stories/longpreviewaccountone/1234567890123456789\nstories/longpreviewaccounttwo/9876543210987654321';
    await visual.fill('#notes',untaggedLongPair);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===2);
