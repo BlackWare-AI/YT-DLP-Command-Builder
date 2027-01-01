@@ -22,7 +22,10 @@ window.NotesUI={attach(editor,options={}) {
     anchor.tabIndex=0;anchor.setAttribute('role','link');
     anchor.__notesItem=item;
     if(paired) {
-      const storyParts=item.category==='stories' ? String(item.text).match(/^(.+?)(\\/\\.\\.\\.\\d{1,3})$/) : null;
+      const label=String(item.text),suffixStart=label.lastIndexOf('/...'),suffix=label.slice(suffixStart),digits=suffix.slice(4);
+      const storyParts=item.category==='stories' && suffixStart>0 && suffix.startsWith('/...') &&
+        digits.length>=1 && digits.length<=3 && Array.from(digits).every(char=>char>='0'&&char<='9')
+        ? [label,label.slice(0,suffixStart),suffix] : null;
       if(storyParts) {
         const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';prefix.textContent=storyParts[1];
         const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';suffix.textContent=storyParts[2];
