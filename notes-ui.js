@@ -13,7 +13,7 @@ window.NotesUI={attach(editor,options={}) {
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
   let renderTimer=0,renderedValue=null;
-  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0;
+  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0,editorScrollSyncReady=true;
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
   let pairMeasureContext=null;
   function measurePreviewText(text) {
@@ -413,11 +413,13 @@ window.NotesUI={attach(editor,options={}) {
   });
   preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
   editor.addEventListener('scroll',()=>{
-    if(!field.classList.contains('is-editing'))return;
+    if(!field.classList.contains('is-editing')||!editorScrollSyncReady)return;
     rememberedPreviewScrollTop=editor.scrollTop;
     rememberedPreviewScrollLeft=editor.scrollLeft;
   },{passive:true});
   editor.addEventListener('focus',()=>{
+    editorScrollSyncReady=false;
+    requestAnimationFrame(()=>{editorScrollSyncReady=true;});
     if(field.classList.contains('is-preview')) {
       rememberedPreviewScrollTop=preview.scrollTop;
       rememberedPreviewScrollLeft=preview.scrollLeft;
