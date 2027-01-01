@@ -775,7 +775,7 @@ async function readStoredState(page) {
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
       assert.equal(geometry.tags.length,1,kind+' '+count+' links must render one tag for the shared group');
      assert.equal(geometry.separators.length,Math.floor(count/2),kind+' '+count+' separators');
-     assert.equal(geometry.pairs.length,Math.floor(count/2),kind+' '+count+' links must form complete two-link rows');
+     assert.equal(geometry.pairs.length,kind==='stories'?Math.floor(count/2):0,kind+' paired rows must only apply to Story usernames');
      for(const pair of geometry.pairs) {
       assert.equal(pair.links.length,2,kind+' paired row must contain exactly two links');
       assert.ok(Math.abs(pair.links[0].width-pair.links[1].width)<=0.5,
@@ -821,8 +821,8 @@ async function readStoredState(page) {
    assert.equal(wallRowClick.selectionStart,wallRowClick.expected,
     'clicking a preview row after a hidden divider must use its exact source offset');
    await visual.locator('#notes').blur();
-   // Visual-only Story/Reel previews: compact Story IDs, inline same-category links,
-   // natural wrapping, and unchanged textarea/clipboard source.
+   // Visual-only Story/Reel previews: compact Story IDs, centered Story pairs,
+   // and unchanged textarea/clipboard source.
    const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
@@ -858,7 +858,7 @@ async function readStoredState(page) {
    await visual.locator('#notes').blur();
    assert.equal(await visual.locator('#notes').evaluate(el=>el.parentElement.classList.contains('is-preview')),true);
    assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
-   assert.equal(previewState.pairs.length,2,'the two same-category pairs must use centered paired rows');
+   assert.equal(previewState.pairs.length,1,'only the long Story pair uses the centered username layout');
    for(const pair of previewState.pairs) {
     assert.ok(Math.abs(pair.separatorCenter-pair.center)<=0.5,'the pair separator must be centered in its row: '+JSON.stringify(pair));
     assert.ok(Math.abs(pair.widths[0]-pair.widths[1])<=0.5,'paired links must receive exactly equal widths: '+JSON.stringify(pair));
