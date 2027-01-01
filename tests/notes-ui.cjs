@@ -845,7 +845,7 @@ async function readStoredState(page) {
     return {value:document.getElementById('notes').value,links,separators,pairs};
    });
    assert.equal(previewState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(Builder.cleanManualNotes(value)),previewFixture));
-   assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/...789','anotherlongstoryusername/...874']);
+   assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/…789','anotherlongstoryusername/…874']);
    assert.deepEqual(previewState.separators,[' · ',' · ']);
    await visual.locator('#notes').blur();
    await visual.locator('.notes-inline-link').first().click();
