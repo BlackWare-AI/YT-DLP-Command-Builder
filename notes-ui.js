@@ -13,7 +13,7 @@ window.NotesUI={attach(editor,options={}) {
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
   let renderTimer=0,renderedValue=null;
-  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0,editorScrollSyncReady=true;
+  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0,editorScrollSyncReady=true,previewScrollSyncReady=true;
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
   // Row-level clicks should land at the first visible character, not on the hidden
   // "stories/" route prefix. Link clicks still select the complete original source.
@@ -168,6 +168,7 @@ window.NotesUI={attach(editor,options={}) {
   function enterEdit(start,end) {
     rememberedPreviewScrollTop=preview.scrollTop;
     rememberedPreviewScrollLeft=preview.scrollLeft;
+    previewScrollSyncReady=false;
     field.classList.remove('is-preview');field.classList.add('is-editing');
     editor.focus({preventScroll:true});
     const a=Math.max(0,Math.min(Number.isInteger(start)?start:editor.value.length,editor.value.length));
@@ -416,7 +417,7 @@ window.NotesUI={attach(editor,options={}) {
     parent.appendChild(divider);
   }
   preview.addEventListener('scroll',()=>{
-    if(field.classList.contains('is-editing'))return;
+    if(field.classList.contains('is-editing')||!previewScrollSyncReady)return;
     rememberedPreviewScrollTop=preview.scrollTop;
     rememberedPreviewScrollLeft=preview.scrollLeft;
   },{passive:true});
@@ -427,7 +428,14 @@ window.NotesUI={attach(editor,options={}) {
     const sourceOffset=Number.isFinite(caret)?caret:editor.value.length;
     enterEdit(sourceOffset,sourceOffset);
   });
-  preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
+  preview.addEventListener('wheel',()=>{previewScrollSyncReady=true;},{passive:true});
+  preview.addEventListener('touchstart',()=>{previewScrollSyncReady=true;},{passive:true});
+  preview.addEventListener('touchmove',()=>{previewScrollSyncReady=true;},{passive:true});
+  preview.addEventListener('pointerdown',()=>{previewScrollSyncReady=true;},{passive:true});
+  preview.addEventListener('keydown',event=>{
+    if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(event.key))previewScrollSyncReady=true;
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}
+  });
   editor.addEventListener('scroll',()=>{
     if(!field.classList.contains('is-editing')||!editorScrollSyncReady)return;
     rememberedPreviewScrollTop=editor.scrollTop;
@@ -442,7 +450,7 @@ window.NotesUI={attach(editor,options={}) {
   editor.addEventListener('touchmove',enableEditorScrollSync,{passive:true});
   editor.addEventListener('pointerdown',enableEditorScrollSync,{passive:true});
   editor.addEventListener('focus',()=>{
-    editorScrollSyncReady=false;
+    editorScrollSyncReady=false;previewScrollSyncReady=false;
     if(field.classList.contains('is-preview')) {
       rememberedPreviewScrollTop=preview.scrollTop;
       rememberedPreviewScrollLeft=preview.scrollLeft;
