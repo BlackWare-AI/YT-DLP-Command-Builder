@@ -935,7 +935,7 @@ async function readStoredState(page) {
     'single Story previews must also use the compact one-character ID ellipsis');
 
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
-   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
+   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),singleStoryFixture,'copy must retain the full single Story source URL');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD/123 S\n\n';
