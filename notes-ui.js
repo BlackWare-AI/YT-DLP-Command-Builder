@@ -96,7 +96,14 @@ window.NotesUI={attach(editor,options={}) {
       });
       const separatorWidth=measurePreviewText(separators.textContent);
       const fullWidths=details.map(item=>item.prefixWidth+item.suffixWidth);
-      if(fullWidths[0]+fullWidths[1]+separatorWidth<=available+0.5)continue;
+      // Font metrics can differ slightly from the WebView's inline layout. If
+      // either URL has already wrapped, the pair is overflowing even when the
+      // canvas estimate says it fits.
+      const wrappedBeforeLayout=links.some(link=>{
+        const rects=Array.from(link.getClientRects());
+        return rects.length>1 || rects.some(rect=>Math.abs(rect.top-(rects[0]?.top||rect.top))>0.5);
+      });
+      if(fullWidths[0]+fullWidths[1]+separatorWidth<=available+0.5&&!wrappedBeforeLayout)continue;
 
       const prefixSpace=Math.max(0,available-separatorWidth-details[0].suffixWidth-details[1].suffixWidth);
       const shorter=fullWidths[0]<=fullWidths[1]?0:1;
