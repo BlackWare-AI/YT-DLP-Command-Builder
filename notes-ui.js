@@ -15,6 +15,60 @@ window.NotesUI={attach(editor,options={}) {
   let renderTimer=0,renderedValue=null;
   let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0;
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
+  let pairMeasureContext=null;
+  function createInlineLink(item,paired=false) {
+    const anchor=document.createElement('span');
+    anchor.className='notes-inline-link';
+    anchor.tabIndex=0;anchor.setAttribute('role','link');
+    anchor.__notesItem=item;
+    if(paired) {
+      const storyParts=item.category==='stories' ? String(item.text).match(/^(.+?)(\\/\\.\\.\\.\\d{1,3})$/) : null;
+      if(storyParts) {
+        const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';prefix.textContent=storyParts[1];
+        const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';suffix.textContent=storyParts[2];
+        anchor.append(prefix,suffix);
+      } else {
+        const label=document.createElement('span');label.className='notes-inline-link-label';label.textContent=item.text;
+        anchor.appendChild(label);
+      }
+    } else anchor.textContent=item.text;
+    anchor.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      const current=anchor.__notesItem;
+      if(current)enterEdit(current.start,current.end);
+    });
+    anchor.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' ') {
+        event.preventDefault();
+        const current=anchor.__notesItem;
+        if(current)enterEdit(current.start,current.end);
+      }
+    });
+    return anchor;
+  }
+  function createInlinePair(items) {
+    const pair=document.createElement('span');pair.className='notes-inline-pair';
+    const left=createInlineLink(items[0],true),right=createInlineLink(items[1],true);
+    const leftSuffix=left.querySelector('.notes-inline-link-suffix');
+    const rightSuffix=right.querySelector('.notes-inline-link-suffix');
+    if(leftSuffix&&rightSuffix) {
+      if(!pairMeasureContext)pairMeasureContext=document.createElement('canvas').getContext('2d');
+      let suffixWidth=Math.max(leftSuffix.textContent.length,rightSuffix.textContent.length)+'ch';
+      if(pairMeasureContext) {
+        const style=getComputedStyle(preview);
+        pairMeasureContext.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+        suffixWidth=(Math.ceil(Math.max(
+          pairMeasureContext.measureText(leftSuffix.textContent).width,
+          pairMeasureContext.measureText(rightSuffix.textContent).width
+        ))+1)+'px';
+      }
+      pair.style.setProperty('--notes-preview-pair-suffix-width',suffixWidth);
+    }
+    const separator=document.createElement('span');
+    separator.className='notes-inline-separator';separator.textContent=' · ';
+    pair.append(left,separator,right);
+    return pair;
+  }
   function copyGroup(group,tag) {
     const copied=group.urls.map(value=>{
       try {
@@ -185,29 +239,33 @@ window.NotesUI={attach(editor,options={}) {
           row.dataset.sourceStart=String(start);
           for(const item of rowGroups)addTag(row,item.tag,item.group);
           let cursor=start;
-          for(const event of events) {
-            if(event.start<cursor)continue;
-            appendText(row,value.slice(cursor,event.start));
-            if(event.type==='link') {
-              const anchor=document.createElement('span');anchor.className='notes-inline-link';
-              anchor.textContent=event.item.text;anchor.tabIndex=0;anchor.setAttribute('role','link');
-              anchor.__notesItem=event.item;
-              anchor.addEventListener('click',e=>{
-                e.preventDefault();e.stopPropagation();
-                const item=anchor.__notesItem;
-                if(item)enterEdit(item.start,item.end);
-              });
-              anchor.addEventListener('keydown',e=>{
-                if(e.key==='Enter'||e.key===' '){
-                  e.preventDefault();
-                  const item=anchor.__notesItem;
-                  if(item)enterEdit(item.start,item.end);
-                }
-              });
-              row.appendChild(anchor);cursor=event.end;
-            } else if(event.type==='separator') {
-              const dot=document.createElement('span');dot.className='notes-inline-separator';dot.textContent=' · ';row.appendChild(dot);cursor=event.end;
-            } else cursor=event.end;
+          const nonTagEvents=events.filter(event=>event.type!=='tag');
+          const paired= rowLinks.length===2 && nonTagEvents.length===3 &&
+            nonTagEvents[0].type==='link' && nonTagEvents[1].type==='separator' && nonTagEvents[2].type==='link' &&
+            rowLinks[0].category===rowLinks[1].category;
+          if(paired) {
+            row.classList.add('notes-preview-paired');
+            if(rowGroups.length)row.classList.add('notes-preview-paired-tagged');
+            appendText(row,value.slice(cursor,nonTagEvents[0].start));
+            row.appendChild(createInlinePair(rowLinks));
+            cursor=nonTagEvents[2].end;
+            for(const event of events) {
+              if(event.start<cursor)continue;
+              appendText(row,value.slice(cursor,event.start));
+              cursor=event.end;
+            }
+          } else {
+            for(const event of events) {
+              if(event.start<cursor)continue;
+              appendText(row,value.slice(cursor,event.start));
+              if(event.type==='link') {
+                row.appendChild(createInlineLink(event.item));
+                cursor=event.end;
+              } else if(event.type==='separator') {
+                const dot=document.createElement('span');dot.className='notes-inline-separator';dot.textContent=' · ';
+                row.appendChild(dot);cursor=event.end;
+              } else cursor=event.end;
+            }
           }
           appendText(row,value.slice(cursor,end));
           if(!row.childNodes.length)row.appendChild(document.createTextNode('\u00a0'));
