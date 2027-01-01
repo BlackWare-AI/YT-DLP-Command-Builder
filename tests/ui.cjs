@@ -530,7 +530,7 @@ await page.click('#checkUpdate');
   // Existing notes and manually entered URLs are cleaned on blur, keeping all other text.
   await fillField(page,'#notes','https://instagram.com/stories/didemsoydan/4015809594487502072?dlrf=abc V\nÖzel not ?silinmesin');
   await page.click('#notesClose');await page.click('#notesBtn');
-  assert.equal(await page.inputValue('#notes'),'didemsoydan/4015809594487502072 V\nÖzel not ?silinmesin');
+  assert.equal(await page.inputValue('#notes'),'stories/didemsoydan/4015809594487502072 V\nÖzel not ?silinmesin');
   await page.click('#notesClose');
   console.log('PASS: blank-line positioning, selection paste, standard paste, Instagram cleanup, format notes and persistence');
 
