@@ -475,9 +475,11 @@ async function readStoredState(page) {
     await new Promise(resolve=>setTimeout(resolve,20));
     editor.blur();
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    return {before,after:preview.scrollTop};
+    return {before,after:preview.scrollTop,maxScroll:Math.max(0,preview.scrollHeight-preview.clientHeight)};
    });
-   assert.deepEqual(preservedScroll,{before:160,after:160},'editing and re-rendering Link Notes must retain the preview scroll position');
+   assert.equal(preservedScroll.before,160);
+   assert.equal(preservedScroll.after,Math.min(preservedScroll.before,preservedScroll.maxScroll),
+    'editing and re-rendering Link Notes must preserve the scroll offset unless compacted rows reduce the maximum scroll range: '+JSON.stringify(preservedScroll));
    const editorScrollSync=await layoutPage.evaluate(async()=>{
     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     notesView.enterEdit(0,0);
