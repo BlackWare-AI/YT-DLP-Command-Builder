@@ -327,10 +327,10 @@ async function readStoredState(page) {
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },paste);
    const immediatelyPasted=await page.inputValue('#notes');
-   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nuser.a/1 V\nuser.c/3 V\n');
+   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nuser.a/1 V\nuser.c/3 V\n');
+    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
@@ -1004,7 +1004,7 @@ async function readStoredState(page) {
     const data=new DataTransfer();data.setData('text/plain',text);
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },'https://www.instagram.com/stories/yeni/3');
-   assert.equal(await boundaryPage.inputValue('#notes'),'ilk/1 V\nham/2\nyeni/3\n');
+   assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3\n');
    assert.deepEqual(boundaryErrors,[]);
    await boundaryContext.close();
     // Typing a Reels URL after an existing Story immediately moves it above the wall.
@@ -1015,7 +1015,7 @@ async function readStoredState(page) {
     await orderingPage.fill('#notes','stories/first.story/1 SR');
     await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed_later VR');
     const ordered=await orderingPage.inputValue('#notes');
-    assert.match(ordered,/^reel\/typed_later VR\n\nfirst\.story\/1 SR\n$/);
+    assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR\n$/);
     await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
     assert.equal(await orderingPage.locator('.notes-section-wall').count(),1);
     assert.equal(await orderingPage.locator('.notes-group-divider svg').count(),0,'Measure must not create per-divider SVG nodes');
