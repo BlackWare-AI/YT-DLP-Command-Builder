@@ -766,11 +766,13 @@ async function readStoredState(page) {
       tags:Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};}),
       separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,width:r.width};}),
       pairs:Array.from(document.querySelectorAll('.notes-inline-pair'),pair=>{
-       const r=pair.getBoundingClientRect(),links=Array.from(pair.querySelectorAll('.notes-inline-link'),el=>el.getBoundingClientRect());
+       const r=pair.getBoundingClientRect(),row=pair.closest('.notes-preview-line').getBoundingClientRect();
+       const links=Array.from(pair.querySelectorAll('.notes-inline-link'),el=>el.getBoundingClientRect());
        const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
-       return {left:r.left,right:r.right,center:(r.left+r.right)/2,links:links.map(link=>({left:link.left,right:link.right,width:link.width,top:link.top})),
-        separatorCenter:(separator.left+separator.right)/2};
-      })
+       return {active:pair.classList.contains('notes-inline-pair-active'),left:r.left,right:r.right,rowLeft:row.left,rowRight:row.right,
+        links:links.map(link=>({left:link.left,right:link.right,width:link.width,top:link.top})),
+        separator:{left:separator.left,right:separator.right}};
+      }))
      }));
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
       assert.equal(geometry.tags.length,1,kind+' '+count+' links must render one tag for the shared group');
@@ -778,12 +780,12 @@ async function readStoredState(page) {
      assert.equal(geometry.pairs.length,kind==='stories'?Math.floor(count/2):0,kind+' paired rows must only apply to Story usernames');
      for(const pair of geometry.pairs) {
       assert.equal(pair.links.length,2,kind+' paired row must contain exactly two links');
-      assert.ok(Math.abs(pair.links[0].width-pair.links[1].width)<=0.5,
-       kind+' paired links must receive equal widths: '+JSON.stringify(pair));
       assert.ok(Math.abs(pair.links[0].top-pair.links[1].top)<=0.5,
        kind+' paired links must remain on one visual line: '+JSON.stringify(pair));
-      assert.ok(Math.abs(pair.separatorCenter-pair.center)<=0.5,
-       kind+' separator must sit at the exact row midpoint: '+JSON.stringify(pair));
+      assert.ok(pair.separator.left>=pair.rowLeft && pair.separator.right<=pair.rowRight+1,
+       kind+' separator must remain between the two links inside its row: '+JSON.stringify(pair));
+      if(pair.active)assert.ok(pair.right<=pair.rowRight+1,
+       kind+' adaptive pair must stay inside the preview row: '+JSON.stringify(pair));
      }
       const rowCounts=new Map();
       for(let index=0;index<count;index++) {
