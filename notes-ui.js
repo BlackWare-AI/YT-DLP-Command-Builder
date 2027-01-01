@@ -417,9 +417,16 @@ window.NotesUI={attach(editor,options={}) {
     rememberedPreviewScrollTop=editor.scrollTop;
     rememberedPreviewScrollLeft=editor.scrollLeft;
   },{passive:true});
+  // Focusing the textarea can scroll it to the caret without user input.
+  // Do not let that automatic adjustment overwrite the preview's saved offset.
+  // Only explicit scrolling gestures enable editor-to-preview synchronization.
+  const enableEditorScrollSync=()=>{editorScrollSyncReady=true;};
+  editor.addEventListener('wheel',enableEditorScrollSync,{passive:true});
+  editor.addEventListener('touchstart',enableEditorScrollSync,{passive:true});
+  editor.addEventListener('touchmove',enableEditorScrollSync,{passive:true});
+  editor.addEventListener('pointerdown',enableEditorScrollSync,{passive:true});
   editor.addEventListener('focus',()=>{
     editorScrollSyncReady=false;
-    requestAnimationFrame(()=>{editorScrollSyncReady=true;});
     if(field.classList.contains('is-preview')) {
       rememberedPreviewScrollTop=preview.scrollTop;
       rememberedPreviewScrollLeft=preview.scrollLeft;
