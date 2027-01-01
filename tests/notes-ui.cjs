@@ -882,6 +882,11 @@ async function readStoredState(page) {
    assert.deepEqual(storyParts.map(item=>[item.prefix,item.suffix]),[
     ['averylongstoryusername','/...789'],['anotherlongstoryusername','/...874']
    ]);
+   assert.ok(storyParts.every(item=>item.prefixStyle &&
+    item.prefixStyle.overflow==='hidden' &&
+    item.prefixStyle.textOverflow==='ellipsis' &&
+    item.prefixStyle.whiteSpace==='nowrap'),
+    'username-only truncation must render an end ellipsis without hiding the Story ID');
    for(const width of [320,390,650]) {
     await visual.setViewportSize({width,height:844});
     const geometry=await visual.evaluate(()=>{
