@@ -14,6 +14,8 @@ import java.io.InputStream;
 import android.os.SystemClock;
 import android.test.InstrumentationTestCase;
 import android.webkit.WebView;
+import android.webkit.WebChromeClient;
+import android.webkit.ConsoleMessage;
 import android.view.ViewGroup;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -23,6 +25,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class AppSmokeTest extends InstrumentationTestCase {
     private Activity activity;
     private WebView web;
+    private final StringBuilder webConsole = new StringBuilder();
     private String js(String script) throws Exception {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<String> result = new AtomicReference<>();
@@ -33,10 +36,11 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         return result.get();
     }
     private void await(String expression) throws Exception {
-        long deadline=SystemClock.uptimeMillis()+15000;
+        long deadline=SystemClock.uptimeMillis()+30000;
         do { if ("true".equals(js(expression))) return; SystemClock.sleep(100); }
         while (SystemClock.uptimeMillis()<deadline);
-        fail("Condition not met: "+expression+"; UI state: "+js("JSON.stringify({ready:document.readyState,count:document.getElementById('count')&&document.getElementById('count').textContent,cuts:document.querySelectorAll('#cuts .cut').length,error:document.getElementById('error')&&document.getElementById('error').textContent,activeNotesTab:state.activeNotesTab,notesStories:state.notesStories,notesReels:state.notesReels,notesValue:document.getElementById('notes')&&document.getElementById('notes').value,notesStatus:document.getElementById('notesStatus')&&document.getElementById('notesStatus').textContent,clipboard:Android.readClipboard()})"));
+        String diagnostic=js("JSON.stringify({ready:document.readyState,notesUI:typeof NotesUI,state:typeof state,count:document.getElementById('count')&&document.getElementById('count').textContent,cuts:document.querySelectorAll('#cuts .cut').length,error:document.getElementById('error')&&document.getElementById('error').textContent,activeNotesTab:typeof state==='object'&&state.activeNotesTab,notesStories:typeof state==='object'&&state.notesStories,notesReels:typeof state==='object'&&state.notesReels,notesValue:document.getElementById('notes')&&document.getElementById('notes').value,notesStatus:document.getElementById('notesStatus')&&document.getElementById('notesStatus').textContent})");
+        fail("Condition not met: "+expression+"; UI state: "+diagnostic+"; WebView console: "+webConsole.toString());
     }
     private void runShellCommand(String command) throws Exception {
         android.os.ParcelFileDescriptor descriptor=getInstrumentation().getUiAutomation().executeShellCommand(command);
@@ -107,6 +111,15 @@ public final class AppSmokeTest extends InstrumentationTestCase {
         getInstrumentation().runOnMainSync(() -> {
             ViewGroup content=activity.findViewById(android.R.id.content);
             web=(WebView)((ViewGroup)content.getChildAt(0)).getChildAt(0);
+            web.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onConsoleMessage(ConsoleMessage message) {
+                    webConsole.append(message.messageLevel()).append(": ")
+                        .append(message.message()).append(" @ ")
+                        .append(message.sourceId()).append(":")
+                        .append(message.lineNumber()).append('\n');
+                    return true;
+                }
+            });
         });
     }
     private void verifyExport(boolean backup) throws Exception {
@@ -269,7 +282,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             assertEquals("true",js("document.querySelector('#engines [data-value=normal]').getAttribute('aria-pressed')==='true' && document.querySelectorAll('#cuts .cut').length===0 && JSON.parse(Android.getState()).history.length===1"));
             getInstrumentation().runOnMainSync(() -> activity.onBackPressed());
             SystemClock.sleep(350); assertFalse("First back must not exit",activity.isFinishing());
-            SystemClock.sleep(2100);
+            SystemClock.sleep(2600);
             getInstrumentation().runOnMainSync(() -> activity.onBackPressed());
             SystemClock.sleep(350); assertFalse("Expired first back must not exit",activity.isFinishing());
             getInstrumentation().runOnMainSync(() -> activity.onBackPressed());

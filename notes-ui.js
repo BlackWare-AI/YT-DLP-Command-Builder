@@ -13,27 +13,39 @@ window.NotesUI={attach(editor,options={}) {
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
   let renderTimer=0,renderedValue=null;
-  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0;
+  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0,editorScrollSyncReady=true,previewScrollSyncReady=true;
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
+  // Row-level clicks should land at the first visible character, not on the hidden
+  // "stories/" route prefix. Link clicks still select the complete original source.
+  function previewCaretStart(item) {
+    if(!item||item.category!=='stories')return item?item.start:0;
+    const raw=String(item.raw||''),lower=raw.toLowerCase();
+    const pathIndex=lower.lastIndexOf('/stories/');
+    if(pathIndex>=0)return item.start+pathIndex+'/stories/'.length;
+    if(lower.startsWith('stories/'))return item.start+'stories/'.length;
+    return item.start;
+  }
   let pairMeasureContext=null;
+  function measurePreviewText(text) {
+    if(!pairMeasureContext)pairMeasureContext=document.createElement('canvas').getContext('2d');
+    if(!pairMeasureContext)return String(text).length*8;
+    const style=getComputedStyle(preview);
+    pairMeasureContext.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+    return pairMeasureContext.measureText(String(text)).width;
+  }
   function createInlineLink(item,paired=false) {
     const anchor=document.createElement('span');
     anchor.className='notes-inline-link';
     anchor.tabIndex=0;anchor.setAttribute('role','link');
     anchor.__notesItem=item;
-    if(paired) {
-      const label=String(item.text),suffixStart=label.lastIndexOf('/...'),suffix=label.slice(suffixStart),digits=suffix.slice(4);
-      const storyParts=item.category==='stories' && suffixStart>0 && suffix.startsWith('/...') &&
-        digits.length>=1 && digits.length<=3 && Array.from(digits).every(char=>char>='0'&&char<='9')
-        ? [label,label.slice(0,suffixStart),suffix] : null;
-      if(storyParts) {
-        const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';prefix.textContent=storyParts[1];
-        const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';suffix.textContent=storyParts[2].replace(/^\/\.\.\./,'/…');
-        anchor.append(prefix,suffix);
-      } else {
-        const label=document.createElement('span');label.className='notes-inline-link-label';label.textContent=item.text;
-        anchor.appendChild(label);
-      }
+    const label=String(item.text);
+    const match=item.category==='stories' ? label.match(/^(.*?)[ \t]*\/[ \t]*\.\.\.[ \t]*([0-9]{1,3})$/) : null;
+    if(match) {
+      const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';
+      const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';
+      prefix.textContent=match[1].replace(/[ \t]+$/,'');
+      suffix.textContent='/…'+match[2];
+      anchor.append(prefix,suffix);
     } else anchor.textContent=item.text;
     anchor.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();
@@ -52,25 +64,94 @@ window.NotesUI={attach(editor,options={}) {
   function createInlinePair(items) {
     const pair=document.createElement('span');pair.className='notes-inline-pair';
     const left=createInlineLink(items[0],true),right=createInlineLink(items[1],true);
-    const leftSuffix=left.querySelector('.notes-inline-link-suffix');
-    const rightSuffix=right.querySelector('.notes-inline-link-suffix');
-    if(leftSuffix&&rightSuffix) {
-      if(!pairMeasureContext)pairMeasureContext=document.createElement('canvas').getContext('2d');
-      let suffixWidth=Math.max(leftSuffix.textContent.length,rightSuffix.textContent.length)+'ch';
-      if(pairMeasureContext) {
-        const style=getComputedStyle(preview);
-        pairMeasureContext.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
-        suffixWidth=(Math.ceil(Math.max(
-          pairMeasureContext.measureText(leftSuffix.textContent).width,
-          pairMeasureContext.measureText(rightSuffix.textContent).width
-        ))+1)+'px';
-      }
-      pair.style.setProperty('--notes-preview-pair-suffix-width',suffixWidth);
-    }
     const separator=document.createElement('span');
     separator.className='notes-inline-separator';separator.textContent=' · ';
     pair.append(left,separator,right);
+    pair.__notesItems=items;
     return pair;
+  }
+  function layoutInlinePairs() {
+    for(const pair of preview.querySelectorAll('.notes-inline-pair')) {
+      const row=pair.closest('.notes-preview-line');
+      if(!row)continue;
+      row.classList.remove('notes-preview-paired','notes-preview-paired-tagged');
+      pair.classList.remove('notes-inline-pair-active');
+      pair.style.removeProperty('width');
+      pair.style.removeProperty('flex');
+      const links=Array.from(pair.querySelectorAll('.notes-inline-link'));
+      const separators=pair.querySelector('.notes-inline-separator');
+      if(links.length!==2||!separators)continue;
+      for(const link of links) {
+        link.style.removeProperty('width');
+        link.style.removeProperty('flex');
+        const prefix=link.querySelector('.notes-inline-link-prefix');
+        const suffix=link.querySelector('.notes-inline-link-suffix');
+        if(prefix)prefix.style.removeProperty('width');
+        if(suffix)suffix.style.removeProperty('width');
+      }
+      const rowWidth=row.clientWidth;
+      if(!rowWidth)continue;
+      const tags=Array.from(row.querySelectorAll(':scope > .notes-tag-control'));
+      const tagReserve=tags.reduce((sum,tag)=>{
+        const style=getComputedStyle(tag);
+        return sum+tag.getBoundingClientRect().width+(parseFloat(style.marginLeft)||0)+(parseFloat(style.marginRight)||0);
+      },0);
+      const available=Math.max(0,rowWidth-tagReserve);
+      const details=links.map(link=>{
+        const prefix=link.querySelector('.notes-inline-link-prefix');
+        const suffix=link.querySelector('.notes-inline-link-suffix');
+        const prefixText=prefix?prefix.textContent:link.textContent;
+        const suffixText=suffix?suffix.textContent:'';
+        return {prefix,suffix,prefixWidth:measurePreviewText(prefixText),suffixWidth:measurePreviewText(suffixText)};
+      });
+      const separatorWidth=measurePreviewText(separators.textContent);
+      const fullWidths=details.map(item=>item.prefixWidth+item.suffixWidth);
+      // Font metrics can differ slightly from the WebView's inline layout. If
+      // either URL has already wrapped, the pair is overflowing even when the
+      // canvas estimate says it fits.
+      const wrappedBeforeLayout=links.some(link=>{
+        const prefixNode=link.querySelector('.notes-inline-link-prefix');
+        const suffixNode=link.querySelector('.notes-inline-link-suffix');
+        const prefixRect=prefixNode?prefixNode.getBoundingClientRect():null;
+        const suffixRect=suffixNode?suffixNode.getBoundingClientRect():null;
+        // A split Story link intentionally has two inline fragments; only treat
+        // it as wrapped when the ID suffix moves to another visual line.
+        return !!(prefixRect&&suffixRect&&(
+          Math.abs(prefixRect.top-suffixRect.top)>0.5 || suffixRect.left<prefixRect.right-0.5
+        ));
+      });
+      if(fullWidths[0]+fullWidths[1]+separatorWidth<=available+0.5&&!wrappedBeforeLayout)continue;
+
+      const prefixSpace=Math.max(0,available-separatorWidth-details[0].suffixWidth-details[1].suffixWidth);
+      const shorter=fullWidths[0]<=fullWidths[1]?0:1;
+      const longer=1-shorter;
+      const ellipsisWidth=measurePreviewText('…');
+      const clearlyShorter=fullWidths[shorter]<=fullWidths[longer]*0.75;
+      const canKeepShort=fullWidths[shorter]+separatorWidth+details[longer].suffixWidth+ellipsisWidth<=available;
+      let prefixWidths;
+      if(clearlyShorter&&canKeepShort) {
+        const keep=Math.min(details[shorter].prefixWidth,prefixSpace);
+        prefixWidths=[];
+        prefixWidths[shorter]=keep;
+        prefixWidths[longer]=Math.max(0,prefixSpace-keep);
+      } else {
+        const balanced=prefixSpace/2;
+        prefixWidths=[balanced,balanced];
+      }
+
+      row.classList.add('notes-preview-paired');
+      if(tags.length)row.classList.add('notes-preview-paired-tagged');
+      pair.classList.add('notes-inline-pair-active');
+      pair.style.width=available+'px';
+      pair.style.flex='0 0 '+available+'px';
+      for(let index=0;index<links.length;index++) {
+        const prefixWidth=prefixWidths[index],suffixWidth=details[index].suffixWidth;
+        links[index].style.width=(prefixWidth+suffixWidth)+'px';
+        links[index].style.flex='0 0 '+(prefixWidth+suffixWidth)+'px';
+        if(details[index].prefix)details[index].prefix.style.width=prefixWidth+'px';
+        if(details[index].suffix)details[index].suffix.style.width=suffixWidth+'px';
+      }
+    }
   }
   function copyGroup(group,tag) {
     const copied=group.urls.map(value=>{
@@ -87,11 +168,17 @@ window.NotesUI={attach(editor,options={}) {
   function enterEdit(start,end) {
     rememberedPreviewScrollTop=preview.scrollTop;
     rememberedPreviewScrollLeft=preview.scrollLeft;
+    previewScrollSyncReady=false;
+    editorScrollSyncReady=false;
     field.classList.remove('is-preview');field.classList.add('is-editing');
     editor.focus({preventScroll:true});
     const a=Math.max(0,Math.min(Number.isInteger(start)?start:editor.value.length,editor.value.length));
     const b=Math.max(a,Math.min(Number.isInteger(end)?end:a,editor.value.length));
     editor.setSelectionRange(a,b);
+    // Keep the textarea at the preview's visible region. Focusing and moving
+    // the caret can otherwise trigger a native scroll-to-caret restoration.
+    editor.scrollTop=rememberedPreviewScrollTop;
+    editor.scrollLeft=rememberedPreviewScrollLeft;
   }
   function addTag(line,tag,group) {
     const wrap=document.createElement('span');wrap.className='notes-tag-control';
@@ -139,8 +226,18 @@ window.NotesUI={attach(editor,options={}) {
     const preserveScrollTop=rememberedPreviewScrollTop;
     const preserveScrollLeft=rememberedPreviewScrollLeft;
     // Multiple callers may request the same preview during one save/cleanup cycle.
-    // Keep the existing DOM when its source is unchanged; CSS handles viewport reflow.
-    if(value===renderedValue&&preview.childNodes.length)return;
+    // Keep the existing DOM when its source is unchanged, but remeasure inline
+    // pairs because the preview may have been hidden while the editor was active.
+    if(value===renderedValue&&preview.childNodes.length) {
+      layoutInlinePairs();
+      if(field.classList.contains('is-preview')) {
+        preview.scrollTop=Math.min(preserveScrollTop,Math.max(0,preview.scrollHeight-preview.clientHeight));
+        preview.scrollLeft=Math.min(preserveScrollLeft,Math.max(0,preview.scrollWidth-preview.clientWidth));
+        rememberedPreviewScrollTop=preview.scrollTop;
+        rememberedPreviewScrollLeft=preview.scrollLeft;
+      }
+      return;
+    }
     const analysis=Builder.analyzeNotes(value);
     const links=analysis.previewLinks||[],tags=analysis.visualTags||[],groups=analysis.taggedLinkGroups||[];
     const sourceLines=value.split(/\r?\n/),lineStarts=[];let offset=0;
@@ -225,6 +322,7 @@ window.NotesUI={attach(editor,options={}) {
       }
       const rank={link:0,separator:1,tag:2};events.sort((x,y)=>x.start-y.start||rank[x.type]-rank[y.type]);
       const rowLinks=events.filter(event=>event.type==='link').map(event=>event.item);
+      const rowSourceStart=rowLinks.length?previewCaretStart(rowLinks[0]):start;
       const relativeState={
         text:value.slice(start,end),
         lineCount:last-first+1,
@@ -239,7 +337,7 @@ window.NotesUI={attach(editor,options={}) {
         signature,
         create:()=>{
           const row=document.createElement('div');row.className='notes-preview-line';
-          row.dataset.sourceStart=String(start);
+          row.dataset.sourceStart=String(rowSourceStart);
           for(const item of rowGroups)addTag(row,item.tag,item.group);
           let cursor=start;
           const nonTagEvents=events.filter(event=>event.type!=='tag');
@@ -275,7 +373,7 @@ window.NotesUI={attach(editor,options={}) {
           return row;
         },
         update:row=>{
-          row.dataset.sourceStart=String(start);
+          row.dataset.sourceStart=String(rowSourceStart);
           const tagControls=row.querySelectorAll('.notes-tag-control');
           for(let index=0;index<tagControls.length;index++) {
             const item=rowGroups[index];
@@ -309,6 +407,7 @@ window.NotesUI={attach(editor,options={}) {
     }
     while(preview.childNodes.length>nextNodes.length)preview.removeChild(preview.lastChild);
     renderedValue=value;
+    layoutInlinePairs();
     if(field.classList.contains('is-preview')) {
       preview.scrollTop=preserveScrollTop;
       preview.scrollLeft=preserveScrollLeft;
@@ -325,7 +424,7 @@ window.NotesUI={attach(editor,options={}) {
     parent.appendChild(divider);
   }
   preview.addEventListener('scroll',()=>{
-    if(field.classList.contains('is-editing'))return;
+    if(field.classList.contains('is-editing')||!previewScrollSyncReady)return;
     rememberedPreviewScrollTop=preview.scrollTop;
     rememberedPreviewScrollLeft=preview.scrollLeft;
   },{passive:true});
@@ -336,13 +435,29 @@ window.NotesUI={attach(editor,options={}) {
     const sourceOffset=Number.isFinite(caret)?caret:editor.value.length;
     enterEdit(sourceOffset,sourceOffset);
   });
-  preview.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}});
+  preview.addEventListener('wheel',()=>{previewScrollSyncReady=true;},{passive:true});
+  preview.addEventListener('touchstart',()=>{previewScrollSyncReady=true;},{passive:true});
+  preview.addEventListener('touchmove',()=>{previewScrollSyncReady=true;},{passive:true});
+  preview.addEventListener('pointerdown',()=>{previewScrollSyncReady=true;},{passive:true});
+  preview.addEventListener('keydown',event=>{
+    if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(event.key))previewScrollSyncReady=true;
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();enterEdit(0,0);}
+  });
   editor.addEventListener('scroll',()=>{
-    if(!field.classList.contains('is-editing'))return;
+    if(!field.classList.contains('is-editing')||!editorScrollSyncReady)return;
     rememberedPreviewScrollTop=editor.scrollTop;
     rememberedPreviewScrollLeft=editor.scrollLeft;
   },{passive:true});
+  // Focusing the textarea can scroll it to the caret without user input.
+  // Do not let that automatic adjustment overwrite the preview's saved offset.
+  // Only explicit scrolling gestures enable editor-to-preview synchronization.
+  const enableEditorScrollSync=()=>{editorScrollSyncReady=true;};
+  editor.addEventListener('wheel',enableEditorScrollSync,{passive:true});
+  editor.addEventListener('touchstart',enableEditorScrollSync,{passive:true});
+  editor.addEventListener('touchmove',enableEditorScrollSync,{passive:true});
+  editor.addEventListener('pointerdown',enableEditorScrollSync,{passive:true});
   editor.addEventListener('focus',()=>{
+    editorScrollSyncReady=false;previewScrollSyncReady=false;
     if(field.classList.contains('is-preview')) {
       rememberedPreviewScrollTop=preview.scrollTop;
       rememberedPreviewScrollLeft=preview.scrollLeft;
@@ -351,12 +466,31 @@ window.NotesUI={attach(editor,options={}) {
   });
   editor.addEventListener('blur',()=>{
     field.classList.remove('is-editing');field.classList.add('is-preview');
-    preview.scrollTop=rememberedPreviewScrollTop;
-    preview.scrollLeft=rememberedPreviewScrollLeft;
+    const restoreTop=rememberedPreviewScrollTop;
+    const restoreLeft=rememberedPreviewScrollLeft;
+    preview.scrollTop=restoreTop;
+    preview.scrollLeft=restoreLeft;
     renderNow();
+    // The browser may apply the editor's pending focus/scroll adjustment after
+    // blur handlers run. Restore once layout has settled, clamped to new bounds.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      // Wait through the browser's focus/blur scroll restoration and the
+      // resulting layout pass before applying the saved preview coordinates.
+      preview.scrollTop=Math.min(restoreTop,Math.max(0,preview.scrollHeight-preview.clientHeight));
+      preview.scrollLeft=Math.min(restoreLeft,Math.max(0,preview.scrollWidth-preview.clientWidth));
+      rememberedPreviewScrollTop=preview.scrollTop;
+      rememberedPreviewScrollLeft=preview.scrollLeft;
+    }));
   });
   editor.addEventListener('input',render);
-  // Preview content is DOM flow; CSS handles wrapping on resize without rebuilding it.
+  let pairLayoutTimer=0;
+  window.addEventListener('resize',()=>{
+    if(pairLayoutTimer)return;
+    pairLayoutTimer=setTimeout(()=>{
+      pairLayoutTimer=0;
+      layoutInlinePairs();
+    },0);
+  },{passive:true});
   // The dialog opener and every editor mutation already request a render.
   // A second open-attribute observer duplicates the first analysis on Android WebView.
   return {render,refreshNow:renderNow,enterEdit};

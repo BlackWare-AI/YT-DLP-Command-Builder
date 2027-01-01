@@ -71,11 +71,11 @@
       return match[1] + 'https://www.instagram.com/stories/' + match[2] + suffix;
     });
   }
-  function expandInstagramUrls(text) {
+  function expandInstagramUrls(text, profileAsStory=true) {
     return String(text)
       .replace(/(^|[\s(])((?:www\.)?instagram\.com\/)/gi, '$1https://$2')
       .replace(/(^|[\s(])((?:stories\/[\w.]+(?:\/\d+)?|(?:reel|p|tv)\/[\w-]+)\/?)(?=$|[\s),;.!?])/gi, '$1https://www.instagram.com/$2')
-      .replace(/(^|[\s(])([a-z0-9._]+\/\d+)(?=$|[\s),;.!?])/gi, '$1https://www.instagram.com/stories/$2');
+      .replace(/(^|[\s(])([a-z0-9._]+\/\d+)(?=$|[\s),;.!?])/gi, (match,space,route)=>profileAsStory ? space+'https://www.instagram.com/stories/'+route : match);
   }
   function compactInstagramUrls(text, profileAsStory=true) {
     return String(text).replace(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"'])+/gi, (token,offset,source) => {
@@ -144,7 +144,7 @@
   }
   function cleanNoteText(text, profileAsStory) {
     return sortNoteCategories(groupTaggedNotes(separateNoteLinks(
-      compactInstagramUrls(expandInstagramUrls(text),profileAsStory))));
+      compactInstagramUrls(expandInstagramUrls(text,profileAsStory),profileAsStory))));
   }
   // Pasted profile URLs keep the established Story-account shortcut.
   function cleanNoteUrls(text) { return cleanNoteText(text,true); }
@@ -153,7 +153,7 @@
   function cleanNotes(text) { return cleanNoteUrls(normalizeBareUsernames(text)); }
   // The live Link Notes editor uses this variant so manual text is never promoted to a Story URL.
   function cleanManualNotes(text) {
-    return cleanNoteText(text,false).replace(/(^|[\s(])stories\/([a-z0-9._]+)(?:\/(\d+))?(?=$|[\s),;.!?])/gi,(_,prefix,user,id)=>prefix+user+(id?'/'+id:''));
+    return cleanNoteText(text,false);
   }
   // These helpers never read command history: a daily archive contains only notes.
   function noteLink(line) {

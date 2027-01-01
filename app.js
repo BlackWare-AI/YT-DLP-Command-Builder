@@ -1004,18 +1004,30 @@ $('notes').oninput=e=>{
   saveNotes();
 };
 $('notes').addEventListener('blur',()=>{cleanNoteUrls();flushScheduledSave();});
+function cleanPastedNoteText(text) {
+  // A pasted profile URL is the established account-name shortcut in Link Notes.
+  // Keep explicit content routes (especially stories/user/id) unchanged.
+  const profileShortcut=String(text).replace(/(^|[\s(])((?:https?:\/\/)?(?:www\.)?instagram\.com\/)(?!stories\/|reels?\/|reel\/|p\/|tv\/)([a-z0-9._]+)\/?(?=[?#\s),;.!?]|$)[?#]?(?:[^\s),;.!?]*)?/gi,'$1$3');
+  return Builder.cleanNoteUrls(profileShortcut);
+}
 function insertNoteText(text) {
   if(!flushNotesDailyLog()) return;
   const editor=$('notes'), start=editor.selectionStart, end=editor.selectionEnd;
   const prefix=editor.value.slice(0,start),suffix=editor.value.slice(end);
   const lineStart=Math.max(prefix.lastIndexOf('\n'),prefix.lastIndexOf('\r'))+1;
   const previousLine=prefix.slice(lineStart).trim();
-  const cleaned=Builder.cleanNoteUrls(text);
+  const cleaned=cleanPastedNoteText(text);
   const insertedLines=cleaned.split(/\r?\n/).filter(line=>line.trim());
   const firstLine=(insertedLines[0] || '').trim(),lastLine=(insertedLines[insertedLines.length-1] || '').trim();
-  const pastedLink=Builder.parseNoteUrls(firstLine,true).length>0;
+  // Detect link boundaries from the original clipboard text. A pasted profile URL
+  // is intentionally shortened to a bare username above, which is not a parseable
+  // content route after normalization but still needs its own note row.
+  const sourceLines=String(text).split(/\r?\n/).filter(line=>line.trim());
+  const sourceFirstLine=(sourceLines[0] || '').trim(),sourceLastLine=(sourceLines[sourceLines.length-1] || '').trim();
+  const pastedLink=Builder.parseNoteUrls(sourceFirstLine,true).length>0;
+  const trailingPastedLink=Builder.parseNoteUrls(sourceLastLine,true).length>0 || Builder.parseUrls(sourceLastLine,true).length>0;
   const addLineBreakBefore=Boolean(previousLine && !/\s$/.test(prefix) && pastedLink);
-  const addLineBreakAfter=Boolean(suffix && !/^\s/.test(suffix) && Builder.parseNoteUrls(lastLine,true).length);
+  const addLineBreakAfter=Boolean(suffix && !/^\s/.test(suffix) && trailingPastedLink);
   editor.setRangeText((addLineBreakBefore?'\n':'')+cleaned+(addLineBreakAfter?'\n':''),start,end,'end');
   if(!cleanNoteUrls()) saveNotes();
 }

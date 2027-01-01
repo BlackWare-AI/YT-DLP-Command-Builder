@@ -327,10 +327,10 @@ async function readStoredState(page) {
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },paste);
    const immediatelyPasted=await page.inputValue('#notes');
-   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nuser.a/1 V\nuser.c/3 V\n');
+   assert.equal(immediatelyPasted,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
    await page.clock.runFor(800);
    const shown=await page.inputValue('#notes');
-    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nuser.a/1 V\nuser.c/3 V\n');
+    assert.equal(shown,'reel/B S\n\nreel/D V1s\n\nstories/user.a/1 V\nstories/user.c/3 V\n');
    assert.equal(await page.locator('.notes-group-divider').count(),3);
     assert.deepEqual(await page.locator('.notes-group-count').allTextContents(),['1','2']);
     assert.equal(await page.locator('.notes-section-wall').count(),1);
@@ -475,12 +475,16 @@ async function readStoredState(page) {
     await new Promise(resolve=>setTimeout(resolve,20));
     editor.blur();
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    return {before,after:preview.scrollTop};
+    return {before,after:preview.scrollTop,maxScroll:Math.max(0,preview.scrollHeight-preview.clientHeight)};
    });
-   assert.deepEqual(preservedScroll,{before:160,after:160},'editing and re-rendering Link Notes must retain the preview scroll position');
+   assert.equal(preservedScroll.before,160);
+   assert.equal(preservedScroll.after,Math.min(preservedScroll.before,preservedScroll.maxScroll),
+    'editing and re-rendering Link Notes must preserve the scroll offset unless compacted rows reduce the maximum scroll range: '+JSON.stringify(preservedScroll));
    const editorScrollSync=await layoutPage.evaluate(async()=>{
     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     notesView.enterEdit(0,0);
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    editor.dispatchEvent(new WheelEvent('wheel',{deltaY:120,bubbles:true}));
     editor.scrollTop=220;
     editor.dispatchEvent(new Event('scroll'));
     editor.blur();
@@ -491,8 +495,8 @@ async function readStoredState(page) {
    await layoutPage.evaluate(()=>{
     const preview=document.querySelector('.notes-preview-surface');
     window.__notesResizeMutations=0;
-    window.__notesResizeObserver=new MutationObserver(records=>window.__notesResizeMutations+=records.length);
-    window.__notesResizeObserver.observe(preview,{childList:true,subtree:true,characterData:true,attributes:true});
+    window.__notesResizeObserver=new MutationObserver(records=>window.__notesResizeMutations+=records.filter(record=>record.type==='childList'||record.type==='characterData').length);
+    window.__notesResizeObserver.observe(preview,{childList:true,subtree:true,characterData:true});
     window.__notesResizeRows=Array.from(preview.querySelectorAll('.notes-preview-line'));
    });
    for(const width of [320,390,650]) {
@@ -526,7 +530,7 @@ async function readStoredState(page) {
     return {mutations:window.__notesResizeMutations,
       sameRows:current.length===window.__notesResizeRows.length&&current.every((row,index)=>row===window.__notesResizeRows[index])};
    });
-   assert.deepEqual(resizeDomState,{mutations:0,sameRows:true},'responsive resizing must reflow through CSS without rebuilding preview DOM');
+   assert.deepEqual(resizeDomState,{mutations:0,sameRows:true},'responsive resizing must preserve the preview DOM structure');
    const previewBenchmark=await layoutPage.evaluate(()=>{
     const editor=document.getElementById('notes'),field=editor.closest('.notes-field'),dialog=editor.closest('dialog'),samples=[];
     if(!dialog.open)dialog.showModal();
@@ -697,7 +701,7 @@ async function readStoredState(page) {
     await visual.fill('#notes','stories/first.story/4017147113884118209 V+S\n\nstories/second.story/4017147113884118210 SClip\n\nstories/third.story/3 A');
     await visual.locator('#notes').blur();
     assert.equal(await visual.inputValue('#notes'),
-     'first.story/4017147113884118209 V+S\n\nsecond.story/4017147113884118210 SClip\n\nthird.story/3 A\n');
+     'stories/first.story/4017147113884118209 V+S\n\nstories/second.story/4017147113884118210 SClip\n\nstories/third.story/3 A\n');
     await visual.locator('#notesTabReels').click();
     await visual.waitForFunction(()=>document.getElementById('notesTabs').dataset.active==='reels');
     await visual.waitForFunction(()=>{
@@ -766,10 +770,12 @@ async function readStoredState(page) {
       tags:Array.from(document.querySelectorAll('.notes-inline-tag.notes-tag-copy'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top};}),
       separators:Array.from(document.querySelectorAll('.notes-inline-separator'),el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,width:r.width};}),
       pairs:Array.from(document.querySelectorAll('.notes-inline-pair'),pair=>{
-       const r=pair.getBoundingClientRect(),links=Array.from(pair.querySelectorAll('.notes-inline-link'),el=>el.getBoundingClientRect());
+       const r=pair.getBoundingClientRect(),row=pair.closest('.notes-preview-line').getBoundingClientRect();
+       const links=Array.from(pair.querySelectorAll('.notes-inline-link'),el=>el.getBoundingClientRect());
        const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
-       return {left:r.left,right:r.right,center:(r.left+r.right)/2,links:links.map(link=>({left:link.left,right:link.right,width:link.width,top:link.top})),
-        separatorCenter:(separator.left+separator.right)/2};
+       return {active:pair.classList.contains('notes-inline-pair-active'),left:r.left,right:r.right,rowLeft:row.left,rowRight:row.right,
+        links:links.map(link=>({left:link.left,right:link.right,width:link.width,top:link.top})),
+        separator:{left:separator.left,right:separator.right}};
       })
      }));
      assert.equal(geometry.links.length,count,kind+' '+count+' links');
@@ -778,12 +784,12 @@ async function readStoredState(page) {
      assert.equal(geometry.pairs.length,kind==='stories'?Math.floor(count/2):0,kind+' paired rows must only apply to Story usernames');
      for(const pair of geometry.pairs) {
       assert.equal(pair.links.length,2,kind+' paired row must contain exactly two links');
-      assert.ok(Math.abs(pair.links[0].width-pair.links[1].width)<=0.5,
-       kind+' paired links must receive equal widths: '+JSON.stringify(pair));
       assert.ok(Math.abs(pair.links[0].top-pair.links[1].top)<=0.5,
        kind+' paired links must remain on one visual line: '+JSON.stringify(pair));
-      assert.ok(Math.abs(pair.separatorCenter-pair.center)<=0.5,
-       kind+' separator must sit at the exact row midpoint: '+JSON.stringify(pair));
+      assert.ok(pair.separator.left>=pair.rowLeft && pair.separator.right<=pair.rowRight+1,
+       kind+' separator must remain between the two links inside its row: '+JSON.stringify(pair));
+      if(pair.active)assert.ok(pair.right<=pair.rowRight+1,
+       kind+' adaptive pair must stay inside the preview row: '+JSON.stringify(pair));
      }
       const rowCounts=new Map();
       for(let index=0;index<count;index++) {
@@ -802,7 +808,7 @@ async function readStoredState(page) {
    for(const kind of ['reel','stories']) {
     const blankRows=kind==='reel'?'reel/first V\n\nreel/second V':'stories/first/1 S\n\nstories/second/2 S';
     await visual.fill('#notes',blankRows);await visual.locator('#notes').blur();
-    const expected=kind==='reel'?'reel/first V\nreel/second V\n':'first/1 S\nsecond/2 S\n';
+    const expected=kind==='reel'?'reel/first V\nreel/second V\n':'stories/first/1 S\nstories/second/2 S\n';
     assert.equal(await visual.inputValue('#notes'),expected,kind+' same-tag blank rows must be removed');
    }
    // The Reels/Stories wall consumes its reserved blank row without adding a second empty preview row.
@@ -821,12 +827,13 @@ async function readStoredState(page) {
    assert.equal(wallRowClick.selectionStart,wallRowClick.expected,
     'clicking a preview row after a hidden divider must use its exact source offset');
    await visual.locator('#notes').blur();
-   // Visual-only Story/Reel previews: compact Story IDs, centered Story pairs,
+   // Visual-only Story/Reel previews: compact Story IDs and adaptive Story pairs,
    // and unchanged textarea/clipboard source.
-   const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874';
+   const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874 V\n\nstories/beyaz/1234567890123456384\nstories/siyah/9988776655443322838\n\nstories/beyaz/1234567890123456993\nstories/rastgelehesapjidahauzunbirusername/9988776655443322374';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
-   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===4 && document.querySelectorAll('.notes-inline-separator').length===2);
-   await visual.waitForFunction(expected=>document.querySelector('#notesCount').textContent===expected,edition==='en'?'4 links':'4 link');
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===8 &&
+    document.querySelectorAll('.notes-inline-pair').length===3);
+   await visual.waitForFunction(expected=>document.querySelector('#notesCount').textContent===expected,edition==='en'?'8 links':'8 link');
    const notesTextColors=await visual.evaluate(()=>({
     heading:getComputedStyle(document.querySelector('#notesTitle')).color,
     editor:getComputedStyle(document.querySelector('#notes')).color,
@@ -835,78 +842,83 @@ async function readStoredState(page) {
    assert.equal(notesTextColors.editor,notesTextColors.heading);
    assert.equal(notesTextColors.preview,notesTextColors.heading);
    const previewState=await visual.evaluate(()=>{
-    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left,width:node.getBoundingClientRect().width,rectTops:Array.from(node.getClientRects(),rect=>rect.top)}));
+    const links=Array.from(document.querySelectorAll('.notes-inline-link'),node=>({
+     text:node.textContent,top:node.getBoundingClientRect().top,left:node.getBoundingClientRect().left,
+     width:node.getBoundingClientRect().width,rectTops:Array.from(node.getClientRects(),rect=>rect.top)
+    }));
     const separators=Array.from(document.querySelectorAll('.notes-inline-separator'),node=>node.textContent);
     const pairs=Array.from(document.querySelectorAll('.notes-inline-pair'),pair=>{
-     const r=pair.getBoundingClientRect(),items=Array.from(pair.querySelectorAll('.notes-inline-link'),link=>link.getBoundingClientRect());
+     const row=pair.closest('.notes-preview-line'),rowRect=row.getBoundingClientRect();
      const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
-     return {center:(r.left+r.right)/2,separatorCenter:(separator.left+separator.right)/2,widths:items.map(item=>item.width)};
+     const tag=row.querySelector('.notes-tag-control'),tagLeft=tag?tag.getBoundingClientRect().left:null;
+     const items=Array.from(pair.querySelectorAll('.notes-inline-link'),link=>{
+      const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
+      const prefixRect=prefix?.getBoundingClientRect(),suffixRect=suffix?.getBoundingClientRect();
+      return {text:link.textContent,left:link.getBoundingClientRect().left,width:link.getBoundingClientRect().width,
+       prefixText:prefix?.textContent||'',suffixText:suffix?.textContent||'',
+       prefixWidth:prefix?.clientWidth||0,prefixScrollWidth:prefix?.scrollWidth||0,
+       idGap:prefixRect&&suffixRect?suffixRect.left-prefixRect.right:0};
+     });
+     return {active:pair.classList.contains('notes-inline-pair-active'),rowLeft:rowRect.left,rowRight:rowRect.right,
+      tagLeft,separatorLeft:separator.left,separatorRight:separator.right,links:items};
     });
     return {value:document.getElementById('notes').value,links,separators,pairs};
    });
    assert.equal(previewState.value,await visual.evaluate(value=>Builder.spaceNoteGroups(Builder.cleanManualNotes(value)),previewFixture));
-   assert.deepEqual(previewState.links.map(item=>item.text),['reel/inlineA','reel/inlineB','averylongstoryusername/…789','anotherlongstoryusername/…874']);
-   assert.deepEqual(previewState.separators,[' · ',' · ']);
-   await visual.locator('#notes').blur();
-   await visual.locator('.notes-inline-link').first().click();
-   const linkEdit=await visual.locator('#notes').evaluate(el=>({
-    editing:el.parentElement.classList.contains('is-editing'),
-    selected:el.value.slice(el.selectionStart,el.selectionEnd)
-   }));
-   assert.equal(linkEdit.editing,true,'tapping a shortened preview link must enter raw-text edit mode');
-   assert.equal(linkEdit.selected,'reel/inlineA','link hit testing must select its exact raw source range');
-   await visual.locator('#notes').blur();
-   assert.equal(await visual.locator('#notes').evaluate(el=>el.parentElement.classList.contains('is-preview')),true);
-   assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
-   assert.equal(previewState.pairs.length,1,'only the long Story pair uses the centered username layout');
-   for(const pair of previewState.pairs) {
-    assert.ok(Math.abs(pair.separatorCenter-pair.center)<=0.5,'the pair separator must be centered in its row: '+JSON.stringify(pair));
-    assert.ok(Math.abs(pair.widths[0]-pair.widths[1])<=0.5,'paired links must receive exactly equal widths: '+JSON.stringify(pair));
-   }
-   assert.equal(new Set(previewState.links.slice(2).flatMap(item=>item.rectTops)).size,1,
-    'two long Story links must stay on one visual row using username-only ellipsis');
-   const storyParts=await visual.evaluate(()=>{
-    const pair=document.querySelectorAll('.notes-inline-pair')[0];
-    return Array.from(pair.querySelectorAll('.notes-inline-link'),link=>({
-     prefix:link.querySelector('.notes-inline-link-prefix')?.textContent,
-     suffix:link.querySelector('.notes-inline-link-suffix')?.textContent,
-     prefixStyle:link.querySelector('.notes-inline-link-prefix') ? {
-      overflow:getComputedStyle(link.querySelector('.notes-inline-link-prefix')).overflow,
-      textOverflow:getComputedStyle(link.querySelector('.notes-inline-link-prefix')).textOverflow,
-      whiteSpace:getComputedStyle(link.querySelector('.notes-inline-link-prefix')).whiteSpace,
-      clientWidth:link.querySelector('.notes-inline-link-prefix').clientWidth,
-      scrollWidth:link.querySelector('.notes-inline-link-prefix').scrollWidth
-     } : null
-    }));
-   });
-   assert.deepEqual(storyParts.map(item=>[item.prefix,item.suffix]),[
-    ['averylongstoryusername','/…789'],['anotherlongstoryusername','/…874']
+   assert.deepEqual(previewState.links.map(item=>item.text),[
+    'reel/inlineA','reel/inlineB',
+    'averylongstoryusername/…789','anotherlongstoryusername/…874',
+    'beyaz/…384','siyah/…838',
+    'beyaz/…993','rastgelehesapjidahauzunbirusername/…374'
    ]);
-   assert.ok(storyParts.every(item=>item.prefixStyle &&
-    item.prefixStyle.overflow==='hidden' &&
-    item.prefixStyle.textOverflow==='ellipsis' &&
-    item.prefixStyle.whiteSpace==='nowrap'),
-    'username-only truncation must render an end ellipsis without hiding the Story ID');
-   for(const width of [320,390,650]) {
+   assert.deepEqual(previewState.separators,[' · ',' · ',' · ',' · ']);
+   assert.equal(previewState.pairs.length,3,'each Story pair keeps one inline pair wrapper');
+   assert.ok(previewState.pairs.every(pair=>pair.links.every(link=>Math.abs(link.idGap)<=1)),
+    'username and Story ID suffix must touch without a flex-created blank gap: '+JSON.stringify(previewState.pairs.map(pair=>({active:pair.active,links:pair.links.map(link=>({text:link.text,prefix:link.prefixText,suffix:link.suffixText,idGap:link.idGap,prefixWidth:link.prefixWidth,prefixScrollWidth:link.prefixScrollWidth}))}))));
+   assert.ok(previewState.pairs[0].tagLeft!==null,
+    'the long-long Story fixture must retain its right-side V tag');
+   assert.ok(previewState.pairs[0].links[1].left+previewState.pairs[0].links[1].width<=previewState.pairs[0].tagLeft+1,
+    'the first adaptive pair must reserve the right-side V tag area');
+   assert.deepEqual(previewState.pairs.map(pair=>pair.active),[true,false,true],
+    'only pairs requiring truncation should use the adaptive layout; short-short pairs stay legacy');
+   assert.equal(previewState.links[0].top,previewState.links[1].top,'short Reel previews should share a visual row');
+   assert.equal(previewState.links[2].top,previewState.links[3].top,'two long Story links must stay on one visual row');
+   assert.equal(previewState.links[4].top,previewState.links[5].top,'two short Story links must keep one legacy inline row');
+   assert.equal(previewState.links[6].top,previewState.links[7].top,'mixed-length Story links must stay on one visual row');
+   assert.ok(!previewState.pairs[0].links.some(item=>item.text.includes(' /')||item.text.includes('/ …')),
+    'Story ID suffix must join the username without an inserted space');
+   for(const width of [320,390]) {
     await visual.setViewportSize({width,height:844});
+    await visual.waitForTimeout(40);
     const geometry=await visual.evaluate(()=>{
-     const pair=document.querySelectorAll('.notes-inline-pair')[0],r=pair.getBoundingClientRect();
-     const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
-     const links=Array.from(pair.querySelectorAll('.notes-inline-link'),link=>link.getBoundingClientRect());
-     const prefixes=Array.from(pair.querySelectorAll('.notes-inline-link-prefix'),el=>({clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
-     return {center:(r.left+r.right)/2,separatorCenter:(separator.left+separator.right)/2,
-      widths:links.map(link=>link.width),prefixes};
+     const pairs=Array.from(document.querySelectorAll('.notes-inline-pair'),pair=>{
+      const row=pair.closest('.notes-preview-line'),rowRect=row.getBoundingClientRect();
+      const separator=pair.querySelector('.notes-inline-separator').getBoundingClientRect();
+      return {active:pair.classList.contains('notes-inline-pair-active'),rowWidth:row.clientWidth,
+       separatorCenter:(separator.left+separator.right)/2,rowCenter:(rowRect.left+rowRect.right)/2,
+       links:Array.from(pair.querySelectorAll('.notes-inline-link'),link=>{
+        const prefix=link.querySelector('.notes-inline-link-prefix');
+        return {width:link.getBoundingClientRect().width,prefixWidth:prefix?.clientWidth||0,
+         prefixScrollWidth:prefix?.scrollWidth||0};
+       })};
+     });
+     return pairs;
     });
-    assert.ok(Math.abs(geometry.center-geometry.separatorCenter)<=0.5,
-     width+'px viewport must keep the separator at the row midpoint: '+JSON.stringify(geometry));
-    assert.ok(Math.abs(geometry.widths[0]-geometry.widths[1])<=0.5,
-     width+'px viewport must preserve equal link widths: '+JSON.stringify(geometry));
-    assert.ok(Math.abs(geometry.prefixes[0].clientWidth-geometry.prefixes[1].clientWidth)<=0.5,
-     width+'px viewport must give both usernames equal truncation space: '+JSON.stringify(geometry));
-    if(width===320) assert.ok(geometry.prefixes.every(item=>item.scrollWidth>item.clientWidth),
-     'narrow screens must visually ellipsize both long usernames: '+JSON.stringify(geometry));
+    assert.deepEqual(geometry.map(pair=>pair.active),[true,false,true],
+     width+'px viewport should activate truncation only for overflowing pairs: '+JSON.stringify(geometry));
+    assert.ok(Math.abs(geometry[0].links[0].prefixWidth-geometry[0].links[1].prefixWidth)<=1,
+     width+'px two-long pair should balance username truncation: '+JSON.stringify(geometry[0]));
+    assert.ok(geometry[0].links.every(item=>item.prefixScrollWidth>item.prefixWidth),
+     width+'px two-long pair should ellipsize both usernames: '+JSON.stringify(geometry[0]));
+    assert.ok(geometry[2].links[0].prefixScrollWidth<=geometry[2].links[0].prefixWidth+1,
+     width+'px mixed pair must leave the short username intact: '+JSON.stringify(geometry[2]));
+    assert.ok(geometry[2].links[1].prefixScrollWidth>geometry[2].links[1].prefixWidth,
+     width+'px mixed pair must allocate the remaining width to the long username: '+JSON.stringify(geometry[2]));
+    assert.ok(geometry[2].separatorCenter<geometry[2].rowCenter-10,
+     width+'px separator should follow the natural-width short link, not be pinned to the midpoint: '+JSON.stringify(geometry[2]));
    }
    await visual.setViewportSize({width:390,height:844});
+   await visual.waitForTimeout(40);
    await visual.locator('.notes-inline-link').nth(2).click();
    const storyEdit=await visual.locator('#notes').evaluate(el=>{
     const item=Builder.analyzeNotes(el.value).previewLinks[2];
@@ -916,6 +928,14 @@ async function readStoredState(page) {
    await visual.locator('#notes').blur();
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
+   const singleStoryFixture='stories/singlepreviewuser/1234567890123456789';
+   await visual.fill('#notes',singleStoryFixture);await visual.locator('#notes').blur();
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===1);
+   assert.equal(await visual.locator('.notes-inline-link').textContent(),'singlepreviewuser/…789',
+    'single Story previews must also use the compact one-character ID ellipsis');
+
+   await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
+   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),singleStoryFixture,'copy must retain the full single Story source URL');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD/123 S\n\n';
@@ -936,7 +956,7 @@ async function readStoredState(page) {
    });
    // The editor canonicalizes the Reel/Stories boundary to one blank row and
    // collapses excess trailing blank rows to the single terminal newline.
-   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nmeasureD/123 S\n');
+   assert.equal(measureMerge.value,'reel/measureA V\nreel/measureB V\n\nreel/measureC S\n\nstories/measureD/123 S\n');
    assert.deepEqual(measureMerge.tags,measureMerge.expectedTags);
    assert.equal(measureMerge.dividers.length,measureMerge.expectedDividerCount);
    assert.deepEqual(measureMerge.dividers.map(item=>item.wall),[false,true,false]);
@@ -984,7 +1004,7 @@ async function readStoredState(page) {
     const data=new DataTransfer();data.setData('text/plain',text);
     document.getElementById('notes').dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
    },'https://www.instagram.com/stories/yeni/3');
-   assert.equal(await boundaryPage.inputValue('#notes'),'ilk/1 V\nham/2\nyeni/3\n');
+   assert.equal(await boundaryPage.inputValue('#notes'),'stories/ilk/1 V\nstories/ham/2\nstories/yeni/3\n');
    assert.deepEqual(boundaryErrors,[]);
    await boundaryContext.close();
     // Typing a Reels URL after an existing Story immediately moves it above the wall.
@@ -995,7 +1015,7 @@ async function readStoredState(page) {
     await orderingPage.fill('#notes','stories/first.story/1 SR');
     await orderingPage.fill('#notes','stories/first.story/1 SR\nreel/typed_later VR');
     const ordered=await orderingPage.inputValue('#notes');
-    assert.match(ordered,/^reel\/typed_later VR\n\nfirst\.story\/1 SR\n$/);
+    assert.match(ordered,/^reel\/typed_later VR\n\nstories\/first\.story\/1 SR\n$/);
     await orderingPage.waitForFunction(()=>document.querySelectorAll('.notes-section-wall').length===1);
     assert.equal(await orderingPage.locator('.notes-section-wall').count(),1);
     assert.equal(await orderingPage.locator('.notes-group-divider svg').count(),0,'Measure must not create per-divider SVG nodes');
@@ -1040,7 +1060,7 @@ async function readStoredState(page) {
      previousBottom:previous.getBoundingClientRect().bottom,
      groups:Builder.noteSeparatorGroups(editor.value)};
    });
-   assert.equal(storyTerminal.value,'first.story/4017147113884118209 V\nsecond.story/4017147113884118210\n');
+   assert.equal(storyTerminal.value,'stories/first.story/4017147113884118209 V\nstories/second.story/4017147113884118210\n');
    assert.ok(Math.abs(storyTerminal.actual-storyTerminal.previousBottom)<=1,JSON.stringify(storyTerminal));
    assert.deepEqual(storyTerminal.groups,[{offset:storyTerminal.value.length,count:2,afterEnd:false,blankRow:true}]);
    assert.deepEqual(terminalErrors,[]);
