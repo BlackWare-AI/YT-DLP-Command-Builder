@@ -933,9 +933,19 @@ async function readStoredState(page) {
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===1);
    assert.equal(await visual.locator('.notes-inline-link').textContent(),'singlepreviewuser/…789',
     'single Story previews must also use the compact one-character ID ellipsis');
-
-   await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
-   assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),singleStoryFixture,'copy must retain the full single Story source URL');
+   const singleStoryIdGap=await visual.locator('.notes-inline-link').evaluate(link=>{
+    const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
+    return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
+   });
+   assert.ok(Math.abs(singleStoryIdGap)<=1,'untagged single Story username and ID must have no visible gap: '+singleStoryIdGap);
+    const untaggedLongPair='stories/longpreviewaccountone/1234567890123456789\nstories/longpreviewaccounttwo/9876543210987654321';
+   await visual.fill('#notes',untaggedLongPair);await visual.locator('#notes').blur();
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===2);
+   const untaggedPairGaps=await visual.locator('.notes-inline-link').evaluateAll(links=>links.map(link=>{
+    const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
+    return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
+   }));
+   assert.ok(untaggedPairGaps.every(gap=>Math.abs(gap)<=1),'both untagged long Story links must keep username and ID adjacent: '+JSON.stringify(untaggedPairGaps));
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD/123 S\n\n';

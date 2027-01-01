@@ -186,6 +186,9 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 .notes-field.is-editing textarea{opacity:1;pointer-events:auto}
  .notes-preview-line{display:flow-root;min-height:18px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 .notes-inline-link{display:inline;color:#eee;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-decoration:none;cursor:text}
+/* Keep the compact Story username and ID as adjacent inline fragments. */
+.notes-inline-story-split{display:inline-flex;align-items:baseline;gap:0;white-space:nowrap;vertical-align:baseline}
+.notes-inline-story-split>.notes-inline-link-prefix,.notes-inline-story-split>.notes-inline-link-suffix{flex:0 0 auto}
 .notes-inline-separator{display:inline;color:#999;white-space:pre;user-select:none;-webkit-user-select:none}
 /* Keep ordinary pairs in the legacy inline flow; only overflowing Story pairs use adaptive sizing. */
 .notes-inline-pair{display:contents}
