@@ -483,6 +483,7 @@ async function readStoredState(page) {
    const editorScrollSync=await layoutPage.evaluate(async()=>{
     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     notesView.enterEdit(0,0);
+    await new Promise(resolve=>requestAnimationFrame(resolve));
     editor.scrollTop=220;
     editor.dispatchEvent(new Event('scroll'));
     editor.blur();
