@@ -442,12 +442,14 @@ window.NotesUI={attach(editor,options={}) {
     renderNow();
     // The browser may apply the editor's pending focus/scroll adjustment after
     // blur handlers run. Restore once layout has settled, clamped to new bounds.
-    requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      // Wait through the browser's focus/blur scroll restoration and the
+      // resulting layout pass before applying the saved preview coordinates.
       preview.scrollTop=Math.min(restoreTop,Math.max(0,preview.scrollHeight-preview.clientHeight));
       preview.scrollLeft=Math.min(restoreLeft,Math.max(0,preview.scrollWidth-preview.clientWidth));
       rememberedPreviewScrollTop=preview.scrollTop;
       rememberedPreviewScrollLeft=preview.scrollLeft;
-    });
+    }));
   });
   editor.addEventListener('input',render);
   let pairLayoutTimer=0;
