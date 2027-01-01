@@ -1014,7 +1014,7 @@ function insertNoteText(text) {
   if(!flushNotesDailyLog()) return;
   const editor=$('notes'), start=editor.selectionStart, end=editor.selectionEnd;
   const prefix=editor.value.slice(0,start),suffix=editor.value.slice(end);
-  const lineStart=Math.max(prefix.lastIndexOf('\\n'),prefix.lastIndexOf('\\r'))+1;
+  const lineStart=Math.max(prefix.lastIndexOf('\n'),prefix.lastIndexOf('\r'))+1;
   const previousLine=prefix.slice(lineStart).trim();
   const cleaned=cleanPastedNoteText(text);
   const insertedLines=cleaned.split(/\r?\n/).filter(line=>line.trim());
