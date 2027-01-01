@@ -924,6 +924,12 @@ async function readStoredState(page) {
    await visual.locator('#notes').blur();
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
+   const singleStoryFixture='stories/singlepreviewuser/1234567890123456789';
+   await visual.fill('#notes',singleStoryFixture);await visual.locator('#notes').blur();
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===1);
+   assert.equal(await visual.locator('.notes-inline-link').textContent(),'singlepreviewuser/…789',
+    'single Story previews must also use the compact one-character ID ellipsis');
+
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
    // Exercise the direct Measure fragment merge with interleaved tag groups,
