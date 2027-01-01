@@ -1019,9 +1019,15 @@ function insertNoteText(text) {
   const cleaned=cleanPastedNoteText(text);
   const insertedLines=cleaned.split(/\r?\n/).filter(line=>line.trim());
   const firstLine=(insertedLines[0] || '').trim(),lastLine=(insertedLines[insertedLines.length-1] || '').trim();
-  const pastedLink=Builder.parseNoteUrls(firstLine,true).length>0;
+  // Detect link boundaries from the original clipboard text. A pasted profile URL
+  // is intentionally shortened to a bare username above, which is not a parseable
+  // content route after normalization but still needs its own note row.
+  const sourceLines=String(text).split(/\r?\n/).filter(line=>line.trim());
+  const sourceFirstLine=(sourceLines[0] || '').trim(),sourceLastLine=(sourceLines[sourceLines.length-1] || '').trim();
+  const pastedLink=Builder.parseNoteUrls(sourceFirstLine,true).length>0;
+  const trailingPastedLink=Builder.parseNoteUrls(sourceLastLine,true).length>0 || Builder.parseUrls(sourceLastLine,true).length>0;
   const addLineBreakBefore=Boolean(previousLine && !/\s$/.test(prefix) && pastedLink);
-  const addLineBreakAfter=Boolean(suffix && !/^\s/.test(suffix) && Builder.parseNoteUrls(lastLine,true).length);
+  const addLineBreakAfter=Boolean(suffix && !/^\s/.test(suffix) && trailingPastedLink);
   editor.setRangeText((addLineBreakBefore?'\n':'')+cleaned+(addLineBreakAfter?'\n':''),start,end,'end');
   if(!cleanNoteUrls()) saveNotes();
 }
