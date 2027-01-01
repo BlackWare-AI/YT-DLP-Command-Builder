@@ -28,13 +28,13 @@ window.NotesUI={attach(editor,options={}) {
     anchor.className='notes-inline-link';
     anchor.tabIndex=0;anchor.setAttribute('role','link');
     anchor.__notesItem=item;
-    if(paired) {
-      const label=String(item.text);
-      const match=item.category==='stories' ? label.match(/^(.*?)(\/\.\.\.([0-9]{1,3}))$/) : null;
+    const label=String(item.text);
+    const match=item.category==='stories' ? label.match(/^(.*?)(\/\.\.\.([0-9]{1,3}))$/) : null;
+    if(match) {
       const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';
       const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';
-      prefix.textContent=match?match[1]:label;
-      suffix.textContent=match?'/…'+match[3]:'';
+      prefix.textContent=match[1];
+      suffix.textContent='/…'+match[3];
       anchor.append(prefix,suffix);
     } else anchor.textContent=item.text;
     anchor.addEventListener('click',event=>{
