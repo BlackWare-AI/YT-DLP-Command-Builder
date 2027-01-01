@@ -16,24 +16,26 @@ window.NotesUI={attach(editor,options={}) {
   let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0;
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
   let pairMeasureContext=null;
+  function measurePreviewText(text) {
+    if(!pairMeasureContext)pairMeasureContext=document.createElement('canvas').getContext('2d');
+    if(!pairMeasureContext)return String(text).length*8;
+    const style=getComputedStyle(preview);
+    pairMeasureContext.font=style.font;
+    return pairMeasureContext.measureText(String(text)).width;
+  }
   function createInlineLink(item,paired=false) {
     const anchor=document.createElement('span');
     anchor.className='notes-inline-link';
     anchor.tabIndex=0;anchor.setAttribute('role','link');
     anchor.__notesItem=item;
     if(paired) {
-      const label=String(item.text),suffixStart=label.lastIndexOf('/...'),suffix=label.slice(suffixStart),digits=suffix.slice(4);
-      const storyParts=item.category==='stories' && suffixStart>0 && suffix.startsWith('/...') &&
-        digits.length>=1 && digits.length<=3 && Array.from(digits).every(char=>char>='0'&&char<='9')
-        ? [label,label.slice(0,suffixStart),suffix] : null;
-      if(storyParts) {
-        const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';prefix.textContent=storyParts[1];
-        const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';suffix.textContent=storyParts[2].replace(/^\/\.\.\./,'/…');
-        anchor.append(prefix,suffix);
-      } else {
-        const label=document.createElement('span');label.className='notes-inline-link-label';label.textContent=item.text;
-        anchor.appendChild(label);
-      }
+      const label=String(item.text);
+      const match=item.category==='stories' ? label.match(/^(.*?)(\/\.\.\.([0-9]{1,3}))$/) : null;
+      const prefix=document.createElement('span');prefix.className='notes-inline-link-prefix';
+      const suffix=document.createElement('span');suffix.className='notes-inline-link-suffix';
+      prefix.textContent=match?match[1]:label;
+      suffix.textContent=match?'/…'+match[3]:'';
+      anchor.append(prefix,suffix);
     } else anchor.textContent=item.text;
     anchor.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();
@@ -52,25 +54,79 @@ window.NotesUI={attach(editor,options={}) {
   function createInlinePair(items) {
     const pair=document.createElement('span');pair.className='notes-inline-pair';
     const left=createInlineLink(items[0],true),right=createInlineLink(items[1],true);
-    const leftSuffix=left.querySelector('.notes-inline-link-suffix');
-    const rightSuffix=right.querySelector('.notes-inline-link-suffix');
-    if(leftSuffix&&rightSuffix) {
-      if(!pairMeasureContext)pairMeasureContext=document.createElement('canvas').getContext('2d');
-      let suffixWidth=Math.max(leftSuffix.textContent.length,rightSuffix.textContent.length)+'ch';
-      if(pairMeasureContext) {
-        const style=getComputedStyle(preview);
-        pairMeasureContext.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
-        suffixWidth=(Math.ceil(Math.max(
-          pairMeasureContext.measureText(leftSuffix.textContent).width,
-          pairMeasureContext.measureText(rightSuffix.textContent).width
-        ))+1)+'px';
-      }
-      pair.style.setProperty('--notes-preview-pair-suffix-width',suffixWidth);
-    }
     const separator=document.createElement('span');
     separator.className='notes-inline-separator';separator.textContent=' · ';
     pair.append(left,separator,right);
+    pair.__notesItems=items;
     return pair;
+  }
+  function layoutInlinePairs() {
+    for(const pair of preview.querySelectorAll('.notes-inline-pair')) {
+      const row=pair.closest('.notes-preview-line');
+      if(!row)continue;
+      row.classList.remove('notes-preview-paired','notes-preview-paired-tagged');
+      pair.classList.remove('notes-inline-pair-active');
+      pair.style.removeProperty('width');
+      pair.style.removeProperty('flex');
+      const links=Array.from(pair.querySelectorAll('.notes-inline-link'));
+      const separators=pair.querySelector('.notes-inline-separator');
+      if(links.length!==2||!separators)continue;
+      for(const link of links) {
+        link.style.removeProperty('width');
+        link.style.removeProperty('flex');
+        const prefix=link.querySelector('.notes-inline-link-prefix');
+        const suffix=link.querySelector('.notes-inline-link-suffix');
+        if(prefix)prefix.style.removeProperty('width');
+        if(suffix)suffix.style.removeProperty('width');
+      }
+      const rowWidth=row.clientWidth;
+      if(!rowWidth)continue;
+      const tags=Array.from(row.querySelectorAll(':scope > .notes-tag-control'));
+      const tagReserve=tags.reduce((sum,tag)=>{
+        const style=getComputedStyle(tag);
+        return sum+tag.getBoundingClientRect().width+(parseFloat(style.marginLeft)||0)+(parseFloat(style.marginRight)||0);
+      },0);
+      const available=Math.max(0,rowWidth-tagReserve);
+      const details=links.map(link=>{
+        const prefix=link.querySelector('.notes-inline-link-prefix');
+        const suffix=link.querySelector('.notes-inline-link-suffix');
+        const prefixText=prefix?prefix.textContent:link.textContent;
+        const suffixText=suffix?suffix.textContent:'';
+        return {prefix,suffix,prefixWidth:measurePreviewText(prefixText),suffixWidth:measurePreviewText(suffixText)};
+      });
+      const separatorWidth=measurePreviewText(separators.textContent);
+      const fullWidths=details.map(item=>item.prefixWidth+item.suffixWidth);
+      if(fullWidths[0]+fullWidths[1]+separatorWidth<=available+0.5)continue;
+
+      const prefixSpace=Math.max(0,available-separatorWidth-details[0].suffixWidth-details[1].suffixWidth);
+      const halfContent=Math.max(0,(available-separatorWidth)/2);
+      const shortLeft=fullWidths[0]<=halfContent;
+      const shortRight=fullWidths[1]<=halfContent;
+      let prefixWidths;
+      if(shortLeft&&!shortRight) {
+        const keep=Math.min(details[0].prefixWidth,prefixSpace);
+        prefixWidths=[keep,Math.max(0,prefixSpace-keep)];
+      } else if(shortRight&&!shortLeft) {
+        const keep=Math.min(details[1].prefixWidth,prefixSpace);
+        prefixWidths=[Math.max(0,prefixSpace-keep),keep];
+      } else {
+        const balanced=prefixSpace/2;
+        prefixWidths=[balanced,balanced];
+      }
+
+      row.classList.add('notes-preview-paired');
+      if(tags.length)row.classList.add('notes-preview-paired-tagged');
+      pair.classList.add('notes-inline-pair-active');
+      pair.style.width=available+'px';
+      pair.style.flex='0 0 '+available+'px';
+      for(let index=0;index<links.length;index++) {
+        const prefixWidth=prefixWidths[index],suffixWidth=details[index].suffixWidth;
+        links[index].style.width=(prefixWidth+suffixWidth)+'px';
+        links[index].style.flex='0 0 '+(prefixWidth+suffixWidth)+'px';
+        if(details[index].prefix)details[index].prefix.style.width=prefixWidth+'px';
+        if(details[index].suffix)details[index].suffix.style.width=suffixWidth+'px';
+      }
+    }
   }
   function copyGroup(group,tag) {
     const copied=group.urls.map(value=>{
@@ -309,6 +365,7 @@ window.NotesUI={attach(editor,options={}) {
     }
     while(preview.childNodes.length>nextNodes.length)preview.removeChild(preview.lastChild);
     renderedValue=value;
+    layoutInlinePairs();
     if(field.classList.contains('is-preview')) {
       preview.scrollTop=preserveScrollTop;
       preview.scrollLeft=preserveScrollLeft;
@@ -356,7 +413,14 @@ window.NotesUI={attach(editor,options={}) {
     renderNow();
   });
   editor.addEventListener('input',render);
-  // Preview content is DOM flow; CSS handles wrapping on resize without rebuilding it.
+  let pairLayoutTimer=0;
+  window.addEventListener('resize',()=>{
+    if(pairLayoutTimer)return;
+    pairLayoutTimer=setTimeout(()=>{
+      pairLayoutTimer=0;
+      layoutInlinePairs();
+    },0);
+  },{passive:true});
   // The dialog opener and every editor mutation already request a render.
   // A second open-attribute observer duplicates the first analysis on Android WebView.
   return {render,refreshNow:renderNow,enterEdit};
