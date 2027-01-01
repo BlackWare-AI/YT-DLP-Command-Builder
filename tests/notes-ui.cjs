@@ -484,6 +484,7 @@ async function readStoredState(page) {
     const editor=document.getElementById('notes'),preview=document.querySelector('.notes-preview-surface');
     notesView.enterEdit(0,0);
     await new Promise(resolve=>requestAnimationFrame(resolve));
+    editor.dispatchEvent(new WheelEvent('wheel',{deltaY:120,bubbles:true}));
     editor.scrollTop=220;
     editor.dispatchEvent(new Event('scroll'));
     editor.blur();
