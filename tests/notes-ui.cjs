@@ -825,7 +825,7 @@ async function readStoredState(page) {
    await visual.locator('#notes').blur();
    // Visual-only Story/Reel previews: compact Story IDs and adaptive Story pairs,
    // and unchanged textarea/clipboard source.
-   const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874 V\n\nstories/beyaz/1234567890123456384\nstories/siyah/9988776655443322838\n\nstories/beyaz/1234567890123456993\nstories/rastgelehesapjidahauzunusername/9988776655443322374';
+   const previewFixture='reel/inlineA\nreel/inlineB\n\nstories/averylongstoryusername/1234567890123456789\nstories/anotherlongstoryusername/9988776655443322874 V\n\nstories/beyaz/1234567890123456384\nstories/siyah/9988776655443322838\n\nstories/beyaz/1234567890123456993\nstories/rastgelehesapjidahauzunbirusername/9988776655443322374';
    await visual.fill('#notes',previewFixture);await visual.locator('#notes').blur();
    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===8 &&
     document.querySelectorAll('.notes-inline-pair').length===3);
