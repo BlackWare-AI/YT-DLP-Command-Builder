@@ -1007,7 +1007,7 @@ $('notes').addEventListener('blur',()=>{cleanNoteUrls();flushScheduledSave();});
 function cleanPastedNoteText(text) {
   // A pasted profile URL is the established account-name shortcut in Link Notes.
   // Keep explicit content routes (especially stories/user/id) unchanged.
-  const profileShortcut=String(text).replace(/(^|[\\s(])((?:https?:\\/\\/)?(?:www\\.)?instagram\\.com\\/)(?!stories\\/|reels?\\/|reel\\/|p\\/|tv\\/)([a-z0-9._]+)\\/?(?=[?#\\s),;.!?]|$)[?#]?(?:[^\\s),;.!?]*)?/gi,'$1$3');
+  const profileShortcut=String(text).replace(/(^|[\s(])((?:https?:\/\/)?(?:www\.)?instagram\.com\/)(?!stories\/|reels?\/|reel\/|p\/|tv\/)([a-z0-9._]+)\/?(?=[?#\s),;.!?]|$)[?#]?(?:[^\s),;.!?]*)?/gi,'$1$3');
   return Builder.cleanNoteUrls(profileShortcut);
 }
 function insertNoteText(text) {
