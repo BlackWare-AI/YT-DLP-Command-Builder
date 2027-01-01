@@ -182,7 +182,7 @@ html[lang="tr"] #extraCommands{height:112px;min-height:112px;padding:10px;font-s
 .notes-field textarea{position:relative;z-index:1;display:block;outline:0;resize:none}
 .notes-preview-surface{position:relative;z-index:2;display:block;cursor:text;user-select:text;-webkit-user-select:text;overflow-anchor:none}
 .notes-field.is-preview textarea{opacity:0;pointer-events:none}
-.notes-field.is-editing .notes-preview-surface{display:none}
+.notes-field.is-editing .notes-preview-surface{visibility:hidden;pointer-events:none}
 .notes-field.is-editing textarea{opacity:1;pointer-events:auto}
  .notes-preview-line{display:flow-root;min-height:18px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 .notes-inline-link{display:inline;color:#eee;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-decoration:none;cursor:text}
