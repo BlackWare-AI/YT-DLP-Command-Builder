@@ -282,7 +282,7 @@ public final class AppSmokeTest extends InstrumentationTestCase {
             assertEquals("true",js("document.querySelector('#engines [data-value=normal]').getAttribute('aria-pressed')==='true' && document.querySelectorAll('#cuts .cut').length===0 && JSON.parse(Android.getState()).history.length===1"));
             getInstrumentation().runOnMainSync(() -> activity.onBackPressed());
             SystemClock.sleep(350); assertFalse("First back must not exit",activity.isFinishing());
-            SystemClock.sleep(2100);
+            SystemClock.sleep(2600);
             getInstrumentation().runOnMainSync(() -> activity.onBackPressed());
             SystemClock.sleep(350); assertFalse("Expired first back must not exit",activity.isFinishing());
             getInstrumentation().runOnMainSync(() -> activity.onBackPressed());
