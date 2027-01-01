@@ -467,8 +467,10 @@ window.NotesUI={attach(editor,options={}) {
   });
   editor.addEventListener('blur',()=>{
     field.classList.remove('is-editing');field.classList.add('is-preview');
-    const restoreTop=rememberedPreviewScrollTop;
-    const restoreLeft=rememberedPreviewScrollLeft;
+    // The editor can retain the last visible offset even if a delayed
+    // preview scroll event has not updated the remembered coordinates yet.
+    const restoreTop=Math.max(rememberedPreviewScrollTop,preview.scrollTop,editor.scrollTop);
+    const restoreLeft=Math.max(rememberedPreviewScrollLeft,preview.scrollLeft,editor.scrollLeft);
     preview.scrollTop=restoreTop;
     preview.scrollLeft=restoreLeft;
     renderNow();
