@@ -13,7 +13,7 @@ window.NotesUI={attach(editor,options={}) {
   field.insertBefore(preview,editor);
   field.classList.add('is-preview');
   let renderTimer=0,renderedValue=null;
-  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0,editorScrollSyncReady=true,previewScrollSyncReady=true;
+  let rememberedPreviewScrollTop=0,rememberedPreviewScrollLeft=0,editStartPreviewScrollTop=0,editStartPreviewScrollLeft=0,editorScrollSyncReady=true,previewScrollSyncReady=true;
   function appendText(parent,text){if(text)parent.appendChild(document.createTextNode(text));}
   // Row-level clicks should land at the first visible character, not on the hidden
   // "stories/" route prefix. Link clicks still select the complete original source.
@@ -169,6 +169,8 @@ window.NotesUI={attach(editor,options={}) {
   function enterEdit(start,end) {
     rememberedPreviewScrollTop=preview.scrollTop;
     rememberedPreviewScrollLeft=preview.scrollLeft;
+    editStartPreviewScrollTop=rememberedPreviewScrollTop;
+    editStartPreviewScrollLeft=rememberedPreviewScrollLeft;
     previewScrollSyncReady=false;
     editorScrollSyncReady=false;
     field.classList.remove('is-preview');field.classList.add('is-editing');
@@ -469,8 +471,8 @@ window.NotesUI={attach(editor,options={}) {
     field.classList.remove('is-editing');field.classList.add('is-preview');
     // The editor can retain the last visible offset even if a delayed
     // preview scroll event has not updated the remembered coordinates yet.
-    const restoreTop=Math.max(rememberedPreviewScrollTop,preview.scrollTop);
-    const restoreLeft=Math.max(rememberedPreviewScrollLeft,preview.scrollLeft);
+    const restoreTop=editorScrollSyncReady?rememberedPreviewScrollTop:editStartPreviewScrollTop;
+    const restoreLeft=editorScrollSyncReady?rememberedPreviewScrollLeft:editStartPreviewScrollLeft;
     preview.scrollTop=restoreTop;
     preview.scrollLeft=restoreLeft;
     renderNow();
