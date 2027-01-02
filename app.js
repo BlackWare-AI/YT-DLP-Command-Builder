@@ -342,7 +342,7 @@ function renderSelection(urls) {
 function buildCommand(input) {
   const result=Builder.build(input);
   const extra=String(input.settings && input.settings.extraCommands || '').trim();
-  if(extra) result.command=result.command.replace(/\s+$/,'')+' && '+extra;
+  if(extra && (!input.settings || input.settings.copyAction!=='chain')) result.command=result.command.replace(/\s+$/,'')+' && '+extra;
   return result;
 }
 function preview() {
@@ -500,8 +500,10 @@ async function copyCommandChain() {
   if(!pruneCommandChain()) return;
   const commands=(state.commandChain||[]).map(record=>record.command).filter(command=>typeof command==='string'&&command.trim());
   if(!commands.length) return;
+  const extra=String(state.settings.extraCommands||'').trim();
+  const command=commands.join(' && ')+(extra ? ' && '+extra : '');
   try {
-    await copyText(commands.join(' && '));
+    await copyText(command);
     $('chainStatus').textContent=commandChainMessage('Komut zinciri kopyalandı.','Command chain copied.');
   } catch(e) {
     $('chainStatus').textContent=e.message||commandChainMessage('Komut zinciri kopyalanamadı.','Could not copy command chain.');
