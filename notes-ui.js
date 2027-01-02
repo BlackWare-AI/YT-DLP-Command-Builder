@@ -87,7 +87,7 @@ window.NotesUI={attach(editor,options={}) {
         link.style.removeProperty('flex');
         const prefix=link.querySelector('.notes-inline-link-prefix');
         const suffix=link.querySelector('.notes-inline-link-suffix');
-        if(prefix)prefix.style.removeProperty('width');
+        if(prefix){prefix.style.removeProperty('width');prefix.style.removeProperty('max-width');}
         if(suffix)suffix.style.removeProperty('width');
       }
       const rowWidth=row.clientWidth;
@@ -149,7 +149,7 @@ window.NotesUI={attach(editor,options={}) {
         const prefixWidth=prefixWidths[index],suffixWidth=details[index].suffixWidth;
         links[index].style.width=(prefixWidth+suffixWidth)+'px';
         links[index].style.flex='0 0 '+(prefixWidth+suffixWidth)+'px';
-        if(details[index].prefix)details[index].prefix.style.width=prefixWidth+'px';
+        if(details[index].prefix)details[index].prefix.style.maxWidth=prefixWidth+'px';
         if(details[index].suffix)details[index].suffix.style.width=suffixWidth+'px';
       }
     }
