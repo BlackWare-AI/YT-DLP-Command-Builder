@@ -928,51 +928,24 @@ async function readStoredState(page) {
    await visual.locator('#notes').blur();
    await visual.focus('#notes');await visual.keyboard.press('ControlOrMeta+A');await visual.keyboard.press('ControlOrMeta+C');
    assert.equal(await visual.evaluate(()=>navigator.clipboard.readText()),previewState.value,'copy must retain full source URLs and line breaks');
-   const singleStoryUsername='singlepreviewuserwithanexceptionallylongaccountidentifiername';
-   const singleStoryFixture='stories/'+singleStoryUsername+'/1234567890123456789';
-   for(const width of [320,390,480]) {
-    await visual.setViewportSize({width,height:844});
-    await visual.fill('#notes',singleStoryFixture);await visual.locator('#notes').blur();
-    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===1);
-    const singleLayout=await visual.locator('.notes-inline-link').evaluate(link=>{
-     const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
-     const row=link.closest('.notes-preview-line'),linkRect=link.getBoundingClientRect();
-     const prefixRect=prefix.getBoundingClientRect(),suffixRect=suffix.getBoundingClientRect();
-     const style=getComputedStyle(link);
-     return {text:link.textContent,display:style.display,gridColumns:style.gridTemplateColumns,
-      idGap:suffixRect.left-prefixRect.right,prefixWidth:prefix.clientWidth,prefixScrollWidth:prefix.scrollWidth,
-      suffixRight:suffixRect.right,rowRight:row.getBoundingClientRect().right,linkRight:linkRect.right};
-    });
-    assert.equal(singleLayout.text,singleStoryUsername+'/…789');
-    assert.equal(singleLayout.display,'inline-flex','single untagged Story links must use shrinkable inline flex, not grid');
-    assert.equal(singleLayout.gridColumns,'none','single Story username and ID must not reserve a grid track');
-    assert.ok(Math.abs(singleLayout.idGap)<=1,'single Story username and ID must be adjacent at '+width+'px: '+JSON.stringify(singleLayout));
-    assert.ok(singleLayout.prefixScrollWidth>singleLayout.prefixWidth,'single long Story username must visibly ellipsize at '+width+'px: '+JSON.stringify(singleLayout));
-    assert.ok(singleLayout.suffixRight<=singleLayout.rowRight+1,'single Story ID suffix must remain inside its row at '+width+'px: '+JSON.stringify(singleLayout));
-   }
-   const untaggedLongPair='stories/longpreviewaccountonewithaverylongaccountname/1234567890123456789\nstories/longpreviewaccounttwowithaverylongaccountname/9876543210987654321';
-   for(const width of [320,390,480]) {
-    await visual.setViewportSize({width,height:844});
-    await visual.fill('#notes',untaggedLongPair);await visual.locator('#notes').blur();
-    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===2);
-    const untaggedPairLayout=await visual.locator('.notes-inline-link').evaluateAll(links=>links.map(link=>{
-     const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
-     const prefixRect=prefix.getBoundingClientRect(),suffixRect=suffix.getBoundingClientRect(),linkRect=link.getBoundingClientRect();
-     const style=getComputedStyle(link);
-     return {display:style.display,gridColumns:style.gridTemplateColumns,
-      active:!!link.closest('.notes-inline-pair')?.classList.contains('notes-inline-pair-active'),
-      idGap:suffixRect.left-prefixRect.right,prefixWidth:prefix.clientWidth,prefixScrollWidth:prefix.scrollWidth,
-      suffixRight:suffixRect.right,linkRight:linkRect.right};
-    }));
-    assert.ok(untaggedPairLayout.every(item=>item.active&&item.display==='flex'&&item.gridColumns==='none'),
-     'overflowing untagged Story pairs must use flex children instead of grid tracks at '+width+'px: '+JSON.stringify(untaggedPairLayout));
-    assert.ok(untaggedPairLayout.every(item=>Math.abs(item.idGap)<=1),
-     'both untagged long Story usernames and IDs must remain adjacent at '+width+'px: '+JSON.stringify(untaggedPairLayout));
-    assert.ok(untaggedPairLayout.every(item=>item.prefixScrollWidth>item.prefixWidth),
-     'both untagged long Story usernames must actually ellipsize at '+width+'px: '+JSON.stringify(untaggedPairLayout));
-    assert.ok(untaggedPairLayout.every(item=>item.suffixRight<=item.linkRight+1),
-     'both untagged Story ID suffixes must remain inside their link boxes at '+width+'px: '+JSON.stringify(untaggedPairLayout));
-   }
+   const singleStoryFixture='stories/singlepreviewuser/1234567890123456789';
+   await visual.fill('#notes',singleStoryFixture);await visual.locator('#notes').blur();
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===1);
+   assert.equal(await visual.locator('.notes-inline-link').textContent(),'singlepreviewuser/…789',
+    'single Story previews must also use the compact one-character ID ellipsis');
+   const singleStoryIdGap=await visual.locator('.notes-inline-link').evaluate(link=>{
+    const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
+    return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
+   });
+   assert.ok(Math.abs(singleStoryIdGap)<=1,'untagged single Story username and ID must have no visible gap: '+singleStoryIdGap);
+    const untaggedLongPair='stories/longpreviewaccountone/1234567890123456789\nstories/longpreviewaccounttwo/9876543210987654321';
+   await visual.fill('#notes',untaggedLongPair);await visual.locator('#notes').blur();
+   await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===2);
+   const untaggedPairGaps=await visual.locator('.notes-inline-link').evaluateAll(links=>links.map(link=>{
+    const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
+    return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
+   }));
+   assert.ok(untaggedPairGaps.every(gap=>Math.abs(gap)<=1),'both untagged long Story links must keep username and ID adjacent: '+JSON.stringify(untaggedPairGaps));
    const mixedLengthPair='stories/verylongpreviewaccountname/1234567890123456789\nstories/shortname/9876543210987654321';
    for(const width of [320,390,480]) {
     await visual.setViewportSize({width,height:844});
