@@ -946,7 +946,7 @@ async function readStoredState(page) {
     return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
    }));
    assert.ok(untaggedPairGaps.every(gap=>Math.abs(gap)<=1),'both untagged long Story links must keep username and ID adjacent: '+JSON.stringify(untaggedPairGaps));
-   const mixedLengthPair='stories/verylongpreviewaccountname/1234567890123456789\\nstories/shortname/9876543210987654321';
+   const mixedLengthPair='stories/verylongpreviewaccountname/1234567890123456789\nstories/shortname/9876543210987654321';
    for(const width of [320,390,480]) {
     await visual.setViewportSize({width,height:844});
     await visual.fill('#notes',mixedLengthPair);await visual.locator('#notes').blur();
