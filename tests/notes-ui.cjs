@@ -946,6 +946,18 @@ async function readStoredState(page) {
     return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
    }));
    assert.ok(untaggedPairGaps.every(gap=>Math.abs(gap)<=1),'both untagged long Story links must keep username and ID adjacent: '+JSON.stringify(untaggedPairGaps));
+   const mixedLengthPair='stories/verylongpreviewaccountname/1234567890123456789\\nstories/shortname/9876543210987654321';
+   for(const width of [320,390,480]) {
+    await visual.setViewportSize({width,height:844});
+    await visual.fill('#notes',mixedLengthPair);await visual.locator('#notes').blur();
+    await visual.waitForFunction(()=>document.querySelectorAll('.notes-inline-link').length===2);
+    const gaps=await visual.locator('.notes-inline-link').evaluateAll(links=>links.map(link=>{
+     const prefix=link.querySelector('.notes-inline-link-prefix'),suffix=link.querySelector('.notes-inline-link-suffix');
+     return suffix.getBoundingClientRect().left-prefix.getBoundingClientRect().right;
+    }));
+    assert.ok(gaps.every(gap=>Math.abs(gap)<=1),'long/short untagged Story links must keep username and ID adjacent at '+width+'px: '+JSON.stringify(gaps));
+   }
+   await visual.setViewportSize({width:390,height:844});
    // Exercise the direct Measure fragment merge with interleaved tag groups,
    // a blank-row divider, a Story section wall and trailing empty lines.
    const measureMergeText='reel/measureA V\nreel/measureB V\n\nreel/measureC S\nstories/measureD/123 S\n\n';
