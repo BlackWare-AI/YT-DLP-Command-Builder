@@ -181,6 +181,10 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#chainClose').click();
 
   await setCopyAction('chain');
+  const chainExtraCommands='echo CHAIN-EXTRA-ONCE\nrclone sync /source /destination';
+  await page.locator('#settingsBtn').click();
+  await page.locator('#extraCommands').fill(chainExtraCommands);
+  await page.locator('#settingsBtn').click();
   await page.locator('#links').fill('https://www.instagram.com/stories/ecekoksal/123/');
   await page.waitForFunction(()=>!document.querySelector('#copy').disabled);
   assert.equal(await page.locator('#copy').isDisabled(),false);
@@ -219,9 +223,17 @@ const root=path.resolve(__dirname,'..');
   assert.ok((await page.locator('.chain-record').nth(1).textContent()).includes('reel/CHAINTWO'));
   assert.doesNotMatch(await page.locator('.chain-record').first().textContent(),/instagram\.com/);
   const commands=await page.evaluate(()=>window.readPersistedState().commandChain.map(x=>x.command));
+  assert.ok(commands.every(command=>!command.includes('CHAIN-EXTRA-ONCE')),
+   'Extra Commands must not be duplicated inside individual chain entries.');
   await page.locator('#chainCopy').click();
   const clipboard=await page.evaluate(()=>navigator.clipboard.readText());
-  assert.equal(clipboard,commands.join(' && '));
+  assert.equal(clipboard,commands.join(' && ')+' && '+chainExtraCommands,
+   'Extra Commands must be appended once after the final command in the chain.');
+  assert.equal((clipboard.match(/CHAIN-EXTRA-ONCE/g)||[]).length,1);
+  await page.locator('#chainClose').click();
+  await page.locator('#settingsBtn').click();
+  await page.locator('#extraCommands').fill('');
+  await page.locator('#settingsBtn').click();
   // Removing even one selected character removes the entire command block.
   await page.locator('.chain-record').first().evaluate(el=>{
    el.focus();
