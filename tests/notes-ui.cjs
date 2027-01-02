@@ -950,7 +950,7 @@ async function readStoredState(page) {
     assert.ok(singleLayout.prefixScrollWidth>singleLayout.prefixWidth,'single long Story username must visibly ellipsize at '+width+'px: '+JSON.stringify(singleLayout));
     assert.ok(singleLayout.suffixRight<=singleLayout.rowRight+1,'single Story ID suffix must remain inside its row at '+width+'px: '+JSON.stringify(singleLayout));
    }
-   const untaggedLongPair='stories/longpreviewaccountone/1234567890123456789\nstories/longpreviewaccounttwo/9876543210987654321';
+   const untaggedLongPair='stories/longpreviewaccountonewithaverylongaccountname/1234567890123456789\nstories/longpreviewaccounttwowithaverylongaccountname/9876543210987654321';
    for(const width of [320,390,480]) {
     await visual.setViewportSize({width,height:844});
     await visual.fill('#notes',untaggedLongPair);await visual.locator('#notes').blur();
@@ -960,10 +960,11 @@ async function readStoredState(page) {
      const prefixRect=prefix.getBoundingClientRect(),suffixRect=suffix.getBoundingClientRect(),linkRect=link.getBoundingClientRect();
      const style=getComputedStyle(link);
      return {display:style.display,gridColumns:style.gridTemplateColumns,
+      active:!!link.closest('.notes-inline-pair')?.classList.contains('notes-inline-pair-active'),
       idGap:suffixRect.left-prefixRect.right,prefixWidth:prefix.clientWidth,prefixScrollWidth:prefix.scrollWidth,
       suffixRight:suffixRect.right,linkRight:linkRect.right};
     }));
-    assert.ok(untaggedPairLayout.every(item=>item.display==='flex'&&item.gridColumns==='none'),
+    assert.ok(untaggedPairLayout.every(item=>item.active&&item.display==='flex'&&item.gridColumns==='none'),
      'overflowing untagged Story pairs must use flex children instead of grid tracks at '+width+'px: '+JSON.stringify(untaggedPairLayout));
     assert.ok(untaggedPairLayout.every(item=>Math.abs(item.idGap)<=1),
      'both untagged long Story usernames and IDs must remain adjacent at '+width+'px: '+JSON.stringify(untaggedPairLayout));
