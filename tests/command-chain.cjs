@@ -234,6 +234,8 @@ const root=path.resolve(__dirname,'..');
   await page.locator('#settingsBtn').click();
   await page.locator('#extraCommands').fill('');
   await page.locator('#settingsBtn').click();
+  await page.locator('#chainBtn').click();
+  await page.waitForFunction(()=>document.querySelector('#chainDialog').open);
   // Removing even one selected character removes the entire command block.
   await page.locator('.chain-record').first().evaluate(el=>{
    el.focus();
