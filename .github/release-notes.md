@@ -1,4 +1,7 @@
 ### Türkçe
+- Ek Komutlar, Komut Zinciri kopyalanırken yalnızca en son komutun sonuna bir kez eklenir; zincirdeki komutlara ayrı ayrı eklenmez. Normal panoya kopyalama davranışı korunur.
+- Android 10+ · 1.7.3 · versionCode 55.
+
 - Taslak verileri ile geçmiş/günlük arşivi ayrıştırıldı; kayıt kurtarma ve eski kayıtlarla uyumluluk iyileştirildi.
 - İşlem geçmişi 50 kayıtlık sayfalar halinde yüklenir; kapalı komut önizlemesi gereksiz yere yeniden çizilmez.
 - Link Notları yapıştırma temizliği ve etiket analizi iyileştirildi; Measure ayraçları SVG yerine CSS ile çizilir.
@@ -13,6 +16,9 @@
 - Android 10+ · 1.7.1 · versionCode 54.
 
 ### English
+- Extra Commands are appended once after the final command when copying a Command Chain; they are not duplicated in individual chain entries. Normal clipboard copying remains unchanged.
+- Android 10+ · 1.7.3 · versionCode 55.
+
 - Separated draft state from history/archive data, improving recovery and compatibility with existing records.
 - History loads in pages of 50; closed command previews avoid unnecessary rerendering.
 - Improved Link Notes paste cleanup and tag analysis; Measure dividers now use CSS instead of SVG nodes.
